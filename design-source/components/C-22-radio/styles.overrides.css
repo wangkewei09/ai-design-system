@@ -1,0 +1,23 @@
+
+/* C-22 final interaction precedence */
+.component-spec-board[data-component-id="C-22"] .radio-button.is-selected:has(> input:not(:disabled)) > span,
+.component-spec-board[data-component-id="C-22"] .radio-button > input:checked:not(:disabled) + span {
+  background: var(--b2b-color-action-primary-subtle) !important;
+  color: var(--b2b-color-action-primary) !important;
+}
+
+.component-spec-board[data-component-id="C-22"] .radio-button > input:checked:disabled + span {
+  background: var(--b2b-color-bg-disabled) !important;
+  color: var(--b2b-color-text-tertiary) !important;
+}
+
+/* Keep the C-22 production docs mount inside the shared preview surface. */
+.component-card[data-component-card="C-22"] > .component-api-docs .component-api-docs-preview > [data-component-docs-mount] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.component-card[data-component-card="C-22"] > .component-api-docs .component-api-docs-preview {
+  overflow-x: auto;
+}

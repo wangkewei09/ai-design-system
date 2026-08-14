@@ -1,0 +1,19 @@
+.component-card[data-component-card="C-48"] > .component-preview[hidden] {
+  display: none;
+}
+
+.component-card[data-component-card="C-48"] > .component-api-docs {
+  min-width: 0;
+}
+
+.component-card[data-component-card="C-48"] .component-api-docs-preview {
+  min-height: 320px;
+}
+
+.component-card[data-component-card="C-48"] .component-api-docs-preview > [data-component-docs-mount] {
+  width: min(100%, 420px);
+}
+
+.component-card[data-component-card="C-48"] .component-api-docs-preview .source-notification {
+  max-width: 100%;
+}

@@ -1,0 +1,60 @@
+
+/* C-16 Scrollbar · source-aligned specimens */
+.component-spec-board[data-component-id="C-16"] .specimen-matrix:has(> .specimen-cell:only-child) { grid-template-columns: minmax(0, 1fr); }
+.component-spec-board[data-component-id="C-16"] .specimen-matrix:has(> .specimen-cell:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.component-spec-board[data-component-id="C-16"] .specimen-row:nth-child(5) .specimen-matrix { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.component-spec-board[data-component-id="C-16"] .specimen-stage { min-width: 0; }
+.scrollbar-rule-list { display: grid; gap: 8px; margin: 0; padding-left: 20px; }
+.scrollbar-rule-list li::marker { color: var(--b2b-color-action-primary); }
+.scrollbar-rule-list.is-note li::marker { color: var(--b2b-color-warning); }
+.scrollbar-demo { position: relative; width: 280px; height: 180px; max-width: 100%; overflow: hidden; border: 1px solid var(--b2b-color-border-surface); background: var(--b2b-color-bg-surface); }
+.scrollbar-viewport { width: 100%; height: 100%; box-sizing: border-box; overflow: auto; padding-right: 11px; scrollbar-width: none; }
+.scrollbar-viewport::-webkit-scrollbar { display: none; }
+.scrollbar-tall-content { display: grid; min-height: 560px; align-content: start; }
+.scrollbar-tall-content > span { min-height: 32px; box-sizing: border-box; padding: 7px 12px; border-bottom: 1px solid var(--b2b-color-border-surface); }
+.scrollbar-wide-content { display: grid; width: 760px; min-height: 100%; grid-template-columns: repeat(12, 1fr); align-items: stretch; }
+.scrollbar-wide-content > span { display: grid; min-width: 76px; place-items: center; border-right: 1px solid var(--b2b-color-border-surface); }
+.scrollbar-demo.is-horizontal .scrollbar-viewport { padding-right: 0; padding-bottom: 11px; overflow-x: auto; overflow-y: hidden; }
+.scrollbar-demo.is-cross .scrollbar-viewport { padding-right: 11px; padding-bottom: 11px; overflow: auto; }
+.scrollbar-demo.is-cross .scrollbar-tall-content { min-width: 760px; }
+.scrollbar-demo.is-cross .is-cross-content { display: none; }
+.scrollbar-track { position: absolute; z-index: 2; top: 0; right: 0; width: 11px; height: calc(100% - 0px); padding: 0 2px; border: 0; background: transparent; cursor: pointer; }
+.scrollbar-track::before { content: ""; position: absolute; inset: 0 1px; border-radius: var(--b2b-radius-pill); background: var(--b2b-color-bg-section); opacity: 0; transition: opacity var(--b2b-motion-fast); }
+.scrollbar-thumb { position: relative; z-index: 1; display: block; width: 7px; min-height: 24px; padding: 0; border: 0; border-radius: var(--b2b-radius-pill); background: var(--b2b-neutral-400); cursor: grab; transition: background-color var(--b2b-motion-fast); }
+.scrollbar-thumb:hover,
+.scrollbar-demo.is-hover .scrollbar-thumb { background: var(--b2b-neutral-500); }
+.scrollbar-thumb:active,
+.scrollbar-thumb.is-dragging,
+.scrollbar-demo.is-dragging .scrollbar-thumb { background: var(--b2b-neutral-600); cursor: grabbing; }
+.scrollbar-track:hover::before,
+.scrollbar-demo.is-hover .scrollbar-track::before,
+.scrollbar-demo.is-dragging .scrollbar-track::before { opacity: 1; }
+.scrollbar-demo.is-horizontal > .scrollbar-track,
+.scrollbar-track.is-horizontal-track { top: auto; right: 0; bottom: 0; left: 0; width: calc(100% - 0px); height: 11px; padding: 2px 0; }
+.scrollbar-demo.is-horizontal > .scrollbar-track::before,
+.scrollbar-track.is-horizontal-track::before { inset: 1px 0; }
+.scrollbar-demo.is-horizontal .scrollbar-thumb,
+.scrollbar-track.is-horizontal-track .scrollbar-thumb { width: 22px; min-width: 22px; height: 7px; min-height: 0; }
+.scrollbar-demo.is-cross > .scrollbar-track:not(.is-horizontal-track) { height: calc(100% - 11px); }
+.scrollbar-demo.is-cross .is-horizontal-track { width: calc(100% - 11px); }
+.scrollbar-corner { position: absolute; z-index: 3; right: 0; bottom: 0; width: 11px; height: 11px; background: var(--b2b-color-bg-section); }
+.scrollbar-demo.is-dark { border-color: var(--b2b-neutral-700); background: var(--b2b-neutral-900); color: var(--b2b-neutral-100); }
+.scrollbar-demo.is-dark .scrollbar-tall-content > span,
+.scrollbar-demo.is-dark .scrollbar-wide-content > span { border-color: var(--b2b-neutral-700); }
+.scrollbar-demo.is-dark .scrollbar-track::before { background: var(--b2b-neutral-700); }
+.scrollbar-demo.is-dark .scrollbar-thumb { background: var(--b2b-neutral-300); }
+.scrollbar-os-note { display: grid; width: min(100%, 320px); justify-items: center; gap: 8px; padding: 28px; border: 1px solid var(--b2b-color-border-surface); background: var(--b2b-color-bg-page); text-align: center; }
+.scrollbar-os-note .b2b-icon { color: var(--b2b-color-action-primary); font-size: 32px; }
+.scrollbar-os-note span { color: var(--b2b-color-text-secondary); }
+.scrollbar-anatomy { display: grid; width: min(100%, 720px); grid-template-columns: 300px 1fr; align-items: center; gap: 32px; padding: 32px; border: 1px solid var(--b2b-color-border-surface); background: var(--b2b-color-bg-page); }
+.scrollbar-anatomy > ol { display: grid; gap: 8px; margin: 0; padding-left: 20px; }
+.scrollbar-measure { position: relative; width: max-content; padding: 40px 24px 24px; background: var(--b2b-color-bg-page); }
+.scrollbar-measure > span { position: absolute; top: 12px; left: 12px; padding: 1px 4px; background: var(--b2b-color-danger); color: var(--b2b-neutral-0); font-size: 10px; }
+.scrollbar-min-demo { position: relative; display: grid; width: 120px; height: 120px; place-items: center; background: var(--b2b-color-bg-page); }
+.scrollbar-min-demo::before { content: ""; border-radius: var(--b2b-radius-pill); background: var(--b2b-neutral-500); }
+.scrollbar-min-demo.is-vertical-min::before { width: 7px; height: 24px; }
+.scrollbar-min-demo.is-horizontal-min::before { width: 22px; height: 7px; }
+.scrollbar-min-demo span { position: absolute; top: 8px; left: 8px; color: var(--b2b-color-danger); font-size: 11px; }
+.scrollbar-content-rule { display: grid; width: min(100%, 320px); height: 180px; align-content: end; padding: 20px; border: 1px solid var(--b2b-color-border-surface); background: var(--b2b-color-bg-surface); }
+.scrollbar-content-rule span { padding: 8px; border-right: 11px solid var(--b2b-color-action-primary-subtle); background: var(--b2b-color-bg-page); }
+.scrollbar-content-rule.is-avoid span { margin-right: -16px; border-right-color: var(--b2b-color-danger); }

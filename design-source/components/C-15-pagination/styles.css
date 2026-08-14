@@ -1,0 +1,65 @@
+
+/* C-15 Pagination · source-aligned specimens */
+.component-spec-board[data-component-id="C-15"] .specimen-matrix:has(> .specimen-cell:only-child) { grid-template-columns: minmax(0, 1fr); }
+.component-spec-board[data-component-id="C-15"] .specimen-matrix:has(> .specimen-cell:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.component-spec-board[data-component-id="C-15"] .specimen-row:nth-child(4) .specimen-matrix { grid-template-columns: minmax(0, 1fr); }
+.component-spec-board[data-component-id="C-15"] .specimen-stage { min-width: 0; overflow: visible; }
+.pagination-rule-list { display: grid; gap: 8px; margin: 0; padding-left: 20px; }
+.pagination-rule-list li::marker { color: var(--b2b-color-action-primary); }
+.pagination-rule-list.is-avoid li::marker { color: var(--b2b-color-danger); }
+.pagination-spec { display: flex; width: max-content; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--b2b-color-text-secondary); font-size: 13px; }
+.pagination-spec nav { display: flex; align-items: center; gap: 4px; }
+.pagination-spec .page-button { display: inline-grid; min-width: 28px; height: 28px; box-sizing: border-box; place-items: center; padding: 0 4px; border: 1px solid transparent; border-radius: var(--b2b-radius-xs); background: transparent; color: var(--b2b-color-text-primary); cursor: pointer; font: inherit; line-height: 1; transition: color var(--b2b-motion-fast), border-color var(--b2b-motion-fast), background-color var(--b2b-motion-fast); }
+.pagination-spec .page-button:hover:not(:disabled) { background: var(--b2b-color-bg-hover); color: var(--b2b-color-action-primary); }
+.pagination-spec .page-button:active:not(:disabled) { background: var(--b2b-color-action-primary-subtle); color: var(--b2b-color-action-primary-pressed); }
+.pagination-spec .page-button:focus-visible { outline: 2px solid var(--b2b-color-focus-ring); outline-offset: 1px; }
+.pagination-spec .page-button.is-active { border-color: var(--b2b-color-action-primary); background: var(--b2b-color-bg-surface); color: var(--b2b-color-action-primary); }
+.pagination-spec .page-button:disabled { color: var(--b2b-color-text-disabled); cursor: not-allowed; }
+.pagination-spec .page-button .b2b-icon { font-size: 18px; }
+.pagination-spec .page-ellipsis .page-more-icon { display: inline-block; }
+.pagination-spec .page-ellipsis .page-jump-icon { display: none; }
+.pagination-spec .page-ellipsis[hidden] { display: none; }
+.pagination-spec .page-ellipsis:hover .page-more-icon { display: none; }
+.pagination-spec .page-ellipsis:hover .page-jump-icon { display: inline-block; }
+.pagination-size { position: relative; z-index: 1; display: inline-flex; width: 104px; height: 28px; align-items: center; }
+.pagination-size .source-select { width: 100%; gap: 0; font: inherit; }
+.pagination-size .source-select-trigger { height: 28px; min-height: 28px; padding: 0 6px 0 8px; border-radius: var(--b2b-radius-xs); font: inherit; }
+.pagination-size .source-select-arrow { font-size: 16px; }
+.pagination-size .source-select-panel { position: absolute; top: 32px; left: 0; width: 100%; }
+.pagination-size .source-select-option { min-height: 28px; padding: 2px 8px; }
+.pagination-jump { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pagination-jump input { width: 48px; height: 28px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--b2b-color-border-control); border-radius: var(--b2b-radius-xs); background: var(--b2b-color-bg-surface); color: var(--b2b-color-text-primary); text-align: center; }
+.pagination-jump input:focus { border-color: var(--b2b-color-action-primary); outline: none; box-shadow: none; }
+.pagination-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pagination-live.is-visible { position: static; width: auto; height: auto; overflow: visible; clip-path: none; color: var(--b2b-color-text-secondary); }
+.pagination-spec.is-minimal nav { gap: 8px; }
+.pagination-spec.is-minimal .pagination-total { white-space: nowrap; }
+.pagination-spec.is-small { gap: 8px; }
+.pagination-spec.is-small .page-button { min-width: 24px; height: 24px; padding-inline: 2px; }
+.pagination-anatomy { display: grid; width: min(100%, 980px); grid-template-columns: minmax(0, 1fr) 220px; align-items: center; gap: 32px; padding: 32px; border: 1px solid var(--b2b-color-border-surface); background: var(--b2b-color-bg-page); }
+.pagination-anatomy > ol { display: grid; gap: 8px; margin: 0; padding-left: 20px; }
+.pagination-table-context { display: grid; width: min(100%, 900px); gap: 8px; padding: 16px; border: 1px solid var(--b2b-color-border-surface); background: var(--b2b-color-bg-surface); }
+.pagination-fake-table { display: grid; gap: 1px; padding-bottom: 1px; background: var(--b2b-color-border-surface); }
+.pagination-fake-table span { height: 32px; background: var(--b2b-color-bg-surface); }
+.pagination-table-context > .pagination-spec { justify-self: end; }
+.pagination-measure { position: relative; width: max-content; max-width: 100%; min-width: 520px; overflow-x: auto; padding: 40px 20px 20px; background: var(--b2b-color-bg-page); }
+.pagination-measure > span { position: absolute; top: 12px; left: 12px; padding: 1px 4px; background: var(--b2b-color-danger); color: var(--b2b-neutral-0); font-size: 10px; }
+.pagination-measure.is-small { min-width: 440px; }
+.pagination-dashboard-context { display: grid; width: min(100%, 760px); grid-template-columns: 180px minmax(0, 1fr); gap: 16px; padding: 20px; border: 1px solid var(--b2b-color-border-surface); background: var(--b2b-color-bg-surface); }
+.pagination-dashboard-context > div:first-child { display: grid; align-content: start; }
+.pagination-dashboard-context strong { font-size: 28px; }
+.pagination-dashboard-context small { color: var(--b2b-color-text-secondary); }
+.pagination-mini-chart { min-height: 140px; border-bottom: 4px solid var(--b2b-color-action-primary-subtle); background: var(--b2b-color-bg-page); }
+.pagination-dashboard-context .pagination-spec { grid-column: 1 / -1; justify-self: end; }
+
+.component-api-docs[data-component-api-docs-id="C-15"] .component-api-docs-preview > [data-component-docs-mount] {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .component-api-docs[data-component-api-docs-id="C-15"] .component-api-docs-preview {
+    overflow-x: auto;
+    place-items: stretch;
+  }
+}

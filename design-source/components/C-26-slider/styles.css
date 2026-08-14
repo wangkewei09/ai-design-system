@@ -1,0 +1,75 @@
+
+/* C-26 Slider · source-aligned specimens */
+.component-spec-board[data-component-id="C-26"] .specimen-matrix:has(> .specimen-cell:only-child) { grid-template-columns: minmax(0, 1fr); }
+.component-spec-board[data-component-id="C-26"] .specimen-matrix:has(> .specimen-cell:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.component-spec-board[data-component-id="C-26"] .specimen-row:nth-child(3) .specimen-matrix { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.component-spec-board[data-component-id="C-26"] .specimen-row,
+.component-spec-board[data-component-id="C-26"] .specimen-stage { overflow: visible; }
+.component-spec-board[data-component-id="C-26"] .specimen-cell { position: relative; }
+.component-spec-board[data-component-id="C-26"] .specimen-cell:has(.source-slider-spec:is(:focus-within, .is-dragging, .is-hover-low, .is-hover-high)) { z-index: var(--b2b-layer-popover); }
+.component-spec-board[data-component-id="C-26"] .specimen-stage { min-width: 0; align-items: flex-start; }
+
+.source-slider-spec { display: flex; width: min(420px, 100%); align-items: center; gap: var(--b2b-space-3); color: var(--b2b-color-text-secondary); }
+.source-slider-control { position: relative; width: 100%; height: 40px; }
+.source-slider-track { position: absolute; z-index: 0; top: 18px; right: 6px; left: 6px; height: 4px; border-radius: var(--b2b-radius-pill); background: var(--b2b-neutral-300); }
+.source-slider-track i { position: absolute; top: 0; bottom: 0; left: var(--slider-low); width: calc(var(--slider-high) - var(--slider-low)); border-radius: inherit; background: var(--b2b-color-action-primary); }
+.source-slider-control > input[type="range"] { position: absolute; z-index: 2; inset: 0; width: 100%; height: 40px; margin: 0; appearance: none; pointer-events: none; background: transparent; }
+.source-slider-spec:not(.is-range) .source-slider-control > input[type="range"] { pointer-events: auto; }
+.source-slider-control > input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+.source-slider-control > input[type="range"]::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4px; appearance: none; border: 2px solid var(--b2b-color-action-primary); border-radius: 50%; background: var(--b2b-color-bg-surface); box-shadow: var(--b2b-shadow-down-1); cursor: grab; pointer-events: auto; transition: box-shadow var(--b2b-motion-fast) var(--b2b-ease-standard), transform var(--b2b-motion-fast) var(--b2b-ease-standard); }
+.source-slider-spec.is-hover-low input[data-slider-range="low"]::-webkit-slider-thumb,
+.source-slider-spec.is-hover-high input[data-slider-range="high"]::-webkit-slider-thumb,
+.source-slider-spec.is-dragging input::-webkit-slider-thumb { box-shadow: 0 0 0 5px var(--b2b-color-focus-ring); transform: scale(1.05); }
+.source-slider-control > input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(.95); }
+.source-slider-control > input[type="range"]:focus-visible { outline: 0; }
+.source-slider-control > input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 5px var(--b2b-color-focus-ring); }
+.source-slider-spec.is-hover-track .source-slider-track { background: var(--b2b-neutral-400); }
+.source-slider-spec.is-disabled { opacity: .45; }
+.source-slider-spec.is-disabled .source-slider-track i { background: var(--b2b-neutral-500); }
+.source-slider-spec.is-disabled input::-webkit-slider-thumb { border-color: var(--b2b-neutral-500); cursor: not-allowed; }
+
+.source-slider-geometry { position: absolute; inset: 0 6px; pointer-events: none; }
+.source-slider-tooltip { position: absolute; z-index: var(--b2b-layer-popover); top: -26px; bottom: auto; min-width: 24px; box-sizing: border-box; padding: 3px 6px; border-radius: var(--b2b-radius-xs); background: var(--b2b-neutral-900); color: var(--b2b-neutral-0); font-size: 12px; line-height: 18px; text-align: center; white-space: nowrap; pointer-events: none; transform: translateX(-50%); opacity: 0; transition: opacity var(--b2b-motion-fast) linear; }
+.source-slider-tooltip.is-low { left: var(--slider-low); }
+.source-slider-tooltip:is(.is-single, .is-high) { left: var(--slider-high); }
+.source-slider-spec.is-hover-low .source-slider-tooltip.is-low,
+.source-slider-spec.is-hover-low .source-slider-tooltip.is-single,
+.source-slider-spec.is-hover-high .source-slider-tooltip.is-high,
+.source-slider-spec:has(input[data-slider-range="low"]:is(:active, :focus-visible)) .source-slider-tooltip:is(.is-low, .is-single),
+.source-slider-spec:has(input[data-slider-range="high"]:is(:active, :focus-visible)) .source-slider-tooltip.is-high,
+.source-slider-spec.is-dragging .source-slider-tooltip { opacity: 1; }
+.source-slider-tooltip::after { position: absolute; top: 100%; left: 50%; width: 6px; height: 6px; background: inherit; content: ""; transform: translate(-50%, -50%) rotate(45deg); }
+.source-slider-linked { width: 72px; height: var(--b2b-control-height-md); flex: none; padding: 0 var(--b2b-space-2); border: 1px solid var(--b2b-color-border-control); border-radius: var(--b2b-radius-xs); }
+.source-slider-linked:focus { border-color: var(--b2b-color-action-primary); outline: 2px solid var(--b2b-color-focus-ring); }
+
+.source-slider-marks { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.source-slider-mark { position: absolute; top: 18.5px; left: var(--slider-mark-position); display: grid; width: 40px; min-height: 32px; justify-items: center; gap: 5px; color: var(--b2b-color-text-secondary); font-size: 11px; pointer-events: none; transform: translateX(-50%); }
+.source-slider-mark i { width: 3px; height: 3px; box-sizing: border-box; border: 1px solid var(--b2b-neutral-400); border-radius: 50%; background: var(--b2b-color-bg-surface); }
+.source-slider-spec.has-marks .source-slider-control { height: 58px; }
+
+.source-slider-spec.is-vertical { width: 112px; height: 280px; justify-content: center; }
+.source-slider-spec.is-vertical .source-slider-control { width: 64px; height: 248px; }
+.source-slider-spec.is-vertical .source-slider-track { top: 6px; right: auto; bottom: 6px; left: 30px; width: 4px; height: auto; }
+.source-slider-spec.is-vertical .source-slider-track i { top: auto; right: 0; bottom: var(--slider-low); left: 0; width: auto; height: calc(var(--slider-high) - var(--slider-low)); }
+.source-slider-spec.is-vertical .source-slider-control > input[type="range"] { width: 64px; height: 248px; writing-mode: vertical-lr; direction: rtl; }
+.source-slider-spec.is-vertical .source-slider-control > input[type="range"]::-webkit-slider-runnable-track { width: 4px; height: 100%; }
+.source-slider-spec.is-vertical .source-slider-control > input[type="range"]::-webkit-slider-thumb { margin-top: 0; margin-left: -4px; }
+.source-slider-spec.is-vertical .source-slider-geometry { inset: 6px 0; }
+.source-slider-spec.is-vertical .source-slider-tooltip { bottom: auto; left: 54px; transform: translateY(-50%); }
+.source-slider-spec.is-vertical .source-slider-tooltip.is-low { top: calc(100% - var(--slider-low)); }
+.source-slider-spec.is-vertical .source-slider-tooltip:is(.is-single, .is-high) { top: calc(100% - var(--slider-high)); }
+.source-slider-spec.is-vertical .source-slider-tooltip::after { top: 50%; left: 0; transform: translate(-50%, -50%) rotate(45deg); }
+.source-slider-spec.has-icons > .b2b-icon { flex: none; }
+.source-slider-icon-wrap { display: block; min-width: 0; flex: 1; }
+.source-slider-icon-wrap .source-slider-control { width: 100%; }
+
+.slider-anatomy,
+.slider-measure { display: grid; width: 100%; gap: var(--b2b-space-3); }
+.slider-anatomy ol { margin: 0; padding-left: 20px; color: var(--b2b-color-text-secondary); }
+.slider-measure > span { color: var(--b2b-color-text-secondary); }
+
+@media (max-width: 760px) {
+  .component-spec-board[data-component-id="C-26"] .specimen-matrix { grid-template-columns: minmax(0, 1fr) !important; }
+  .component-spec-board[data-component-id="C-26"] .specimen-stage { padding-inline: var(--b2b-space-4); overflow: visible; }
+  .component-spec-board[data-component-id="C-26"] .source-slider-spec:not(.is-vertical) { width: 100%; }
+}

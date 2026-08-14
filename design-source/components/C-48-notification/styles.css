@@ -1,0 +1,224 @@
+
+/* C-48 通知提醒框 · 飞书规范截图复刻 */
+.source-notification {
+  --notification-accent: var(--b2b-blue-500);
+  display: grid;
+  position: relative;
+  width: min(420px, 100%);
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 16px;
+  padding: 24px;
+  overflow: hidden;
+  border: 1px solid var(--b2b-color-border-surface);
+  border-radius: var(--b2b-radius-xs) !important;
+  background: var(--b2b-color-bg-surface);
+  box-shadow: var(--b2b-shadow-float);
+  color: var(--b2b-color-text-primary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.source-notification::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  border-radius: var(--b2b-radius-xs) 0 0 var(--b2b-radius-xs);
+  background: var(--notification-accent);
+}
+
+.source-notification.is-success { --notification-accent: var(--b2b-green-500); }
+.source-notification.is-warning { --notification-accent: var(--b2b-orange-500); }
+.source-notification.is-error { --notification-accent: var(--b2b-red-500); }
+
+.source-notification.is-no-icon,
+.source-notification.is-custom {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.source-notification > div {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.source-notification > div > strong {
+  padding-right: 16px;
+  font-size: 16px;
+  font-weight: var(--b2b-font-weight-medium);
+  line-height: 24px;
+}
+
+.source-notification p {
+  margin: 0;
+  color: var(--b2b-color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.notification-spec.source-notification > .b2b-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--notification-accent);
+  font-size: 24px;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+  line-height: 24px;
+}
+
+.component-spec-board[data-component-id="C-48"] .specimen-matrix {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.component-spec-board[data-component-id="C-48"] .specimen-stage {
+  min-width: 0;
+}
+
+.source-notification .notification-close {
+  display: grid;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--b2b-color-text-secondary);
+  cursor: pointer;
+}
+
+.source-notification .notification-close > .b2b-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20;
+  line-height: 16px;
+}
+
+.source-notification .notification-close:hover {
+  color: var(--b2b-color-text-primary);
+}
+
+.source-notification footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.source-notification footer .b2b-button:not(.is-primary) {
+  border: 1px solid var(--b2b-color-border-control);
+  border-radius: var(--b2b-radius-xs);
+  background: var(--b2b-color-bg-surface);
+  color: var(--b2b-color-text-primary);
+}
+
+.source-notification footer .b2b-button:not(.is-primary):hover {
+  border-color: var(--b2b-blue-500);
+  color: var(--b2b-blue-600);
+}
+
+.source-notification footer .b2b-button.is-primary {
+  border: 1px solid var(--b2b-blue-500);
+  border-radius: var(--b2b-radius-xs);
+  background: var(--b2b-blue-500);
+}
+
+.source-notification footer .b2b-button.is-primary:hover {
+  border-color: var(--b2b-blue-600);
+  background: var(--b2b-blue-600);
+}
+
+.source-notification .source-tag {
+  justify-self: start;
+}
+
+.notification-custom-area {
+  display: grid;
+  min-height: 120px;
+  place-items: center;
+  padding: 24px;
+  background: var(--b2b-color-bg-section);
+  color: var(--b2b-color-text-secondary);
+  text-align: center;
+}
+
+.notification-rating {
+  display: flex;
+  gap: 8px;
+}
+
+.notification-position-demo {
+  display: grid;
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  align-items: start;
+  justify-items: end;
+  padding: 16px;
+  border: 1px solid var(--b2b-color-border-surface);
+  background: var(--b2b-color-bg-section);
+}
+
+.notification-motion-demo {
+  width: 100%;
+  overflow: hidden;
+}
+
+.notification-motion-demo .source-notification {
+  margin-left: auto;
+  animation: notification-enter 240ms ease-out both;
+}
+
+@keyframes notification-enter {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+.notification-auto-demo {
+  display: grid;
+  width: 100%;
+  min-height: 220px;
+  align-content: start;
+  gap: 16px;
+}
+
+.notification-auto-demo > [data-notification-host] {
+  display: block;
+}
+
+.notification-auto-demo .source-notification {
+  animation: notification-enter 240ms ease-out both;
+}
+
+.notification-auto-demo .source-notification.is-auto-leaving {
+  animation: notification-leave 180ms ease-in forwards;
+}
+
+.source-notification.is-closing {
+  pointer-events: none;
+  animation: notification-leave 180ms ease-in forwards;
+}
+
+@keyframes notification-leave {
+  to { opacity: 0; transform: translateX(24px); }
+}
+
+@media (max-width: 600px) {
+  .component-spec-board[data-component-id="C-48"] .specimen-matrix {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .source-notification {
+    padding: 16px;
+  }
+
+  .source-notification footer {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .source-notification footer .b2b-button {
+    width: 100%;
+  }
+}

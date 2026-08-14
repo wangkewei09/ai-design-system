@@ -1,0 +1,3035 @@
+(function registerRendererApiSchemas(global) {
+  "use strict";
+  var components = global.B2B = global.B2B || {};
+  components = components.components = components.components || {};
+
+  function c08MenuItemSchema(depth) {
+    var fields = {
+      "label": { "type": "string", "required": false },
+      "icon": { "type": "string", "required": false },
+      "description": { "type": "string", "required": false },
+      "auxiliary": { "type": "string", "required": false },
+      "danger": { "type": "boolean", "required": false },
+      "disabled": { "type": "boolean", "required": false },
+      "selected": { "type": "boolean", "required": false },
+      "divider": { "type": "boolean", "required": false }
+    };
+    if (depth < 3) {
+      fields.children = {
+        "type": "array",
+        "required": false,
+        "item": c08MenuItemSchema(depth + 1)
+      };
+    }
+    return {
+      "type": "object",
+      "additionalProperties": false,
+      "fields": fields,
+      "rules": [
+        "divider=true forbids every action field",
+        "non-divider items require a non-empty label",
+        "children are limited to the cascade variant and three levels",
+        "description is limited to the complex-information variant",
+        "selected requires selection mode and cannot be disabled"
+      ]
+    };
+  }
+
+  var schemas = {
+    "C-02": {
+      "id": "C-02",
+      "name": "basicButton",
+      "family": "button",
+      "kind": "basic",
+      "selection": "立即动作；需要主要、次要或危险优先级时使用。",
+      "capabilities": { "visibleLabel": true, "icon": "leading-optional", "menu": false, "floating": false, "sizes": ["mini", "small", "medium", "large", "xlarge"], "sizePixels": { "mini": 24, "small": 28, "medium": 32, "large": 36, "xlarge": 40 }, "widths": ["default", "long"] },
+      "metrics": { "controlHeight": "sizePixels[size]", "defaultSize": "medium", "defaultHeight": 32, "labelWrapping": "forbidden", "longWidth": "width:100%;min-width:0" },
+      "additionalProperties": false,
+      "props": {
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "Button"
+        },
+        "variant": {
+          "type": "enum",
+          "values": ["primary", "danger", "secondary-blue", "secondary-danger", "secondary-gray"],
+          "required": false,
+          "default": "secondary-gray"
+        },
+        "size": {
+          "type": "enum",
+          "values": ["mini", "small", "medium", "large", "xlarge"],
+          "required": false,
+          "default": "medium",
+          "description": "mini 24px；small 28px；medium 32px；large 36px；xlarge 40px。"
+        },
+        "icon": {
+          "type": "string|null",
+          "required": false,
+          "default": null
+        },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "loading": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "width": {
+          "type": "enum",
+          "values": ["default", "long"],
+          "required": false,
+          "default": "default",
+          "description": "default 为内容自然宽度；long 填满 caller 容器（width:100%、min-width:0）。"
+        }
+      },
+      "events": [
+        "b2b:button-activate"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space"
+      ],
+      "styleSource": [
+        "shared/base.css",
+        "C-02-basic-button/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-02-basic-button/renderer.js"
+    },
+    "C-03": {
+      "id": "C-03",
+      "name": "textButton",
+      "family": "button",
+      "kind": "text",
+      "selection": "低优先级动作或文本链接；不需要实体按钮容器时使用。",
+      "capabilities": { "visibleLabel": true, "icon": "button-variants-only-leading-regular-or-trailing-arrow", "menu": false, "floating": false, "sizes": [] },
+      "metrics": { "controlHeight": "content-driven", "iconLabelGap": 4, "labelWrapping": "forbidden" },
+      "additionalProperties": false,
+      "props": {
+        "label": {
+          "type": "string",
+          "required": false,
+          "description": "可见业务文案，必须非空且保持单行。",
+          "default": "Text Button"
+        },
+        "variant": { "type": "enum", "values": ["Button_Text", "Button_Link", "Link"], "required": false, "description": "Button_Text 文字动作；Button_Link 按钮式链接；Link 原生 URL 导航链接。", "default": "Button_Text" },
+        "tone": { "type": "enum", "values": ["primary", "neutral", "danger"], "required": false, "description": "primary 主要操作；neutral 中性操作；danger 危险操作。Button_Link 与 Link 仅支持 primary。", "default": "primary" },
+        "leadingIcon": {
+          "type": "string|null",
+          "required": false,
+          "description": "普通表意图标，仅可前置；与 trailingArrow 互斥，Link 禁止图标。",
+          "default": null
+        },
+        "trailingArrow": {
+          "type": "string|null",
+          "required": false,
+          "description": "Button_Text/Button_Link 的后置方向箭头，或源规范已证明的 open_in_new 外部链接指示图标。",
+          "default": null
+        },
+        "href": { "type": "string|null", "required": false, "description": "Link 必填的 URL；button 变体必须为 null。", "default": null },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "description": "true 时禁止点击、键盘激活与 URL 导航；hover、pressed、focus-visible 不是 props。",
+          "default": false
+        }
+      },
+      "events": ["b2b:text-activate"],
+      "keyboard": ["Enter", "Space"],
+      "styleSource": [
+        "shared/base.css",
+        "C-03-text-button/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-03-text-button/renderer.js"
+    },
+    "C-04": {
+      "id": "C-04",
+      "name": "iconButton",
+      "family": "button",
+      "kind": "icon",
+      "selection": "空间受限且图标含义明确的单一操作；label 作为可访问名称和 Tooltip 文案。",
+      "capabilities": { "visibleLabel": false, "icon": "required", "menu": true, "floating": false, "sizes": [24, 28, 32, 36, 40] },
+      "metrics": { "controlHeight": "size", "sizeNames": { "24": "mini", "28": "small", "32": "medium", "36": "large", "40": "xlarge" }, "iconSizeByControl": { "24": 14, "28": 16, "32": 18, "36": 20, "40": 22 }, "labelWrapping": "not-applicable" },
+      "additionalProperties": false,
+      "props": {
+        "icon": {
+          "type": "string",
+          "required": false,
+          "default": "more_horiz",
+          "description": "Material Symbols 图标名称；每个 icon group 子项可用 items[].icon 覆盖。"
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "更多操作",
+          "description": "按钮的 aria-label 与 Tooltip 文案；icon group 时作为组的可访问名称。"
+        },
+        "size": { "type": "enum", "values": [24, 28, 32, 36, 40], "required": false, "default": 32, "description": "真实外框/热区像素：24=mini、28=small、32=medium、36=large、40=xlarge。" },
+        "variant": { "type": "enum", "values": ["Button_Icon", "Outlined icon button", "icon group", "menu trigger"], "required": false, "default": "Button_Icon", "description": "真实 anatomy 变体：普通动作、圆形描边动作、图标组或菜单触发器。" },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "禁用组件；禁用按钮不响应点击或原生键盘激活。"
+        },
+        "items": {
+          "type": "array",
+          "required": false,
+          "item": { "additionalProperties": false, "fields": ["icon", "label", "selected", "disabled", "danger"] },
+          "default": [],
+          "description": "仅 icon group/menu trigger 使用；group 可用 selected，group/menu 可用 disabled，danger 仅用于 menu。"
+        }
+      },
+      "events": ["b2b:icon-activate", "b2b:icon-menu-toggle", "b2b:icon-menu-select"],
+      "keyboard": ["Enter", "Space", "Escape", "ArrowUp", "ArrowDown", "Home", "End"],
+      "styleSource": [
+        "shared/base.css",
+        "shared/popup-layout.css",
+        "C-01-button-overview/styles.css",
+        "C-04-icon-button/styles.css",
+        "C-08-dropdown-menu/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-05": {
+      "id": "C-05",
+      "name": "roundedButton",
+      "family": "button",
+      "kind": "rounded",
+      "selection": "营销或强引导点位的全圆角按钮；普通业务操作仍使用 C-02。",
+      "capabilities": { "visibleLabel": true, "icon": "none-or-leading-functional-or-trailing-chevron-right", "menu": false, "floating": false, "sizes": { "mini": 24, "small": 28, "medium": 32, "large": 36, "xlarge": 40 }, "widths": ["default", "long"] },
+      "metrics": { "controlHeight": "semantic-size", "defaultHeight": 32, "interactionTarget": "button-box", "labelWrapping": "forbidden" },
+      "additionalProperties": false,
+      "props": {
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "Rounded Button",
+          "description": "按钮上显示的真实业务文案，必须为非空字符串。"
+        },
+        "variant": { "type": "enum", "values": ["Primary", "Secondary-Primary", "Outlined"], "required": false, "default": "Primary", "description": "Primary 为蓝色实心营销主行动；Secondary-Primary 为蓝色描边营销次行动；Outlined 为灰色描边白底次行动。" },
+        "size": { "type": "enum", "values": ["mini", "small", "medium", "large", "xlarge"], "required": false, "default": "medium", "description": "mini 24px；small 28px；medium 32px；large 36px；xlarge 40px。" },
+        "width": { "type": "enum", "values": ["default", "long"], "required": false, "default": "default", "description": "default 为按内容的自然宽度；long 填满 caller 可用容器（width:100%、min-width:0）。" },
+        "icon": { "type": "string|null", "required": false, "default": null, "description": "iconPlacement=leading 时传普通功能图标；iconPlacement=trailing 时只能传 canonical chevron_right；none 时必须为 null。" },
+        "iconPlacement": { "type": "enum", "values": ["none", "leading", "trailing"], "required": false, "default": "none", "description": "none 无图标；leading 前置普通功能图标；trailing 后置固定 chevron_right 箭头。" },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "true 表示禁用：不可聚焦或激活，不派发 b2b:rounded-activate。"
+        },
+        "loading": { "type": "boolean", "required": false, "default": false, "description": "true 显示与当前尺寸匹配的 loading 图标并阻止激活，aria-busy=true。" }
+      },
+      "events": ["b2b:rounded-activate"],
+      "keyboard": ["Enter", "Space"],
+      "styleSource": [
+        "shared/base.css",
+        "C-05-rounded-button/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-05-rounded-button/renderer.js"
+    },
+    "C-06": {
+      "id": "C-06",
+      "name": "menuButton",
+      "family": "button",
+      "kind": "menu",
+      "selection": "一个主操作带相关低频动作，或由整块按钮触发菜单；纯下拉菜单使用 C-08。",
+      "capabilities": { "visibleLabel": true, "icon": "split-main-optional-or-overflow-trigger", "menu": true, "floating": false, "sizes": [24, 28, 32, 36, 40] },
+      "metrics": { "controlHeight": "size", "sizeNames": { "mini": 24, "small": 28, "medium": 32, "large": 36, "xlarge": 40 }, "splitTriggerWidth": "size", "menuSurface": "1px border + surface background + float shadow", "labelWrapping": "forbidden" },
+      "additionalProperties": false,
+      "props": {
+        "variant": { "type": "enum", "values": ["Split button", "Menu button", "Overflow Menu"], "default": "Split button" },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "创建"
+        },
+        "items": {
+          "type": "array",
+          "required": false,
+          "item": { "additionalProperties": false, "fields": ["label", "icon", "danger", "disabled"] },
+          "default": [
+            { "label": "创建活动" },
+            { "label": "创建日程" }
+          ]
+        },
+        "open": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "appearance": { "type": "enum", "values": ["primary", "secondary-blue", "secondary-gray"], "default": "primary" },
+        "size": { "type": "enum", "values": [24, 28, 32, 36, 40], "default": 32 },
+        "mainIcon": { "type": "string|null", "default": null },
+        "icon": { "type": "string|null", "default": null },
+        "disabled": { "type": "boolean", "default": false }
+      },
+      "events": ["b2b:menu-button-primary", "b2b:menu-button-open", "b2b:menu-button-close", "b2b:menu-button-select"],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowRight",
+        "ArrowLeft",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "shared/base.css",
+        "shared/popup-layout.css",
+        "C-02-basic-button/styles.css",
+        "C-06-split-button-menu-button/styles.css",
+        "C-08-dropdown-menu/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-07": {
+      "id": "C-07",
+      "name": "floatingButton",
+      "family": "button",
+      "kind": "floating",
+      "selection": "固定于视口或模块边缘的全局快捷动作；必须保留高程、Tooltip 与避让空间。",
+      "capabilities": { "visibleLabel": "variant-dependent", "icon": "required", "menu": true, "floating": true, "sizes": [36, 40, 48] },
+      "metrics": { "controlHeight": "size", "defaultHeight": 48, "fixedOffset": 24, "stackGap": 20 },
+      "additionalProperties": false,
+      "props": {
+        "variant": { "type": "enum", "values": ["primary", "secondary", "menu", "message", "official-text"], "default": "secondary" },
+        "appearance": { "type": "enum", "values": ["primary", "secondary"], "default": "secondary" },
+        "size": { "type": "enum", "values": [36, 40, 48], "default": 48 },
+        "icon": { "type": "string", "default": "help" },
+        "label": { "type": "string", "required": true, "default": "快捷操作" },
+        "disabled": { "type": "boolean", "default": false },
+        "expanded": { "type": "boolean", "default": false },
+        "items": { "type": "array", "default": [] },
+        "badge": { "type": "number", "default": 0 },
+        "messageText": { "type": "string", "default": "" },
+        "avatarText": { "type": "string", "default": "" },
+        "avatarLabel": { "type": "string", "default": "" }
+      },
+      "events": [
+        "b2b:floating-activate",
+        "b2b:floating-change",
+        "b2b:floating-select"
+      ],
+      "keyboard": ["Enter", "Space", "Escape"],
+      "styleSource": [
+        "shared/base.css",
+        "C-01-button-overview/styles.css",
+        "C-07-floating-button/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-08": {
+      "id": "C-08",
+      "name": "dropdownMenu",
+      "capabilities": {
+        "sizes": ["mini", "small", "medium", "large", "xlarge"],
+        "sizePixels": { "mini": 24, "small": 28, "medium": 32, "large": 36, "xlarge": 40 },
+        "callerOwnedItemContent": ["icon", "disabled", "auxiliary"],
+        "maxCascadeDepth": 3,
+        "panelPadding": 4
+      },
+      "metrics": {
+        "defaultSize": "medium",
+        "defaultTriggerHeight": 32,
+        "surfaceAuthority": "C-06 canonical menu surface",
+        "hoverOpen": "immediate"
+      },
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["基础下拉菜单", "级联菜单", "辅助标题", "分组", "动态菜单", "复杂信息菜单项", "上下文菜单"],
+          "default": "基础下拉菜单"
+        },
+        "mode": { "type": "enum", "values": ["action", "selection"], "default": "action" },
+        "triggerMode": { "type": "enum", "values": ["click", "hover"], "default": "click" },
+        "size": {
+          "type": "enum",
+          "values": ["mini", "small", "medium", "large", "xlarge"],
+          "default": "medium",
+          "description": "mini/small/medium/large/xlarge map exactly to 24/28/32/36/40px trigger heights and source-owned recursive menu geometry"
+        },
+        "triggerLabel": {
+          "type": "string",
+          "required": false,
+          "default": "更多"
+        },
+        "triggerIcon": { "type": "string|null", "default": null, "description": "Canonical leading icon name; forbidden for the context-menu variant" },
+        "items": {
+          "type": "array",
+          "required": false,
+          "item": c08MenuItemSchema(1),
+          "default": [
+            { "label": "操作一" },
+            { "label": "操作二" },
+            { "label": "操作三" }
+          ]
+        },
+        "open": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "loading": { "type": "boolean", "default": false },
+        "title": { "type": "string", "default": "" }
+      },
+      "events": [
+        "b2b:menu-open",
+        "b2b:menu-close",
+        "b2b:menu-select",
+        "b2b:submenu-open",
+        "b2b:submenu-close"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowRight",
+        "ArrowLeft"
+      ],
+      "styleSource": [
+        "shared/base.css",
+        "shared/popup-layout.css",
+        "C-02-basic-button/styles.css",
+        "C-08-dropdown-menu/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-09": {
+      "id": "C-09",
+      "name": "cascader",
+      "additionalProperties": false,
+      "props": {
+        "variant": { "type": "enum", "values": ["single", "multiple", "searchable", "hover-expand"], "default": "multiple" },
+        "size": { "type": "enum", "values": ["mini", "small", "medium", "large", "xlarge"], "default": "medium" },
+        "placeholder": { "type": "string", "default": "请选择" },
+        "valueLabel": { "type": "string", "description": "单选必须传完整路径，例如 亚洲 / 中国", "default": "" },
+        "open": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "columns": {
+          "type": "array",
+          "required": false,
+          "item": {
+            "additionalProperties": false,
+            "fields": ["items", "activeIndex", "hasChildren"],
+            "items": {
+              "type": "array",
+              "item": {
+                "type": "string|object",
+                "additionalProperties": false,
+                "fields": ["label", "children", "child", "disabled", "loading", "selected", "active", "partial", "icon"],
+                "children": { "type": "array", "recursiveItem": "C-09.cascaderItem" }
+              }
+            },
+            "activeIndex": { "type": "number" },
+            "hasChildren": { "type": "boolean" }
+          }
+        },
+        "tags": { "type": "array", "required": false, "item": { "type": "string" }, "default": [] },
+        "tagDisplay": { "type": "enum", "values": ["all", "collapsed"], "default": "all" }
+      },
+      "events": [
+        "b2b:cascader-open",
+        "b2b:cascader-close",
+        "b2b:cascader-change"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight"
+      ],
+      "styleSource": [
+        "C-09-cascader/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-10": {
+      "id": "C-10",
+      "name": "colorPicker",
+      "additionalProperties": false,
+      "selection": "Use full for precise preset/custom color work; use simple for a small, predictable palette, with dropdown only when a trigger-controlled popup is needed.",
+      "props": {
+        "variant": { "type": "enum", "values": ["full", "simple"], "default": "full" },
+        "dropdown": { "type": "boolean", "default": false },
+        "open": { "type": "boolean", "default": false }
+      },
+      "events": ["b2b:color-change", "b2b:color-picker-open", "b2b:color-picker-close"],
+      "keyboard": ["Tab", "Enter", "Space", "Escape", "ArrowLeft", "ArrowRight", "Home", "End"],
+      "styleSource": [
+        "C-10-color-picker/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-11": {
+      "id": "C-11",
+      "name": "checkbox",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["group", "standalone", "with-description", "indeterminate"],
+          "required": false,
+          "default": "with-description"
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "Option"
+        },
+        "value": {
+          "type": "string",
+          "required": false,
+          "default": "checkbox"
+        },
+        "description": {
+          "type": "string|null",
+          "required": false,
+          "default": null
+        },
+        "selectAllLabel": {
+          "type": "string",
+          "required": false,
+          "default": "Select all"
+        },
+        "items": {
+          "type": "array",
+          "required": false,
+          "default": [],
+          "item": { "additionalProperties": false, "fields": ["value", "label", "checked", "mixed", "disabled", "error", "errorMessage"] }
+        },
+        "checked": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "mixed": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "error": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "errorMessage": {
+          "type": "string|null",
+          "required": false,
+          "default": null
+        },
+        "orientation": {
+          "type": "enum",
+          "values": ["vertical", "horizontal"],
+          "required": false,
+          "default": "vertical"
+        },
+        "compact": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      },
+      "events": ["b2b:checkbox-change"],
+      "keyboard": ["Tab", "Space"],
+      "styleSource": [
+        "C-11-checkbox/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-12": {
+      "id": "C-12",
+      "name": "navigationMenu",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "required": false,
+          "default": "top-horizontal-web",
+          "values": [
+            "top-horizontal-web",
+            "side-web-expanded",
+            "side-web-collapsed",
+            "side-desktop",
+            "side-desktop-tree",
+            "no-background"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "required": true,
+          "item": { "type": "object", "additionalProperties": false, "fields": { "id": "string", "label": "string", "icon": "string", "badge": "string|number|null", "disabled": "boolean", "children": "same strict item[]", "actionItems": "{id,label,danger?,disabled?}[]" } },
+          "description": "Caller-owned navigation data. Nested items reject unknown fields and preserve the variant depth limit."
+        },
+        "activeId": {
+          "type": "string|null",
+          "required": false,
+          "default": null
+        },
+        "expandedIds": {
+          "type": "array",
+          "required": false,
+          "default": []
+        },
+        "brand": {
+          "type": "object",
+          "required": false,
+          "default": {
+            "label": "项目中心",
+            "icon": "deployed_code"
+          },
+          "item": { "type": "object", "additionalProperties": false, "fields": { "label": "string", "icon": "string", "logoSrc": "string", "logoAlt": "string", "href": "string", "ariaLabel": "string" } },
+          "description": "Shared canonical header data for top and every side variant; icon and logoSrc are mutually exclusive."
+        },
+        "actions": {
+          "type": "array",
+          "required": false,
+          "default": [],
+          "item": { "type": "object", "additionalProperties": false, "fields": { "id": "string", "kind": "icon-button|button|avatar", "label": "string", "icon": "string", "text": "string", "image": "string", "fallback": "string", "badge": "string|number|boolean|null", "disabled": "boolean" } },
+          "description": "Caller-owned action composition mapped to canonical C-04, C-02, and C-32 factories."
+        },
+        "width": {
+          "type": "number",
+          "required": false,
+          "default": 220
+        },
+        "ariaLabel": {
+          "type": "string",
+          "required": false,
+          "default": "导航菜单"
+        },
+        "moreOpen": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      },
+      "events": [
+        "b2b:navigation-change",
+        "b2b:navigation-expand",
+        "b2b:navigation-collapse",
+        "b2b:navigation-resize",
+        "b2b:navigation-more-open",
+        "b2b:navigation-action"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "shared/popup-layout.css",
+        "C-01-button-overview/styles.css",
+        "C-02-basic-button/styles.css",
+        "C-04-icon-button/styles.css",
+        "C-08-dropdown-menu/styles.css",
+        "C-16-scrollbar/styles.css",
+        "C-32-avatar/styles.css",
+        "C-33-badge/styles.css",
+        "C-12-navigation-menu/styles.css"
+      ],
+      "domSource": "C-12-navigation-menu/source.js",
+      "interactionSource": "C-12-navigation-menu/source.js"
+    },
+    "C-13": {
+      "id": "C-13",
+      "name": "breadcrumb",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "required": false,
+          "default": "collapsed-history",
+          "values": [
+            "single-level",
+            "two-level",
+            "three-level",
+            "four-level",
+            "collapsed-history",
+            "component-context"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "required": false,
+          "default": [
+            "工作台",
+            "项目管理",
+            "设计系统",
+            "组件规范",
+            "面包屑"
+          ],
+          "item": "string"
+        },
+        "open": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "longLabelIndex": {
+          "type": "number|null",
+          "required": false,
+          "default": null
+        }
+      },
+      "events": [
+        "b2b:breadcrumb-navigate",
+        "b2b:breadcrumb-history-toggle"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "C-13-breadcrumb/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-14": {
+      "id": "C-14",
+      "name": "steps",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["basic-horizontal", "basic-vertical", "simple-horizontal", "simple-vertical", "tab-step"],
+          "required": false,
+          "default": "basic-horizontal"
+        },
+        "current": {
+          "type": "number",
+          "required": false,
+          "default": 1
+        },
+        "labels": {
+          "type": "array",
+          "required": false,
+          "default": ["基本信息", "权限配置", "确认提交", "完成"]
+        },
+        "descriptions": {
+          "type": "array",
+          "required": false,
+          "default": ["填写项目基本信息", "设置成员与角色", "检查配置并提交", "流程处理完成"]
+        },
+        "clickable": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "error": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      },
+      "events": [
+        "b2b:steps-change",
+        "b2b:steps-tab-change"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "C-14-steps/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-15": {
+      "id": "C-15",
+      "name": "pagination",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["default-pagination", "small-pagination", "minimal", "with-page-size", "with-jumper"],
+          "required": false,
+          "default": "with-jumper"
+        },
+        "current": {
+          "type": "number",
+          "required": false,
+          "default": 6
+        },
+        "totalPages": {
+          "type": "number",
+          "required": false,
+          "default": 20
+        },
+        "pages": {
+          "type": "array",
+          "required": false,
+          "default": [4, 5, 6, 7, 8]
+        },
+        "showTotal": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "totalText": {
+          "type": "string",
+          "required": false,
+          "default": "共 1000 条"
+        },
+        "startEllipsis": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "endEllipsis": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        }
+      },
+      "events": [
+        "b2b:pagination-change",
+        "b2b:pagination-page-size-change"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "Tab"
+      ],
+      "styleSource": [
+        "C-15-pagination/styles.css",
+        "C-23-select/styles.css",
+        "shared/regression.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-16": {
+      "id": "C-16",
+      "name": "scrollbar",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "required": false,
+          "default": "cross-axis",
+          "values": [
+            "vertical-light",
+            "horizontal-light",
+            "vertical-dark",
+            "horizontal-dark",
+            "cross-axis"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "required": true,
+          "item": { "type": "string" }
+        }
+      },
+      "events": [
+        "b2b:scrollbar-scroll"
+      ],
+      "keyboard": [
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "PageUp",
+        "PageDown",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "C-16-scrollbar/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-17": {
+      "id": "C-17",
+      "name": "anchor",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["standard-vertical", "standard-horizontal", "hierarchical-vertical", "hierarchical-horizontal"],
+          "required": false,
+          "default": "hierarchical-vertical"
+        },
+        "sections": {
+          "type": "array",
+          "required": true,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "props": {
+              "label": { "type": "string", "required": true },
+              "content": { "type": "string", "required": true }
+            }
+          }
+        },
+        "active": {
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        "disabledIndex": {
+          "type": "number|null",
+          "required": false,
+          "default": null
+        },
+        "loadingFailure": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      },
+      "events": [
+        "b2b:anchor-change"
+      ],
+      "keyboard": [
+        "Tab",
+        "Enter",
+        "Space",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "C-17-anchor/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-18": {
+      "id": "C-18",
+      "name": "dataVisualization",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["comparison-bar", "trend-line", "composition-donut", "distribution-scatter", "relationship-flow", "funnel", "map"],
+          "required": false,
+          "default": "comparison-bar"
+        },
+        "title": { "type": "string", "default": "业务数据" },
+        "description": { "type": "string", "default": "" },
+        "data": { "type": "array", "required": true, "item": { "fields": ["label", "value", "series", "source", "target", "level"] } },
+        "state": { "type": "enum", "values": ["default", "selected", "loading", "empty", "error", "partial-data", "disabled"], "default": "default" }
+      },
+      "events": [
+        "b2b:visualization-mark-select",
+        "b2b:visualization-legend-toggle"
+      ],
+      "keyboard": ["Enter", "Space", "ArrowLeft", "ArrowRight"],
+      "styleSource": [
+        "C-18-data-visualization/styles.css"
+      ],
+      "domSource": "C-18-data-visualization/source.js",
+      "interactionSource": "C-18-data-visualization/renderer.js"
+    },
+    "C-19": {
+      "id": "C-19",
+      "name": "datePicker",
+      "additionalProperties": false,
+      "props": {
+        "variant": { "type": "enum", "values": ["date", "date-range", "week", "month", "quarter", "year", "date-time", "date-time-range"], "default": "date" },
+        "value": { "type": "string", "default": "2026-07-13" },
+        "placeholder": { "type": "string", "default": "请选择日期" },
+        "label": { "type": "string", "default": "选择日期" },
+        "open": { "type": "boolean", "default": false },
+        "disabled": { "type": "boolean", "default": false },
+        "error": { "type": "boolean", "default": false },
+        "clearable": { "type": "boolean", "default": true },
+        "showActions": { "type": "boolean", "default": true },
+        "timeSeconds": { "type": "boolean", "default": false }
+      },
+      "events": ["b2b:date-picker-open", "b2b:date-picker-change", "b2b:date-picker-phase"],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "C-19-date-picker/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-19-date-picker/renderer.js"
+    },
+    "C-20": {
+      "id": "C-20",
+      "name": "form",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["基础表单", "组合表单", "分组表单", "分步表单", "联动表单"],
+          "required": false,
+          "default": "基础表单"
+        },
+        "size": {
+          "type": "enum",
+          "values": ["small", "medium", "large"],
+          "required": false,
+          "default": "medium"
+        },
+        "spacing": {
+          "type": "enum",
+          "values": ["small", "large"],
+          "required": false,
+          "default": "small"
+        },
+        "errors": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "title": {
+          "type": "string",
+          "required": false,
+          "default": "Form title"
+        },
+        "columns": {
+          "type": "number",
+          "values": [1, 2],
+          "required": false,
+          "default": 1
+        },
+        "labelLayout": {
+          "type": "enum",
+          "values": ["top", "left"],
+          "required": false,
+          "default": "top"
+        }
+      },
+      "events": [
+        "b2b:form-input",
+        "b2b:form-step-change",
+        "b2b:form-structure-change",
+        "b2b:form-linkage-change",
+        "b2b:form-submit",
+        "b2b:form-cancel"
+      ],
+      "keyboard": ["Tab", "Shift+Tab", "Enter", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Escape"],
+      "styleSource": [
+        "C-02-basic-button/styles.css",
+        "C-03-text-button/styles.css",
+        "C-04-icon-button/styles.css",
+        "C-11-checkbox/styles.css",
+        "C-14-steps/styles.css",
+        "C-20-form/styles.css",
+        "C-27-switch/styles.css",
+        "C-22-radio/styles.css",
+        "C-21-input/styles.css",
+        "C-23-select/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-21": {
+      "id": "C-21",
+      "name": "input",
+      "additionalProperties": false,
+      "props": {
+        "variant": { "type": "enum", "values": ["基础输入框", "数字输入框", "带图标输入框", "带属性输入框", "组合输入框", "长文本输入框"], "default": "基础输入框" },
+        "size": { "type": "enum", "values": ["mini", "small", "medium", "large", "xlarge"], "default": "medium", "description": "单行输入控件高度依次为 24/28/32/36/40px。" },
+        "state": { "type": "enum", "values": ["default", "disabled", "readonly", "error"], "default": "default" },
+        "label": { "type": "string", "required": true, "default": "输入内容" },
+        "value": { "type": "string|number", "default": "" },
+        "placeholder": { "type": "string", "default": "Please enter text" },
+        "clearable": { "type": "boolean", "default": false },
+        "counter": { "type": "boolean", "default": false },
+        "maxLength": { "type": "number", "default": 20 },
+        "borderless": { "type": "boolean", "default": false },
+        "password": { "type": "boolean", "default": false },
+        "prefixIcon": { "type": "string|null", "default": null },
+        "suffixIcon": { "type": "string|null", "default": null },
+        "infoTooltip": {
+          "type": "object|null",
+          "default": null,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "text": { "type": "string", "required": true },
+              "position": { "type": "enum", "values": ["top-left", "top", "top-right", "right-top", "right", "right-bottom", "bottom-right", "bottom", "bottom-left", "left-bottom", "left", "left-top"], "required": true }
+            }
+          },
+          "description": "带图标输入框的 caller-owned 信息说明；复用 C-44 Tooltip。"
+        },
+        "min": { "type": "number", "default": 0 },
+        "max": { "type": "number", "default": 10 },
+        "step": { "type": "number", "default": 1 },
+        "prefixAddon": {
+          "type": "object|null",
+          "default": null,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "id": { "type": "string", "required": true },
+              "type": { "type": "enum", "values": ["text", "select"], "required": true },
+              "text": { "type": "string", "required": false },
+              "value": { "type": "string", "required": false },
+              "ariaLabel": { "type": "string", "required": false },
+              "options": { "type": "array", "required": false, "item": { "type": "object", "additionalProperties": false, "fields": { "value": { "type": "string", "required": true }, "label": { "type": "string", "required": true } } } }
+            }
+          },
+          "description": "左侧固定文本或可选择 addon；text/select 字段组合由 Renderer 严格校验。"
+        },
+        "suffixAddon": {
+          "type": "object|null",
+          "default": null,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "id": { "type": "string", "required": true },
+              "type": { "type": "enum", "values": ["text", "select"], "required": true },
+              "text": { "type": "string", "required": false },
+              "value": { "type": "string", "required": false },
+              "ariaLabel": { "type": "string", "required": false },
+              "options": { "type": "array", "required": false, "item": { "type": "object", "additionalProperties": false, "fields": { "value": { "type": "string", "required": true }, "label": { "type": "string", "required": true } } } }
+            }
+          },
+          "description": "右侧固定文本或可选择 addon；text/select 字段组合由 Renderer 严格校验。"
+        },
+        "composite": {
+          "type": "object|null",
+          "default": null,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "appearance": { "type": "enum", "values": ["filled", "borderless"], "required": true },
+              "segments": { "type": "array", "required": true, "item": { "type": "object", "additionalProperties": false, "fields": { "id": { "type": "string", "required": true }, "label": { "type": "string", "required": true }, "value": { "type": "string", "required": true }, "placeholder": { "type": "string", "required": true } } } }
+            }
+          },
+          "description": "组合输入框的两段 caller-owned identity/value/placeholder 与有背景或无背景外观。"
+        },
+        "auto": { "type": "boolean", "default": false }
+      },
+      "events": [
+        "b2b:input-change",
+        "b2b:input-clear",
+        "b2b:input-password-toggle",
+        "b2b:input-addon-open",
+        "b2b:input-addon-close",
+        "b2b:input-addon-change",
+        "b2b:input-tooltip-open",
+        "b2b:input-tooltip-close"
+      ],
+      "keyboard": [
+        "Tab",
+        "Enter",
+        "Space",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "Escape"
+      ],
+      "styleSource": [
+        "C-21-input/styles.css",
+        "C-23-select/styles.css",
+        "C-44-tooltip/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-22": {
+      "id": "C-22",
+      "name": "radio",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["基础单选", "按钮型单选"],
+          "required": false,
+          "default": "基础单选"
+        },
+        "labels": {
+          "type": "array",
+          "required": false,
+          "default": [
+            "Option 1",
+            "Option 2",
+            "Option 3"
+          ]
+        },
+        "values": {
+          "type": "array",
+          "required": false,
+          "default": []
+        },
+        "selected": {
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        "layout": {
+          "type": "enum",
+          "values": ["vertical", "horizontal", "list"],
+          "required": false,
+          "default": "vertical"
+        },
+        "long": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "size": {
+          "type": "enum",
+          "values": ["small", "medium", "large"],
+          "required": false,
+          "default": "medium"
+        },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "groupLabel": {
+          "type": "string",
+          "required": false,
+          "default": "单选选项"
+        }
+      },
+      "events": ["b2b:radio-change"],
+      "keyboard": ["Tab", "ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown", "Home", "End"],
+      "styleSource": [
+        "C-22-radio/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-23": {
+      "id": "C-23",
+      "name": "select",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["基础单选", "基础多选", "自定义选项", "分组选项", "无边框", "下划线", "可搜索", "可创建", "复杂内容"],
+          "required": false,
+          "default": "基础单选"
+        },
+        "items": {
+          "type": "array",
+          "required": false,
+          "default": [
+            "Option 1",
+            "Option 2",
+            "Option 3"
+          ]
+        },
+        "selected": {
+          "type": "array",
+          "required": false,
+          "default": []
+        },
+        "multiple": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "open": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "placeholder": {
+          "type": "string",
+          "required": false,
+          "default": "Please select"
+        },
+        "clearable": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "searchable": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "creatable": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "query": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "size": {
+          "type": "enum",
+          "values": ["small", "medium", "large"],
+          "required": false,
+          "default": "medium"
+        },
+        "state": {
+          "type": "enum",
+          "values": ["default", "disabled", "readonly", "error", "loading", "no-result"],
+          "required": false,
+          "default": "default"
+        },
+        "position": {
+          "type": "enum",
+          "values": ["bottom-left", "top", "right", "left"],
+          "required": false,
+          "default": "bottom-left"
+        }
+      },
+      "events": [
+        "b2b:select-open",
+        "b2b:select-close",
+        "b2b:select-change",
+        "b2b:select-search",
+        "b2b:select-create"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "C-23-select/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-24": {
+      "id": "C-24",
+      "name": "rating",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["星级评分", "好评差评", "普通好评差评", "小型好评差评", "自定义图标", "自定义颜色"],
+          "required": false,
+          "default": "星级评分"
+        },
+        "value": {
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        "step": {
+          "type": "enum",
+          "values": [1, 0.5],
+          "required": false,
+          "default": 1
+        },
+        "prompt": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "clearable": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "readonly": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "icon": {
+          "type": "enum",
+          "values": ["star", "favorite", "thumb_up"],
+          "required": false,
+          "default": "star"
+        },
+        "color": {
+          "type": "enum",
+          "values": ["yellow", "blue"],
+          "required": false,
+          "default": "yellow"
+        },
+        "selected": {
+          "type": "enum",
+          "values": ["", "good", "bad"],
+          "required": false,
+          "default": ""
+        },
+        "good": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "bad": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        }
+      },
+      "events": [
+        "b2b:rating-change",
+        "b2b:sentiment-change"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End",
+        "1-5"
+      ],
+      "styleSource": [
+        "C-24-rating/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-25": {
+      "id": "C-25",
+      "name": "stepper",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "string",
+          "required": false,
+          "default": "默认步进器",
+          "values": ["默认步进器", "窄宽步进器", "长宽步进器", "最小值", "最大值", "错误"]
+        },
+        "value": {
+          "type": "number",
+          "required": false,
+          "default": 5
+        },
+        "min": {
+          "type": "number",
+          "required": false,
+          "default": 1
+        },
+        "max": {
+          "type": "number",
+          "required": false,
+          "default": 999
+        },
+        "step": {
+          "type": "number",
+          "required": false,
+          "default": 1
+        },
+        "size": {
+          "type": "string",
+          "required": false,
+          "default": "medium",
+          "values": ["small", "medium", "large"]
+        },
+        "width": {
+          "type": "string",
+          "required": false,
+          "default": "default",
+          "values": ["narrow", "default", "wide"]
+        },
+        "state": {
+          "type": "string",
+          "required": false,
+          "default": "normal",
+          "values": ["normal", "disabled", "error"]
+        }
+      },
+      "events": ["b2b:stepper-change"],
+      "keyboard": ["ArrowUp", "ArrowDown", "Home", "End"],
+      "styleSource": [
+        "C-25-stepper/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-26": {
+      "id": "C-26",
+      "name": "slider",
+      "additionalProperties": false,
+      "props": {
+        "min": {
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        "max": {
+          "type": "number",
+          "required": false,
+          "default": 100
+        },
+        "value": {
+          "type": "number",
+          "required": false,
+          "default": 40
+        },
+        "range": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "second": {
+          "type": "number",
+          "required": false,
+          "default": 75
+        },
+        "step": {
+          "type": "number",
+          "required": false,
+          "default": 1
+        },
+        "markValues": {
+          "type": "array",
+          "required": false,
+          "default": [],
+          "item": "number"
+        },
+        "tooltip": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "disabled": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      },
+      "events": [
+        "b2b:slider-change"
+      ],
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "C-26-slider/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-27": {
+      "id": "C-27",
+      "name": "switch",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "string",
+          "required": false,
+          "default": "base",
+          "values": [
+            "base"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "required": false,
+          "default": "off-normal",
+          "values": [
+            "on-normal",
+            "on-disabled",
+            "on-loading",
+            "off-normal",
+            "off-disabled",
+            "off-loading"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "required": false,
+          "default": "medium",
+          "values": [
+            "medium",
+            "small"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "切换设置"
+        }
+      },
+      "events": [
+        "b2b:switch-change"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space"
+      ],
+      "styleSource": [
+        "C-27-switch/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-28": {
+      "id": "C-28",
+      "name": "treeSelect",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "string",
+          "required": false,
+          "default": "勾选型树选择",
+          "values": ["基础树选择-导航", "基础树选择-单选", "基础树选择-多选", "勾选型树选择"]
+        },
+        "state": {
+          "type": "string",
+          "required": false,
+          "default": "normal",
+          "values": ["normal", "disabled", "readonly", "loading", "no-result"]
+        },
+        "open": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "nodes": {
+          "type": "array",
+          "required": false,
+          "default": [
+            { "label": "产品", "children": [{ "label": "设计" }, { "label": "研发" }] },
+            { "label": "运营", "children": [{ "label": "客户成功" }] }
+          ],
+          "item": { "fields": ["label", "icon", "children", "expanded"] }
+        },
+        "selected": {
+          "type": "array",
+          "required": false,
+          "default": []
+        },
+        "query": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "层级选择"
+        }
+      },
+      "events": ["b2b:tree-open", "b2b:tree-close", "b2b:tree-change", "b2b:tree-expand", "b2b:tree-search"],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "C-28-tree-select/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-29": {
+      "id": "C-29",
+      "name": "transfer",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["列表", "树结构", "分组结构", "自定义选项", "自定义已选项"],
+          "required": false,
+          "default": "列表"
+        },
+        "items": {
+          "type": "array",
+          "required": false,
+          "default": ["选项 1", "选项 2", "选项 3"],
+          "item": {
+            "fields": ["label", "type", "level", "branch", "expanded", "partial"]
+          }
+        },
+        "selected": {
+          "type": "array",
+          "required": false,
+          "default": []
+        },
+        "compact": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "customHeader": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "targetHeader": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        }
+      },
+      "events": [
+        "b2b:transfer-change",
+        "b2b:transfer-search",
+        "b2b:transfer-reorder"
+      ],
+      "keyboard": [
+        "Tab",
+        "Space",
+        "Enter"
+      ],
+      "styleSource": [
+        "C-29-transfer/styles.css",
+        "C-11-checkbox/styles.css",
+        "C-21-input/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-30": {
+      "id": "C-30",
+      "name": "timePicker",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "string",
+          "required": false,
+          "default": "range",
+          "values": ["time", "range", "12-hour", "24-hour", "with-date"]
+        },
+        "state": {
+          "type": "string",
+          "required": false,
+          "default": "default",
+          "values": ["default", "selected", "disabled", "error"]
+        },
+        "size": {
+          "type": "number",
+          "required": false,
+          "default": 32,
+          "values": [28, 32, 40]
+        },
+        "value": {
+          "type": "string",
+          "required": false,
+          "default": "09:00 - 18:00"
+        },
+        "open": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "seconds": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "footer": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "clearable": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "disabledBefore": {
+          "type": "number",
+          "required": false,
+          "default": 0
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "时间范围"
+        }
+      },
+      "events": ["b2b:time-open", "b2b:time-close", "b2b:time-change", "b2b:time-confirm", "b2b:time-clear"],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "Home",
+        "End"
+      ],
+      "styleSource": [
+        "C-30-time-picker/styles.css",
+        "C-19-date-picker/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-31": {
+      "id": "C-31",
+      "name": "upload",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "string",
+          "required": false,
+          "default": "file-list",
+          "values": ["button", "drag", "picture-card", "file-list"]
+        },
+        "size": {
+          "type": "string",
+          "required": false,
+          "default": "standard",
+          "values": ["compact", "standard"]
+        },
+        "state": {
+          "type": "string",
+          "required": false,
+          "default": "success",
+          "values": ["default", "uploading", "success", "error", "disabled"]
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "上传文件"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "default": "Only supports: JPG, PNG, PDF, the max file size is 10MB"
+        },
+        "name": {
+          "type": "string",
+          "required": false,
+          "default": "design-system.zip"
+        },
+        "fileType": {
+          "type": "string",
+          "required": false,
+          "default": "auto",
+          "values": ["auto", "default", "multimedia", "music", "img", "folder", "text", "ppt", "video", "pdf", "link", "excel", "word", "zip", "visio", "code"]
+        },
+        "progress": {
+          "type": "number",
+          "required": false,
+          "default": 100
+        },
+        "loaded": {
+          "type": "string",
+          "required": false,
+          "default": "9.5 MB"
+        },
+        "interactive": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        }
+      },
+      "events": ["b2b:upload-start", "b2b:upload-cancel", "b2b:upload-retry", "b2b:upload-remove", "b2b:upload-preview", "b2b:upload-download"],
+      "keyboard": ["Enter", "Space"],
+      "styleSource": [
+        "C-31-upload/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-32": {
+      "id": "C-32",
+      "name": "avatar",
+      "additionalProperties": false,
+      "props": {
+        "variant": { "type": "enum", "values": ["image", "text", "icon", "group", "with-status"], "default": "group" },
+        "text": {
+          "type": "string",
+          "required": false,
+          "default": "林"
+        },
+        "size": {
+          "type": "number",
+          "required": false,
+          "default": 32
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "林七七"
+        },
+        "shape": {
+          "type": "enum",
+          "values": ["round", "squircle"],
+          "required": false,
+          "default": "round"
+        },
+        "image": { "type": "string|null", "default": null },
+        "fallback": { "type": "string", "default": "林" },
+        "icon": { "type": "string|null", "default": null },
+        "loading": { "type": "boolean", "default": false },
+        "status": { "type": "enum", "values": ["online", "offline"], "default": "online" },
+        "items": { "type": "array", "default": [], "item": { "fields": ["text", "image", "fallback", "icon", "label"] } },
+        "maxVisible": { "type": "number", "default": 5 },
+        "expanded": { "type": "boolean", "default": false }
+      },
+      "events": ["b2b:avatar-fallback", "b2b:avatar-overflow-change"],
+      "keyboard": ["Enter", "Space", "Escape"],
+      "styleSource": [
+        "C-32-avatar/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-32-avatar/renderer.js"
+    },
+    "C-33": {
+      "id": "C-33",
+      "name": "badge",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["dot", "character-solid", "character-plain", "icon-status", "corner-triangle", "corner-rectangle", "corner-flag"],
+          "required": false,
+          "default": "character-solid"
+        },
+        "color": {
+          "type": "enum",
+          "values": ["red", "gray", "green", "blue"],
+          "required": false,
+          "default": "red"
+        },
+        "size": {
+          "type": "number",
+          "required": false,
+          "default": 14
+        },
+        "text": {
+          "type": "string",
+          "required": false,
+          "default": "99+"
+        },
+        "icon": {
+          "type": "string",
+          "required": false,
+          "default": "check"
+        },
+        "appearance": {
+          "type": "enum",
+          "values": ["fill", "inner-stroke", "fill-stroke", "light", "dark"],
+          "required": false,
+          "default": "fill"
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "99 unread items"
+        }
+      },
+      "events": [],
+      "keyboard": [],
+      "styleSource": [
+        "C-33-badge/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-33-badge/renderer.js"
+    },
+    "C-34": {
+      "id": "C-34",
+      "name": "card",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["basic", "interactive", "selected", "with-cover"],
+          "required": false,
+          "default": "with-cover"
+        },
+        "style": {
+          "type": "enum",
+          "values": ["bordered", "flat", "muted", "radius-small", "radius-medium", "shadow-small", "shadow-medium", "shadow-large", "border-shadow"],
+          "required": false,
+          "default": "bordered"
+        },
+        "title": {
+          "type": "string",
+          "required": false,
+          "default": "The title of the card"
+        },
+        "body": {
+          "type": "string",
+          "required": false,
+          "default": "Enterprise design language and component library."
+        },
+        "meta": {
+          "type": "string",
+          "required": false,
+          "default": "Design system"
+        },
+        "icon": {
+          "type": "string",
+          "required": false,
+          "default": "description"
+        },
+        "draggable": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "headerAction": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "footerAction": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        }
+      },
+      "events": ["b2b:card-activate", "b2b:card-selection-change", "b2b:card-action", "b2b:card-drag-start", "b2b:card-drag-end"],
+      "keyboard": ["Enter", "Space", "Tab"],
+      "styleSource": [
+        "C-34-card/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-35": {
+      "id": "C-35",
+      "name": "accordion",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["single", "multiple", "bordered", "ghost"],
+          "required": false,
+          "default": "multiple"
+        },
+        "items": {
+          "type": "array",
+          "required": false,
+          "default": [{ "title": "Design specification", "body": "Component anatomy, tokens and legal variants.", "expanded": true, "disabled": false, "loading": false }, { "title": "API parameters", "body": "Renderer props, events and keyboard behavior.", "expanded": true, "disabled": false, "loading": false }]
+        },
+        "arrow": {
+          "type": "enum",
+          "values": ["filled", "linear"],
+          "required": false,
+          "default": "filled"
+        },
+        "style": {
+          "type": "enum",
+          "values": ["basic", "hot-zone", "region-zone", "content-muted"],
+          "required": false,
+          "default": "basic"
+        }
+      },
+      "events": ["b2b:accordion-change"],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Tab"
+      ],
+      "styleSource": [
+        "C-35-accordion/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-36": {
+      "id": "C-36",
+      "name": "emptyState",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "string",
+          "required": false,
+          "default": "guide",
+          "values": [
+            "initial",
+            "no-result",
+            "error",
+            "permission",
+            "guide"
+          ]
+        },
+        "tone": {
+          "type": "string",
+          "required": false,
+          "default": "neutral",
+          "values": [
+            "neutral",
+            "positive",
+            "negative"
+          ]
+        },
+        "size": {
+          "type": "string",
+          "required": false,
+          "default": "standard",
+          "values": [
+            "standard",
+            "compact"
+          ]
+        },
+        "title": {
+          "type": "string|boolean",
+          "required": false,
+          "default": "No content"
+        },
+        "description": {
+          "type": "string",
+          "required": false,
+          "default": "There is no content displayed under the current list."
+        },
+        "primary": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "secondary": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "icon": {
+          "type": "string",
+          "required": false,
+          "default": "inbox"
+        }
+      },
+      "events": [
+        "b2b:empty-state-action"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space"
+      ],
+      "styleSource": [
+        "C-36-empty-state/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-36-empty-state/renderer.js"
+    },
+    "C-37": {
+      "id": "C-37",
+      "name": "imagePreview",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["single", "gallery", "inline"],
+          "required": false,
+          "default": "gallery"
+        },
+        "current": {
+          "type": "number",
+          "required": false,
+          "default": 2
+        },
+        "state": {
+          "type": "enum",
+          "values": ["default", "zoomed"],
+          "required": false,
+          "default": "default"
+        }
+      },
+      "events": [
+        "b2b:image-preview-transform",
+        "b2b:image-preview-page-change",
+        "b2b:image-preview-close-request",
+        "b2b:image-preview-download-request"
+      ],
+      "keyboard": ["Tab", "Enter", "Space"],
+      "styleSource": [
+        "C-37-image-preview/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-38": {
+      "id": "C-38",
+      "name": "placeholder",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["default", "failure", "custom"],
+          "required": false,
+          "default": "default"
+        },
+        "icon": {
+          "type": "string",
+          "required": false,
+          "default": "image"
+        },
+        "size": {
+          "type": "enum",
+          "values": [24, 36, 48, 64],
+          "required": false,
+          "default": 36
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "Image unavailable"
+        }
+      },
+      "events": [],
+      "keyboard": [],
+      "styleSource": [
+        "C-38-placeholder/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-38-placeholder/renderer.js"
+    },
+    "C-39": {
+      "id": "C-39",
+      "name": "popover",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["information", "interactive", "confirmation"],
+          "required": false,
+          "default": "confirmation"
+        },
+        "size": {
+          "type": "enum",
+          "values": ["small", "large"],
+          "required": false,
+          "default": "small"
+        },
+        "open": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "position": {
+          "type": "enum",
+          "values": ["top", "bottom", "left", "right"],
+          "required": false,
+          "default": "top"
+        },
+        "title": {
+          "type": "string",
+          "required": false,
+          "default": "Confirm action?"
+        },
+        "content": {
+          "type": "string",
+          "required": false,
+          "default": "This action cannot be undone."
+        },
+        "icon": {
+          "type": "enum",
+          "values": ["", "info", "check_circle", "warning", "error"],
+          "required": false,
+          "default": "warning"
+        },
+        "triggerLabel": {
+          "type": "string",
+          "required": false,
+          "default": "Open popover"
+        },
+        "confirmText": {
+          "type": "string",
+          "required": false,
+          "default": "Confirm"
+        },
+        "cancelText": {
+          "type": "string",
+          "required": false,
+          "default": "Cancel"
+        }
+      },
+      "events": [
+        "b2b:popover-visible-change",
+        "b2b:popover-cancel",
+        "b2b:popover-confirm"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape"
+      ],
+      "styleSource": [
+        "C-39-popover/styles.css",
+        "C-02-basic-button/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-40": {
+      "id": "C-40",
+      "name": "dataTable",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["basic", "selection", "fixed", "tree", "grouped", "editable"],
+          "required": false,
+          "default": "basic"
+        },
+        "density": {
+          "type": "enum",
+          "values": ["compact", "standard", "comfortable"],
+          "required": false,
+          "default": "standard"
+        },
+        "columns": {
+          "type": "array",
+          "required": false,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "key": { "type": "string", "required": true },
+              "label": { "type": "string", "required": true },
+              "type": { "type": "enum", "values": ["text", "datetime", "status", "actions"], "required": true },
+              "sortable": { "type": "boolean", "required": true },
+              "truncate": { "type": "boolean", "required": true }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "required": false,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "id": { "type": "string", "required": true },
+              "label": { "type": "string", "required": false },
+              "checked": { "type": "boolean", "required": true },
+              "cells": {
+                "type": "array",
+                "required": true,
+                "item": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "fields": {
+                    "columnKey": { "type": "string", "required": true },
+                    "text": { "type": "string", "required": false },
+                    "sortValue": { "type": "string|number", "required": false },
+                    "tone": { "type": "enum", "values": ["neutral", "blue", "green", "red", "orange", "purple", "cyan", "yellow"], "required": false },
+                    "icon": { "type": "string|null", "required": false },
+                    "actions": {
+                      "type": "array",
+                      "required": false,
+                      "item": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "fields": {
+                          "id": { "type": "string", "required": true },
+                          "label": { "type": "string", "required": true },
+                          "tone": { "type": "enum", "values": ["default", "danger"], "required": true },
+                          "disabled": { "type": "boolean", "required": true }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pagination": {
+          "type": "object",
+          "required": false,
+          "default": { "ownership": "external" },
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "ownership": { "type": "enum", "values": ["external", "internal"], "required": true },
+              "total": { "type": "number", "required": false },
+              "current": { "type": "number", "required": false },
+              "pageSize": { "type": "number", "required": false }
+            }
+          }
+        },
+        "primaryLabel": {
+          "type": "string",
+          "required": false
+        },
+        "secondaryLabel": {
+          "type": "string",
+          "required": false
+        },
+        "searchPlaceholder": {
+          "type": "string",
+          "required": false
+        },
+        "searchLabel": {
+          "type": "string",
+          "required": false
+        },
+        "ariaLabel": {
+          "type": "string",
+          "required": false,
+          "default": "数据表格"
+        }
+      },
+      "events": [
+        "b2b:table-sort-change",
+        "b2b:table-filter-change",
+        "b2b:table-select-all",
+        "b2b:table-selection-change",
+        "b2b:table-row-action",
+        "b2b:table-page-change"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown"
+      ],
+      "styleSource": [
+        "shared/popup-layout.css",
+        "C-40-data-table/styles.css",
+        "C-02-basic-button/styles.css",
+        "C-03-text-button/styles.css",
+        "C-04-icon-button/styles.css",
+        "C-08-dropdown-menu/styles.css",
+        "C-11-checkbox/styles.css",
+        "C-15-pagination/styles.css",
+        "C-21-input/styles.css",
+        "C-32-avatar/styles.css",
+        "C-36-empty-state/styles.css",
+        "C-42-tag/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-41": {
+      "id": "C-41",
+      "name": "tabs",
+      "additionalProperties": false,
+      "props": {
+        "variant": { "type": "enum", "values": ["line", "capsule", "card"], "default": "line" },
+        "size": { "type": "enum", "values": ["large", "medium", "small"], "default": "medium" },
+        "items": { "type": "array", "required": true, "item": { "id": "string", "label": "string", "content": "Node|string", "disabled": "boolean", "badge": "Node|string|boolean|null", "closable": "boolean" } },
+        "activeId": { "type": "string|null", "default": null },
+        "ariaLabel": { "type": "string", "default": "内容切换" },
+        "activation": { "type": "enum", "values": ["automatic", "manual"], "default": "automatic" },
+        "addable": { "type": "boolean", "default": false },
+        "scrollable": { "type": "boolean", "default": false },
+        "overflowItems": { "type": "array", "default": [], "item": { "id": "string", "label": "string", "content": "Node|string", "disabled": "boolean", "badge": "Node|string|boolean|null" } }
+      },
+      "events": [
+        "b2b:tabs-change",
+        "b2b:tab-close",
+        "b2b:tab-add",
+        "b2b:tabs-overflow-change"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "Delete",
+        "Backspace"
+      ],
+      "styleSource": [
+        "C-41-tabs/styles.css",
+        "C-33-badge/styles.css"
+      ],
+      "domSource": "C-41-tabs/renderer.js",
+      "interactionSource": "C-41-tabs/renderer.js"
+    },
+    "C-42": {
+      "id": "C-42",
+      "name": "tag",
+      "additionalProperties": false,
+      "props": {
+        "variant": { "type": "enum", "values": ["status", "category", "filter", "closable", "checkable", "loading", "bordered"], "default": "status" },
+        "type": { "type": "enum", "values": ["property", "option", "status", "avatar"], "default": "property" },
+        "size": { "type": "enum", "values": ["extra-small", "small", "medium", "large"], "default": "medium" },
+        "color": { "type": "enum", "values": ["neutral", "blue", "green", "red", "orange", "purple", "cyan", "yellow"], "default": "neutral" },
+        "text": { "type": "string", "required": true, "default": "Tag" },
+        "icon": { "type": "string|null", "default": null },
+        "avatar": { "type": "string|null", "default": null },
+        "closable": { "type": "boolean", "default": false },
+        "checkable": { "type": "boolean", "default": false },
+        "checked": { "type": "boolean", "default": false },
+        "loading": { "type": "boolean", "default": false },
+        "bordered": { "type": "boolean", "default": false },
+        "solid": { "type": "boolean", "default": false },
+        "disabled": { "type": "boolean", "default": false }
+      },
+      "events": [
+        "b2b:tag-change",
+        "b2b:tag-close"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space"
+      ],
+      "styleSource": [
+        "C-42-tag/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-43": {
+      "id": "C-43",
+      "name": "timeline",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["vertical", "horizontal", "alternate", "breakpoint"],
+          "required": false,
+          "default": "vertical"
+        },
+        "spacing": {
+          "type": "enum",
+          "values": ["compact", "standard", "spacious"],
+          "required": false,
+          "default": "standard",
+          "rules": ["horizontal accepts standard only because compact and spacious have no visible source geometry"]
+        },
+        "items": {
+          "type": "array",
+          "required": false,
+          "default": [
+            {
+              "title": "Event node"
+            },
+            {
+              "title": "Event node"
+            },
+            {
+              "title": "Event node"
+            }
+          ],
+          "item": {
+            "type": "object",
+            "fields": ["title", "state", "icon", "dot", "time", "datetime", "timePrefix", "tag", "avatars", "avatarOverflow", "person", "description", "inline"],
+            "requiredFields": ["title"],
+            "rules": ["icon and dot are mutually exclusive", "datetime and timePrefix require visible time", "inline requires title=false and time=false and does not render avatars"]
+          }
+        },
+        "collapsible": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "rules": ["vertical and alternate only", "requires at least three items"]
+        },
+        "label": {
+          "type": "string",
+          "required": false,
+          "default": "时间轴"
+        }
+      },
+      "events": [
+        "b2b:timeline-expand",
+        "b2b:timeline-collapse"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space",
+        "Tab"
+      ],
+      "styleSource": [
+        "C-32-avatar/styles.css",
+        "C-42-tag/styles.css",
+        "C-43-timeline/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-44": {
+      "id": "C-44",
+      "name": "tooltip",
+      "additionalProperties": false,
+      "props": {
+        "position": {
+          "type": "string",
+          "required": false,
+          "default": "top",
+          "values": [
+            "top-left",
+            "top",
+            "top-right",
+            "right-top",
+            "right",
+            "right-bottom",
+            "bottom-right",
+            "bottom",
+            "bottom-left",
+            "left-bottom",
+            "left",
+            "left-top"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "required": false,
+          "default": "Tooltip"
+        },
+        "triggerText": {
+          "type": "string",
+          "required": false,
+          "default": "Hover me"
+        },
+        "multiline": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "max": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        }
+      },
+      "events": [
+        "b2b:tooltip-open",
+        "b2b:tooltip-close"
+      ],
+      "keyboard": [
+        "Escape",
+        "Tab"
+      ],
+      "styleSource": [
+        "C-44-tooltip/styles.css",
+        "C-02-basic-button/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-45": {
+      "id": "C-45",
+      "name": "dialog",
+      "additionalProperties": false,
+      "props": {
+        "variant": { "type": "enum", "values": ["confirmation", "form", "task", "destructive"], "default": "form" },
+        "title": {
+          "type": "string",
+          "required": false,
+          "default": "I am the title"
+        },
+        "body": {
+          "type": "string",
+          "required": false,
+          "default": "This is the title description information"
+        },
+        "size": {
+          "type": "enum",
+          "values": ["small", "medium", "large", "extra-large"],
+          "required": false,
+          "default": "small"
+        },
+        "description": { "type": "string", "default": "" },
+        "open": { "type": "boolean", "default": false },
+        "closable": { "type": "boolean", "default": true },
+        "closeOnBackdrop": { "type": "boolean", "default": true },
+        "closeOnEscape": { "type": "boolean", "default": true },
+        "confirmLabel": { "type": "string", "default": "确认" },
+        "cancelLabel": { "type": "string", "default": "取消" },
+        "fields": { "type": "array", "default": [], "item": { "additionalProperties": false, "fields": ["label", "value", "placeholder"] } },
+        "items": { "type": "array", "default": [], "item": { "additionalProperties": false, "fields": ["label", "checked"] } }
+      },
+      "events": [
+        "b2b:dialog-action",
+        "b2b:dialog-open-change"
+      ],
+      "keyboard": [
+        "Escape",
+        "Tab"
+      ],
+      "styleSource": [
+        "C-45-dialog/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-45-dialog/renderer.js"
+    },
+    "C-46": {
+      "id": "C-46",
+      "name": "drawer",
+      "additionalProperties": false,
+      "props": {
+        "size": {
+          "type": "enum",
+          "values": ["small", "medium", "large"],
+          "required": false,
+          "default": "medium"
+        },
+        "title": {
+          "type": "string",
+          "required": false,
+          "default": "Side pull window title"
+        },
+        "body": {
+          "type": "string",
+          "required": false
+        },
+        "description": {
+          "type": "string",
+          "required": false
+        },
+        "actions": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "align": {
+          "type": "enum",
+          "values": ["right", "left"],
+          "required": false
+        },
+        "primary": {
+          "type": "string",
+          "required": false
+        },
+        "secondary": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "events": [
+        "b2b:drawer-close"
+      ],
+      "keyboard": [],
+      "styleSource": [
+        "C-46-drawer/styles.css",
+        "C-10-color-picker/styles.css",
+        "C-02-basic-button/styles.css",
+        "C-21-input/styles.css",
+        "C-32-avatar/styles.css",
+        "C-42-tag/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-47": {
+      "id": "C-47",
+      "name": "loading",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["spinner", "skeleton", "overlay"],
+          "required": false,
+          "default": "spinner"
+        },
+        "size": {
+          "type": "enum",
+          "values": ["small", "medium", "large"],
+          "required": false,
+          "default": "medium"
+        },
+        "text": {
+          "type": "string|boolean",
+          "required": false,
+          "default": "Description Copy"
+        },
+        "layout": { "type": "enum", "values": ["horizontal", "vertical", "profile", "card"], "default": "horizontal" },
+        "avatar": { "type": "boolean", "default": true },
+        "image": { "type": "boolean", "default": false },
+        "inverse": { "type": "boolean", "default": false },
+        "neutral": { "type": "boolean", "default": false }
+      },
+      "events": [],
+      "keyboard": [],
+      "styleSource": [
+        "C-47-loading/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-47-loading/renderer.js"
+    },
+    "C-48": {
+      "id": "C-48",
+      "name": "notification",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "string",
+          "required": false,
+          "default": "information",
+          "values": [
+            "information",
+            "success",
+            "warning",
+            "error",
+            "without-icon",
+            "custom"
+          ]
+        },
+        "title": {
+          "type": "string|boolean",
+          "required": false,
+          "default": "Message"
+        },
+        "text": {
+          "type": "string",
+          "required": false,
+          "default": "This is a message."
+        },
+        "tag": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "primary": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "secondary": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "closable": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        }
+      },
+      "events": [
+        "b2b:notification-close",
+        "b2b:notification-action"
+      ],
+      "keyboard": [
+        "Enter / Space: activate the focused close or action button"
+      ],
+      "styleSource": [
+        "C-48-notification/styles.css",
+        "C-02-basic-button/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-49": {
+      "id": "C-49",
+      "name": "alert",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["information", "success", "warning", "error"],
+          "required": false,
+          "default": "warning"
+        },
+        "title": {
+          "type": "string",
+          "required": false,
+          "default": ""
+        },
+        "text": {
+          "type": "string",
+          "required": false,
+          "default": "This is the text prompt information."
+        },
+        "action": {
+          "type": "string|null",
+          "required": false,
+          "default": null
+        },
+        "closable": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "actionLayout": {
+          "type": "enum",
+          "values": ["inline", "separate", "follow"],
+          "required": false,
+          "default": "inline"
+        },
+        "alignment": {
+          "type": "enum",
+          "values": ["start", "center"],
+          "required": false,
+          "default": "start"
+        },
+        "icon": {
+          "type": "string|null",
+          "required": false,
+          "default": null
+        }
+      },
+      "events": [
+        "b2b:alert-close",
+        "b2b:alert-action"
+      ],
+      "keyboard": [
+        "Enter",
+        "Space"
+      ],
+      "styleSource": [
+        "C-49-alert/styles.css",
+        "C-02-basic-button/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-50": {
+      "id": "C-50",
+      "name": "toast",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["information", "success", "warning", "error", "loading"],
+          "required": false,
+          "default": "information"
+        },
+        "text": {
+          "type": "string",
+          "required": true,
+          "default": "This is a global prompt for a message"
+        },
+        "action": {
+          "type": "string|null",
+          "required": false,
+          "default": null
+        },
+        "secondAction": {
+          "type": "string|null",
+          "required": false,
+          "default": null
+        },
+        "closable": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "multiline": {
+          "type": "boolean",
+          "required": false,
+          "default": false
+        },
+        "showIcon": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "duration": {
+          "type": "number",
+          "required": false,
+          "default": 4000
+        }
+      },
+      "events": [
+        "b2b:toast-action",
+        "b2b:toast-close",
+        "b2b:toast-dismiss"
+      ],
+      "keyboard": ["Enter", "Space", "Tab"],
+      "styleSource": [
+        "C-50-toast/styles.css",
+        "C-02-basic-button/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "shared/interactions.js"
+    },
+    "C-51": {
+      "id": "C-51",
+      "name": "progress",
+      "additionalProperties": false,
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["line", "circle", "steps", "indeterminate"],
+          "required": false,
+          "default": "line"
+        },
+        "value": {
+          "type": "number",
+          "required": false,
+          "default": 50
+        },
+        "state": {
+          "type": "enum",
+          "values": ["not-started", "progress", "success", "error"],
+          "required": false,
+          "default": "progress"
+        },
+        "valueLabel": { "type": "boolean", "default": true },
+        "steps": { "type": "number", "default": 5 },
+        "label": { "type": "string", "default": "Progress" }
+      },
+      "events": [],
+      "keyboard": [],
+      "styleSource": [
+        "C-51-progress/styles.css"
+      ],
+      "domSource": "shared/specimen-runtime.js",
+      "interactionSource": "C-51-progress/renderer.js"
+    }
+  };
+  Object.keys(schemas).forEach(function (id) { Object.freeze(schemas[id]); });
+  components.apiSchemas = Object.freeze(schemas);
+})(window);

@@ -1,0 +1,22 @@
+.component-card[data-component-card="C-14"] > .component-preview[hidden] { display: none; }
+
+.component-api-docs[data-component-api-docs-id="C-14"] .component-api-docs-preview {
+  min-height: 260px;
+  align-items: start;
+  overflow-x: auto;
+}
+
+.component-api-docs[data-component-api-docs-id="C-14"] [data-component-docs-mount] {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .component-api-docs[data-component-api-docs-id="C-14"] .component-api-docs-preview {
+    min-height: 300px;
+  }
+
+  .component-api-docs[data-component-api-docs-id="C-14"] [data-component-docs-mount] > .steps-spec:not(.is-vertical) {
+    min-width: 620px;
+  }
+}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Component API 展示页模板预览</title>
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/base.css">
+  <link rel="stylesheet" href="../components/shared/component-api-docs.css?v=20260813-c03-api-notes-v1">
+  <style>
+    .template-preview-header { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 24px; border-bottom: 1px solid var(--b2b-color-border-surface); background: var(--b2b-color-bg-surface); }
+    .template-preview-brand { display: flex; align-items: center; gap: 10px; }
+    .template-preview-logo { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 6px; background: var(--b2b-color-action-primary); color: white; font-size: 12px; }
+    .template-preview-header span:last-child { color: var(--b2b-color-text-secondary); font-size: 12px; }
+    .template-preview-main { width: min(1120px, calc(100% - 32px)); margin: 32px auto 64px; }
+    .template-preview-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+    .template-preview-title p { margin-top: 6px; color: var(--b2b-color-text-secondary); }
+    .template-preview-badge { padding: 3px 8px; border: 1px solid color-mix(in srgb, var(--b2b-color-success) 24%, transparent); border-radius: var(--b2b-radius-xs); background: color-mix(in srgb, var(--b2b-color-success) 8%, transparent); color: var(--b2b-color-success); font-size: 12px; white-space: nowrap; }
+    .template-preview-card { overflow: hidden; border: 1px solid var(--b2b-color-border-surface); border-radius: var(--b2b-radius-lg); background: var(--b2b-color-bg-surface); }
+    .template-preview-card-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid var(--b2b-color-border-surface); }
+    .template-preview-card-head p { margin-top: 2px; color: var(--b2b-color-text-secondary); font-size: 12px; }
+    .template-preview-note { margin-bottom: 16px; padding: 12px 16px; border-left: 3px solid var(--b2b-color-action-primary); background: var(--b2b-color-action-primary-subtle); color: var(--b2b-color-text-secondary); }
+    .template-demo-control { display: inline-flex; min-width: 260px; min-height: 40px; align-items: center; justify-content: space-between; gap: 16px; padding: 0 12px; border: 1px solid var(--b2b-color-border-control); border-radius: var(--b2b-radius-control); background: var(--b2b-color-bg-surface); box-shadow: var(--b2b-shadow-control); }
+    .template-demo-control::after { color: var(--b2b-color-text-tertiary); content: "⌄"; }
+    .template-demo-control.is-disabled { background: var(--b2b-color-bg-disabled); color: var(--b2b-color-text-disabled); box-shadow: none; }
+    .template-demo-helper { margin-top: 8px; color: var(--b2b-color-text-secondary); font-size: 12px; }
+    .template-preview-card .component-api-docs { border-top: 0; }
+    @media (max-width: 600px) {
+      .template-preview-header { padding: 0 16px; }
+      .template-preview-main { width: min(100% - 20px, 1120px); margin-top: 20px; }
+      .template-preview-title { display: block; }
+      .template-preview-badge { display: inline-block; margin-top: 12px; }
+      .template-preview-card-head { padding: 14px 16px; }
+      .template-demo-control { min-width: min(260px, 100%); }
+    }
+  </style>
+</head>
+<body>
+  <header class="template-preview-header">
+    <div class="template-preview-brand"><span class="template-preview-logo">B2B</span><strong>UI 设计源</strong></div>
+    <span>Component API 展示页模板</span>
+  </header>
+  <main class="template-preview-main">
+    <div class="template-preview-title">
+      <div><h1>组件展示页模板预览</h1><p>先确认信息关系和排版；C08、C23 尚未接入此模板。</p></div>
+      <span class="template-preview-badge">Template 1.0 · 候选</span>
+    </div>
+    <p class="template-preview-note">下方“示例组件”只用于演示模板功能，不代表任何真实组件的样式、变体或 API。</p>
+    <article class="template-preview-card">
+      <header class="template-preview-card-head"><div><strong>示例组件</strong><p>C-xx · 模板占位</p></div><span class="template-preview-badge">preview</span></header>
+      <div class="component-production-docs component-api-docs" data-template-preview>
+        <section class="component-api-docs-intro">
+          <div class="component-api-docs-heading"><span>组件简介</span><h3>Example Component 示例组件</h3><p>一至两句话说明组件解决什么问题、由 Renderer 负责哪些样式与交互，以及页面调用方负责提供什么业务内容。</p></div>
+          <div class="component-api-docs-categories">
+            <article><strong>基础使用</strong><p>最常用、最低理解成本的业务入口。</p><span>基础、带辅助信息</span></article>
+            <article><strong>状态反馈</strong><p>表达不可操作、加载或校验反馈。</p><span>禁用</span></article>
+            <article><strong>复杂能力</strong><p>只有源组件存在证据时才公开，不为凑分类发明变体。</p><span>按真实组件填写</span></article>
+          </div>
+        </section>
+        <section class="component-api-docs-workbench">
+          <div class="component-api-docs-section-head"><div><span>全部变体与交互</span><h3>选择变体，操作真实组件</h3></div><p>正式接入后，每次切换都由 B2B.renderComponent() 重新创建并校验。</p></div>
+          <div class="component-api-docs-control-grid">
+            <div class="component-api-docs-control-row"><strong>样式</strong><div role="group" aria-label="样式"><button type="button" class="component-api-docs-switch" data-template-control-group="variant" data-template-control-value="主要">主要</button><button type="button" class="component-api-docs-switch" data-template-control-group="variant" data-template-control-value="主要危险">主要危险</button><button type="button" class="component-api-docs-switch" data-template-control-group="variant" data-template-control-value="蓝色次要">蓝色次要</button><button type="button" class="component-api-docs-switch" data-template-control-group="variant" data-template-control-value="次要危险">次要危险</button><button type="button" class="component-api-docs-switch is-active" data-template-control-group="variant" data-template-control-value="灰色次要" aria-pressed="true">灰色次要</button></div></div>
+            <div class="component-api-docs-control-row"><strong>尺寸</strong><div role="group" aria-label="尺寸"><button type="button" class="component-api-docs-switch" data-template-control-group="size" data-template-control-value="24">24px</button><button type="button" class="component-api-docs-switch" data-template-control-group="size" data-template-control-value="28">28px</button><button type="button" class="component-api-docs-switch is-active" data-template-control-group="size" data-template-control-value="32" aria-pressed="true">32px</button><button type="button" class="component-api-docs-switch" data-template-control-group="size" data-template-control-value="40">40px</button><button type="button" class="component-api-docs-switch" data-template-control-group="size" data-template-control-value="48">48px</button></div></div>
+            <div class="component-api-docs-control-row"><strong>状态</strong><div role="group" aria-label="状态"><button type="button" class="component-api-docs-switch is-active" data-template-control-group="state" data-template-control-value="Default" aria-pressed="true">Default</button><button type="button" class="component-api-docs-switch" data-template-control-group="state" data-template-control-value="Loading">Loading</button><button type="button" class="component-api-docs-switch" data-template-control-group="state" data-template-control-value="Disabled">Disabled</button><span class="component-api-docs-control-note">Hover / Pressed / Focus 请直接操作组件</span></div></div>
+            <div class="component-api-docs-control-row"><strong>内容</strong><div role="group" aria-label="内容"><button type="button" class="component-api-docs-switch is-active" data-template-control-group="content" data-template-control-value="含图标" aria-pressed="true">含图标</button><button type="button" class="component-api-docs-switch" data-template-control-group="content" data-template-control-value="纯文字">纯文字</button><button type="button" class="component-api-docs-switch" data-template-control-group="content" data-template-control-value="自适应宽">自适应宽</button><button type="button" class="component-api-docs-switch" data-template-control-group="content" data-template-control-value="Block">Block</button></div></div>
+          </div>
+          <div class="component-api-docs-current"><span data-template-category>当前组合</span><strong data-template-title>灰色次要 · 32px · Default · 含图标</strong><p data-template-description>多个独立维度共同生成一份合法 props，不展开为几十个组合按钮。</p></div>
+          <div class="component-api-docs-preview"><div><div class="template-demo-control" data-template-demo-control>真实 Renderer 挂载区</div><p class="template-demo-helper" data-template-helper>当前：灰色次要 · 32px · Default · 含图标</p></div></div>
+          <div class="component-api-docs-interaction">
+            <div class="component-api-docs-interaction-info"><p data-template-interaction>这里描述可实际验证的鼠标与键盘路径。</p><output role="log" aria-live="polite">正式组件在这里显示 b2b:* 事件次数</output></div>
+            <div class="component-api-docs-actions" aria-label="当前变体文档操作"><button type="button" class="component-api-docs-action" data-template-code-toggle aria-expanded="false" aria-controls="template-code-panel">展开代码</button><button type="button" class="component-api-docs-action" data-template-copy>复制代码</button><button type="button" class="component-api-docs-action" data-template-params-toggle aria-expanded="true" aria-controls="template-params-panel">收起参数</button></div>
+          </div>
+        </section>
+        <section class="component-api-docs-ai" id="template-code-panel" hidden>
+          <div class="component-api-docs-section-head"><div><span>当前变体 · AI 调用代码</span><h3>复制后可直接交给 AI 或页面代码使用</h3></div></div>
+          <pre><code data-template-code></code></pre>
+          <p>代码只包含 <code>describe().api.props</code> 声明字段，并调用当前组件库的生产 Renderer。</p>
+        </section>
+        <section class="component-api-docs-params" id="template-params-panel">
+          <div class="component-api-docs-section-head"><div><span>当前变体 · API 参数</span><h3 data-template-params-title>基础 参数</h3></div><p>当前值与合法范围均来自本次真实调用和 describe()。</p></div>
+          <div class="component-api-docs-table-wrap"><table><thead><tr><th>参数</th><th>当前值</th><th>类型</th><th>合法值 / 字段</th></tr></thead><tbody data-template-params></tbody></table></div>
+        </section>
+      </div>
+    </article>
+  </main>
+  <script>
+    (function () {
+      "use strict";
+      var selection = { variant: "灰色次要", size: 32, state: "Default", content: "含图标" };
+      var root = document.querySelector("[data-template-preview]");
+      function escapeHtml(value) { return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+      function currentSummary() { return selection.variant + " · " + selection.size + "px · " + selection.state + " · " + selection.content; }
+      function currentProps() {
+        return { variant: selection.variant, size: selection.size, state: selection.state.toLowerCase(), content: selection.content, label: "业务内容" };
+      }
+      function render() {
+        root.querySelectorAll("[data-template-control-group]").forEach(function (button) {
+          var group = button.dataset.templateControlGroup;
+          var value = group === "size" ? Number(button.dataset.templateControlValue) : button.dataset.templateControlValue;
+          var active = selection[group] === value;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        var summary = currentSummary();
+        root.querySelector("[data-template-title]").textContent = summary;
+        root.querySelector("[data-template-description]").textContent = "多个独立维度共同生成一份合法 props，不展开为几十个组合按钮。";
+        root.querySelector("[data-template-interaction]").textContent = selection.state === "Disabled" ? "禁用状态不触发业务事件；其他瞬时状态必须通过真实鼠标或键盘操作到达。" : "当前组合仍由同一个 Renderer 负责鼠标、键盘、焦点和公开事件。";
+        var control = root.querySelector("[data-template-demo-control]");
+        control.classList.toggle("is-disabled", selection.state === "Disabled");
+        control.style.minHeight = selection.size + "px";
+        control.textContent = selection.state === "Loading" ? "Renderer 加载状态" : selection.state === "Disabled" ? "禁用的 Renderer 挂载区" : "真实 Renderer 挂载区";
+        root.querySelector("[data-template-helper]").textContent = "当前：" + summary;
+        var props = currentProps();
+        var code = 'const definition = await B2B.describeComponent("C-xx");\nif (!definition.conformance.valid) throw new Error(definition.conformance.errors.join("; "));\n\nconst result = await B2B.renderComponent({\n  component: "C-xx",\n  props: ' + JSON.stringify(props, null, 2) + '\n}, document.querySelector("#component-slot"));\n\nif (!result.audit.valid) throw new Error(result.audit.errors.join("; "));';
+        root.querySelector("[data-template-code]").textContent = code;
+        root.querySelector("[data-template-params-title]").textContent = summary + " 参数";
+        var params = [["variant", JSON.stringify(props.variant), "enum", "按 describe()"], ["size", String(props.size), "number", "24 / 28 / 32 / 40 / 48"], ["state", JSON.stringify(props.state), "enum", "default / loading / disabled"], ["content", JSON.stringify(props.content), "enum", "含图标 / 纯文字 / 自适应宽 / Block"], ["label", JSON.stringify(props.label), "string", "—"]];
+        root.querySelector("[data-template-params]").innerHTML = params.map(function (row) { return "<tr><th><code>" + escapeHtml(row[0]) + "</code></th><td><code>" + escapeHtml(row[1]) + "</code></td><td>" + escapeHtml(row[2]) + "</td><td>" + escapeHtml(row[3]) + "</td></tr>"; }).join("");
+      }
+      root.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-template-control-group]");
+        if (button) {
+          var group = button.dataset.templateControlGroup;
+          selection[group] = group === "size" ? Number(button.dataset.templateControlValue) : button.dataset.templateControlValue;
+          render();
+          return;
+        }
+        var codeToggle = event.target.closest("[data-template-code-toggle]");
+        if (codeToggle) {
+          var codePanel = root.querySelector(".component-api-docs-ai");
+          codePanel.hidden = !codePanel.hidden;
+          codeToggle.setAttribute("aria-expanded", String(!codePanel.hidden));
+          codeToggle.textContent = codePanel.hidden ? "展开代码" : "收起代码";
+          return;
+        }
+        var paramsToggle = event.target.closest("[data-template-params-toggle]");
+        if (paramsToggle) {
+          var paramsPanel = root.querySelector(".component-api-docs-params");
+          paramsPanel.hidden = !paramsPanel.hidden;
+          paramsToggle.setAttribute("aria-expanded", String(!paramsPanel.hidden));
+          paramsToggle.textContent = paramsPanel.hidden ? "展开参数" : "收起参数";
+          return;
+        }
+        var copy = event.target.closest("[data-template-copy]");
+        if (!copy) return;
+        var source = root.querySelector("[data-template-code]").textContent;
+        var task = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(source) : Promise.reject();
+        task.then(function () { copy.textContent = "已复制"; copy.dataset.copyState = "success"; setTimeout(function () { copy.textContent = "复制代码"; delete copy.dataset.copyState; }, 1600); }).catch(function () { copy.textContent = "复制失败"; copy.dataset.copyState = "error"; });
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
