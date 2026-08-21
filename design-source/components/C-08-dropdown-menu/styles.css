@@ -45,7 +45,7 @@
   width: max-content;
   min-width: 55px;
   max-width: 420px;
-  padding: var(--b2b-space-1);
+  padding: var(--b2b-space-2) var(--b2b-space-1);
   border: 0;
   border-radius: var(--b2b-radius-sm);
   box-shadow: var(--b2b-shadow-down-3);
@@ -144,7 +144,7 @@
 /* Canonical C-08 roots keep the same 55px source minimum outside specimen boards. */
 [data-popup-root][data-component-reference="C-08"] > .demo-menu.is-component-menu {
   min-width: 55px;
-  border-radius: var(--b2b-radius-surface);
+  border-radius: var(--b2b-radius-sm);
 }
 
 /* The v1 cascade source is explicitly overflow-visible at every parent level. */
@@ -181,8 +181,8 @@
   --c08-item-height: 24px;
   --c08-complex-item-height: 40px;
   --c08-item-padding-block: 4px;
-  --c08-item-padding-inline: 8px;
-  --c08-item-gap: 4px;
+  --c08-item-padding-inline: 12px;
+  --c08-item-gap: 8px;
   --c08-item-font-size: var(--b2b-font-size-12);
   --c08-item-line-height: 16px;
   --c08-item-icon-size: 12px;
@@ -197,8 +197,8 @@
   --c08-item-height: 28px;
   --c08-complex-item-height: 44px;
   --c08-item-padding-block: 4px;
-  --c08-item-padding-inline: 10px;
-  --c08-item-gap: 6px;
+  --c08-item-padding-inline: 12px;
+  --c08-item-gap: 8px;
   --c08-item-font-size: var(--b2b-font-size-12);
   --c08-item-line-height: 20px;
   --c08-item-icon-size: 14px;
@@ -213,8 +213,8 @@
   --c08-item-height: 36px;
   --c08-complex-item-height: 52px;
   --c08-item-padding-block: 6px;
-  --c08-item-padding-inline: 14px;
-  --c08-item-gap: 10px;
+  --c08-item-padding-inline: 12px;
+  --c08-item-gap: 8px;
   --c08-item-font-size: var(--b2b-font-size-14);
   --c08-item-line-height: 24px;
   --c08-item-icon-size: 18px;
@@ -229,8 +229,8 @@
   --c08-item-height: 40px;
   --c08-complex-item-height: 56px;
   --c08-item-padding-block: 6px;
-  --c08-item-padding-inline: 16px;
-  --c08-item-gap: 12px;
+  --c08-item-padding-inline: 12px;
+  --c08-item-gap: 8px;
   --c08-item-font-size: var(--b2b-font-size-16);
   --c08-item-line-height: 28px;
   --c08-item-icon-size: 20px;
@@ -251,16 +251,40 @@
   --b2b-icon-size: var(--c08-item-icon-size);
 }
 
-/* C-06 is the canonical surface evidence for every C-08 popup type. */
+/* Shared popup tokens provide the surface; C-08 uses its documented Radius-S geometry. */
 [data-source-dropdown-menu] .demo-menu.is-component-menu,
 [data-source-dropdown-menu] .submenu-panel {
   box-sizing: border-box;
-  padding: var(--b2b-space-1);
+  width: max-content;
+  min-width: 55px;
+  max-width: 420px;
+  max-height: 480px;
+  padding: var(--b2b-space-2) var(--b2b-space-1);
   border: var(--b2b-border-width) solid var(--b2b-color-border-surface);
-  border-radius: var(--b2b-radius-surface);
+  border-radius: var(--b2b-radius-sm);
   background: var(--b2b-color-bg-surface);
-  box-shadow: var(--b2b-shadow-float);
+  box-shadow: var(--b2b-shadow-down-3);
   clip-path: none;
+}
+
+[data-source-dropdown-menu] .demo-menu.is-component-menu:not(.has-submenu),
+[data-source-dropdown-menu] .submenu-panel:not(:has([data-submenu-owner])) {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-color: var(--b2b-neutral-300) transparent;
+  scrollbar-width: thin;
+}
+
+[data-source-dropdown-menu] .submenu-panel:has([data-submenu-owner]) {
+  overflow: visible;
+}
+
+[data-source-dropdown-menu] .submenu-panel {
+  top: calc(-1 * var(--b2b-space-2));
+  left: 100%;
+  margin: 0;
+  transition: none;
+  will-change: auto;
 }
 
 /* Hidden recursive panels must not enlarge the document scroll area. */
@@ -299,6 +323,17 @@
   line-height: var(--c08-item-line-height);
 }
 
+/* Persistent selection color must win over the later size/geometry rule. */
+[data-source-dropdown-menu] .demo-menu.is-component-menu > .demo-menu-item.is-selected,
+[data-source-dropdown-menu] .demo-menu.is-component-menu > .demo-menu-item[aria-selected="true"] {
+  color: var(--b2b-color-action-primary);
+}
+
+[data-source-dropdown-menu] .demo-menu.is-component-menu > .demo-menu-item.is-selected > [data-menu-selection-indicator],
+[data-source-dropdown-menu] .demo-menu.is-component-menu > .demo-menu-item[aria-selected="true"] > [data-menu-selection-indicator] {
+  color: currentColor;
+}
+
 [data-source-dropdown-menu] .demo-menu.is-complex .demo-menu-item {
   min-height: var(--c08-complex-item-height);
 }
@@ -306,6 +341,15 @@
 [data-source-dropdown-menu] .menu-item-main,
 [data-source-dropdown-menu] .menu-item-main > span:not(.b2b-icon) {
   min-width: 0;
+}
+
+[data-source-dropdown-menu] .demo-menu-item > span:not(.menu-item-main):not(.submenu-panel),
+[data-source-dropdown-menu] .menu-item-main > span:not(.b2b-icon) > :first-child,
+[data-source-dropdown-menu] .menu-item-main > span:not(.b2b-icon):not(:has(*)) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 [data-source-dropdown-menu] .menu-item-main .b2b-icon,
@@ -324,10 +368,37 @@
 [data-source-dropdown-menu] .menu-group-title,
 [data-source-dropdown-menu] .menu-loading-row {
   box-sizing: border-box;
-  min-height: var(--c08-item-height);
+  min-height: 0;
   padding-inline: var(--c08-item-padding-inline);
   font-size: var(--c08-aux-font-size);
   line-height: var(--c08-aux-line-height);
+}
+
+[data-source-dropdown-menu] .menu-loading-row {
+  width: 100%;
+  justify-content: center;
+  gap: 0;
+  white-space: nowrap;
+}
+
+[data-source-dropdown-menu] .menu-loading-row > span:not(.b2b-icon) {
+  display: none;
+}
+
+[data-source-dropdown-menu] .menu-group-title {
+  margin: 0 0 var(--b2b-space-1);
+  color: var(--b2b-color-text-secondary);
+  pointer-events: none;
+}
+
+[data-source-dropdown-menu] .menu-divider {
+  margin: var(--b2b-space-1) 0;
+}
+
+[data-source-dropdown-menu] .demo-menu.is-component-menu > .demo-menu-item.is-action,
+[data-source-dropdown-menu] .demo-menu.is-component-menu > .demo-menu-item.is-action:hover,
+[data-source-dropdown-menu] .demo-menu.is-component-menu > .demo-menu-item.is-action:focus-visible {
+  color: var(--b2b-color-action-primary);
 }
 
 /* Cascade hover is neutral; selected remains a separate persistent semantic. */
@@ -398,8 +469,8 @@
 }
 
 .component-spec-board[data-component-id="C-08"] .submenu-panel {
-  top: -4px;
-  left: calc(100% + var(--b2b-space-1));
+  top: calc(-1 * var(--b2b-space-2));
+  left: 100%;
   margin-left: 0;
 }
 
@@ -508,8 +579,8 @@
   z-index: var(--b2b-layer-popover);
   top: 82px;
   left: 43%;
-  min-width: 236px !important;
-  padding: var(--b2b-space-1) !important;
+  min-width: 55px !important;
+  padding: var(--b2b-space-2) var(--b2b-space-1) !important;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -546,7 +617,7 @@
 
 .context-menu-panel .demo-menu-item {
   min-height: var(--c08-item-height, 36px);
-  padding-inline: var(--c08-item-padding-inline, 14px);
+  padding-inline: var(--c08-item-padding-inline, 12px);
 }
 
 .context-menu-panel .menu-item-main {

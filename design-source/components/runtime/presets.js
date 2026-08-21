@@ -52,7 +52,9 @@
       "级联菜单": { items: [{ label: "查找和替换" }, { label: "创建副本" }, { label: "导出为", children: [{ label: "PDF" }, { label: "Word" }, { label: "图片" }] }, { label: "打印" }] },
       "辅助标题": { title: "操作", items: [{ label: "剪切", icon: "content_cut" }, { label: "复制", icon: "content_copy" }, { label: "删除", icon: "delete", danger: true }] },
       "分组": { items: [{ label: "编辑", icon: "edit" }, { label: "复制", icon: "content_copy" }, { divider: true }, { label: "移动到", icon: "drive_file_move" }, { label: "删除", icon: "delete", danger: true }] },
-      "动态菜单": { items: Array.from({ length: 16 }, function (_, index) { return { label: "项目 " + (index + 1) }; }), loading: true },
+      "动态菜单": { items: Array.from({ length: 20 }, function (_, index) { return { label: "项目 " + (index + 1) }; }), loading: false },
+      "创建菜单": { items: [{ label: "项目一" }, { label: "项目二" }, { label: "项目三" }, { label: "项目四" }, { divider: true }, { label: "创建项目", icon: "add", action: true }] },
+      "选择菜单": { mode: "selection", items: [{ label: "选项一" }, { label: "选项二", selected: true }, { label: "选项三" }, { label: "选项四" }, { label: "选项五" }] },
       "复杂信息菜单项": { items: [{ label: "复制文档", description: "创建当前文档的完整副本", icon: "description" }, { label: "完成任务", description: "标记任务并通知相关成员", icon: "task_alt" }, { divider: true }, { label: "删除文档", description: "此操作不可撤销", icon: "delete", danger: true }] },
       "上下文菜单": { triggerLabel: "右键打开菜单", items: [{ label: "剪切", icon: "content_cut" }, { label: "复制", icon: "content_copy" }, { label: "粘贴", icon: "content_paste" }] }
     } },
@@ -63,8 +65,9 @@
       "hover-expand": { size: "medium", open: true, valueLabel: "亚洲 / 中国 / 华东", columns: [{ items: [{ label: "亚洲", children: [{ label: "中国", children: ["华东", "华南", "华北"] }, "日本", "新加坡"] }, { label: "欧洲", children: ["法国", "德国"] }, { label: "美洲", children: ["美国", "加拿大"] }], activeIndex: 0, hasChildren: true }, { items: [{ label: "中国", children: ["华东", "华南", "华北"] }, "日本", "新加坡"], activeIndex: 0, hasChildren: true }, { items: ["华东", "华南", "华北"], activeIndex: 0, hasChildren: false }] }
     } },
     "C-10": { d: "full", v: {
-      "full": {},
-      "simple": {}
+      "full": { trigger: "swatch-value", size: "medium", value: "#004CFF", alpha: 100, open: false, disabled: false },
+      "simple": { trigger: "swatch", size: "small", value: "#3370FF", alpha: 100, open: false, disabled: false },
+      "value": { trigger: "swatch-value", size: "large", value: "#004CFF", alpha: 100, open: false, disabled: false }
     } },
     "C-11": { d: "with-description", v: {
       "group": { label: "通知对象", selectAllLabel: "全选", orientation: "vertical", items: [{ value: "design", label: "设计团队", checked: true }, { value: "engineering", label: "研发团队", checked: false }, { value: "product", label: "产品团队", checked: false }] },
@@ -122,12 +125,10 @@
       "simple-vertical": { current: 1, labels: ["基本信息", "权限配置", "确认提交"], descriptions: [] },
       "tab-step": { current: 1, labels: ["配置", "预览", "发布"], descriptions: [] }
     } },
-    "C-15": { d: "with-jumper", v: {
-      "default-pagination": { current: 6, totalPages: 20, pages: [4,5,6,7,8], showTotal: true, totalText: "共 1000 条", startEllipsis: true, endEllipsis: true },
-      "small-pagination": { current: 3, totalPages: 10, pages: [1,2,3,4,5], showTotal: false, totalText: "共 1000 条", startEllipsis: false, endEllipsis: true },
-      "minimal": { current: 3, totalPages: 20, pages: [], showTotal: true, totalText: "共 1000 条", startEllipsis: false, endEllipsis: false },
-      "with-page-size": { current: 6, totalPages: 20, pages: [4,5,6,7,8], showTotal: true, totalText: "共 1000 条", startEllipsis: true, endEllipsis: true },
-      "with-jumper": { current: 6, totalPages: 20, pages: [4,5,6,7,8], showTotal: true, totalText: "共 1000 条", startEllipsis: true, endEllipsis: true }
+    "C-15": { d: "default-pagination", v: {
+      "default-pagination": { current: 6, totalPages: 20, pages: [4,5,6,7,8], showTotal: true, showPageSize: true, showJumper: true, totalText: "共 1000 条", startEllipsis: true, endEllipsis: true },
+      "small-pagination": { current: 3, totalPages: 10, pages: [1,2,3,4,5], showTotal: false, showPageSize: false, showJumper: false, totalText: "共 1000 条", startEllipsis: false, endEllipsis: true },
+      "minimal": { current: 3, totalPages: 20, pages: [], showTotal: false, showPageSize: false, showJumper: false, totalText: "共 1000 条", startEllipsis: false, endEllipsis: false }
     } },
     /* C-16 items are required caller-owned business text; presets intentionally
      * select only source-backed variants and never inject demonstration data. */
@@ -160,8 +161,8 @@
       "month": { open: true, value: "7 月", placeholder: "请选择月", label: "选择月", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: false },
       "quarter": { open: true, value: "Q3", placeholder: "请选择季度", label: "选择季度", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: false },
       "year": { open: true, value: "2026", placeholder: "请选择年", label: "选择年", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: false },
-      "date-time": { open: true, value: "2026-07-13 14:30", placeholder: "请选择日期时间", label: "选择日期时间", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: false },
-      "date-time-range": { open: true, value: "2026-07-13 09:00 — 2026-07-20 18:00", placeholder: "请选择日期时间范围", label: "选择日期时间范围", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: false }
+      "date-time": { open: true, value: "2026-07-13 14:30:45", placeholder: "请选择日期时间", label: "选择日期时间", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: true },
+      "date-time-range": { open: true, value: "2026-07-13 09:00:15 — 2026-07-20 18:00:45", placeholder: "请选择日期时间范围", label: "选择日期时间范围", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: true }
     } },
     "C-20": { d: "基础表单", v: {
       "基础表单": {},
@@ -253,14 +254,11 @@
       "group": { image: null, fallback: "?", icon: null, text: "", items: [{ text: "林", label: "林七七" }, { text: "王", label: "王五" }, { text: "赵", label: "赵六" }, { text: "M", label: "Maya" }, { text: "L", label: "Linda" }, { text: "J", label: "Jerry" }], size: 40, maxVisible: 5, expanded: false, label: "成员头像组" },
       "with-status": { image: null, fallback: "林", icon: null, text: "林", items: [], size: 48, status: "online", label: "林七七，在线" }
     } },
-    "C-33": { d: "character-solid", v: {
-      "dot": { variant: "dot", color: "red", size: 8, text: "", icon: "", appearance: "fill-stroke", label: "Unread" },
-      "character-solid": { variant: "character-solid", text: "99+", color: "red", size: 14, icon: "", appearance: "fill", label: "99 unread items" },
-      "character-plain": { variant: "character-plain", text: "8", color: "red", size: 14, icon: "", appearance: "light", label: "8 items" },
-      "icon-status": { variant: "icon-status", text: "", icon: "check", color: "green", size: 14, appearance: "fill", label: "Available" },
-      "corner-triangle": { variant: "corner-triangle", text: "", icon: "", color: "red", size: 14, appearance: "fill", label: "New" },
-      "corner-rectangle": { variant: "corner-rectangle", text: "", icon: "", color: "red", size: 14, appearance: "fill", label: "Recommended" },
-      "corner-flag": { variant: "corner-flag", text: "", icon: "", color: "red", size: 14, appearance: "fill", label: "Pinned" }
+    "C-33": { d: "dot", v: {
+      "dot": { variant: "dot", color: "red", size: 8, text: "", icon: "", appearance: "fill", cornerShape: "triangle", label: "Unread" },
+      "character": { variant: "character", text: "99+", color: "red", size: 14, icon: "", appearance: "fill", cornerShape: "triangle", label: "99 unread items" },
+      "icon": { variant: "icon", text: "", icon: "check", color: "green", size: 14, appearance: "fill", cornerShape: "triangle", label: "Available" },
+      "corner": { variant: "corner", text: "", icon: "", color: "red", size: 14, appearance: "fill", cornerShape: "triangle", label: "New" }
     } },
     "C-34": { d: "with-cover", v: {
       "basic": { variant: "basic", style: "bordered", title: "组件文档", body: "查看组件规范、变体和交互说明。", meta: "Design source", icon: "description", draggable: false, headerAction: true, footerAction: true },
@@ -296,13 +294,12 @@
       "interactive": { variant: "interactive", size: "large", open: true, position: "right", title: "快速设置", content: "选择一个常用操作继续。", icon: "", triggerLabel: "打开设置", confirmText: "保存", cancelText: "取消" },
       "confirmation": { variant: "confirmation", size: "small", open: true, position: "top", title: "确认删除项目？", content: "删除后项目数据将无法恢复。", icon: "warning", triggerLabel: "删除项目", confirmText: "删除", cancelText: "取消" }
     } },
-    "C-40": { d: "basic", v: {
-      "basic": {},
-      "selection": {},
-      "fixed": {},
+    "C-40": { d: "default", v: {
+      "default": {},
+      "traditional": {},
       "tree": {},
       "grouped": {},
-      "editable": {}
+      "nested": {}
     } },
     "C-41": { d: "line", v: {
       "line": { size: "medium", items: [{ id: "tab-1", label: "Tab 1", content: "Content of Tab 1" }, { id: "tab-2", label: "Tab 2", content: "Content of Tab 2" }, { id: "tab-3", label: "Tab 3", content: "Content of Tab 3" }, { id: "tab-4", label: "Tab 4", content: "Content of Tab 4" }, { id: "tab-5", label: "Tab 5", content: "Content of Tab 5" }, { id: "tab-6", label: "Tab 6", content: "Content of Tab 6" }], activeId: "tab-1" },
@@ -331,11 +328,19 @@
       "left": { position: "left", text: "左侧提示", triggerText: "悬停查看左侧提示", multiline: false, max: false },
       "multiline": { position: "top", multiline: true, max: false, text: "这是一段可换行的 Tooltip 内容，用于解释当前操作的作用和限制。", triggerText: "查看完整说明" }
     } },
-    "C-45": { d: "form", v: {
-      "confirmation": { title: "确认提交？", body: "提交后当前配置将立即生效。", description: "", size: "small", open: false, closable: true, closeOnBackdrop: true, closeOnEscape: true, confirmLabel: "确认提交", cancelLabel: "取消", fields: [], items: [] },
-      "form": { title: "新建项目", body: "", description: "填写项目基础信息", size: "medium", open: false, closable: true, closeOnBackdrop: true, closeOnEscape: true, confirmLabel: "创建", cancelLabel: "取消", fields: [{ label: "项目名称", value: "", placeholder: "请输入项目名称" }, { label: "项目负责人", value: "", placeholder: "请输入负责人" }], items: [] },
-      "task": { title: "选择需要处理的文件", body: "", description: "已选择的文件将进入批量处理队列", size: "large", open: false, closable: true, closeOnBackdrop: true, closeOnEscape: true, confirmLabel: "开始处理", cancelLabel: "取消", fields: [], items: [{ label: "组件源码.zip", checked: true }, { label: "验收证据.json", checked: false }] },
-      "destructive": { title: "删除项目？", body: "删除后所有任务、文件和成员记录将无法恢复。", description: "", size: "small", open: false, closable: true, closeOnBackdrop: true, closeOnEscape: true, confirmLabel: "删除", cancelLabel: "取消", fields: [], items: [] }
+    "C-45": { d: "confirmation", v: {
+      "confirmation": { title: "确认提交？", body: "提交后当前配置将立即生效。", size: "small", confirmLabel: "确认提交", cancelLabel: "取消" },
+      "notification": { title: "提示", body: "当前设置已保存。", size: "small", closable: false, confirmLabel: "知道了", cancelLabel: null },
+      "success": { title: "操作成功", body: "结果已保存。", size: "small", closable: false, confirmLabel: "知道了", cancelLabel: null },
+      "warning": { title: "发送通知？", body: "请选择继续方式。", size: "small", closable: false, confirmLabel: "发送", cancelLabel: "不删除", alternativeLabel: "不发送" },
+      "error": { title: "操作失败", body: "请检查信息后重试。", size: "small", closable: false, confirmLabel: "知道了", cancelLabel: null },
+      "destructive": { title: "删除项目？", body: "删除后所有任务、文件和成员记录将无法恢复。", size: "small", closable: false, confirmLabel: "删除", cancelLabel: "取消" },
+      "form": { title: "新建项目", description: "填写项目基础信息", body: "", size: "medium", confirmLabel: "创建", cancelLabel: "取消", fields: [{ label: "项目名称", value: "", placeholder: "请输入项目名称" }, { label: "项目负责人", value: "", placeholder: "请输入负责人" }] },
+      "task": { title: "选择需要处理的文件", description: "已选择的文件将进入批量处理队列", body: "", size: "medium", scrollable: true, confirmLabel: "开始处理", cancelLabel: "取消", items: [{ label: "组件源码.zip", checked: true }, { label: "验收证据.json", checked: false }, { label: "视觉截图.png", checked: false }] },
+      "choice": { title: "选择选项", body: "请选择一个处理方式。", size: "small", choices: ["选项一", "选项二", "选项三"], selectedChoice: 0, confirmLabel: "确认", cancelLabel: "取消" },
+      "settings": { title: "任务设置", body: "谁可以评论当前文档", size: "medium", tabs: ["评论设置", "分享设置", "安全设置"], activeTab: 0, choices: ["可阅读用户", "可编辑用户"], selectedChoice: 0, confirmLabel: "保存", cancelLabel: "取消" },
+      "preferences": { title: "翻译偏好", body: "翻译显示效果", size: "medium", choices: ["仅译文", "原文和译文"], selectedChoice: 0, permissions: ["获得链接的企业用户", "仅协作者", "仅自己"], selectedPermission: "获得链接的企业用户", switches: [{ label: "句首自动大写", description: "翻译后自动大写首字母", checked: true, disabled: false, loading: false }, { label: "语法纠错", description: "自动修正常见语法问题", checked: false, disabled: false, loading: false }], confirmLabel: "保存", cancelLabel: "取消" },
+      "subscription": { title: "订阅日历", body: "搜索并选择需要订阅的日历。", size: "medium", searchPlaceholder: "搜索日历", subscriptions: [{ label: "设计团队日历", detail: "产品设计团队", initial: "D", subscribed: false, actionLabel: "订阅", subscribedLabel: "已订阅" }, { label: "市场活动", detail: "品牌中心", initial: "M", subscribed: true, actionLabel: "订阅", subscribedLabel: "已订阅" }, { label: "产品发布计划", detail: "产品团队", initial: "P", subscribed: false, actionLabel: "订阅", subscribedLabel: "已订阅" }], confirmLabel: "完成", cancelLabel: null }
     } },
     "C-46": { d: "form", v: {
       "right": { _avatar: true, _tag: true, _operations: true, _tabs: true, _scroll: true, size: "medium", title: "项目详情", description: "查看项目基础信息", body: "当前项目包含 24 个组件与 6 个待验收项。" },

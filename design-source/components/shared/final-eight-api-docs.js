@@ -14,7 +14,7 @@
   function base(id, title, introduction, variantValues, categoryName) {
     return { id: id, title: title, introduction: introduction, categories: [category(categoryName, introduction), category("状态与行为", "通过正式 props 切换状态、尺寸和交互策略。")], variants: variants(variantValues, categoryName), variantCoverage: variantValues, controlsEyebrow: "全部合法变体与真实交互", controlsHeading: "按维度切换正式 Renderer", slotSelector: "#component-slot" };
   }
-  var c12 = base("C-12", "Navigation Menu 导航菜单", "用于 Web 顶部、Web 侧边和桌面侧边导航；390px 时导航项按真实宽度进入 More，完整操作区进入更多操作菜单。", ["top-horizontal-web", "side-web-expanded", "side-web-collapsed", "side-desktop", "side-desktop-tree", "no-background"], "导航结构");
+  var c12 = base("C-12", "Navigation Menu 导航菜单", "结构、展开状态与操作区内容保持正交：顶部默认使用 Full 完整操作区；窄宽度时导航项按真实宽度进入 More，完整操作区进入更多操作菜单。", ["top-horizontal-web", "side-web-expanded", "side-web-collapsed", "side-desktop", "side-desktop-tree", "no-background"], "导航结构");
   var c12Labels = {
     "top-horizontal-web": "Top Horizontal 顶部横向",
     "side-web-expanded": "Side Expanded 侧边展开",
@@ -27,26 +27,20 @@
   c12.controlGroups = [
     { key: "variant", label: "结构", options: c12.variantCoverage.map(function (value) { return { value: value, label: c12Labels[value] }; }) },
     { key: "mode", label: "状态", options: [{ value: "default", label: "Default 默认" }, { value: "expanded", label: "Expanded 展开" }] },
-    { key: "actionArea", label: "操作区", options: [{ value: "compact", label: "Compact 精简" }, { value: "full", label: "Full 完整" }] }
+    { key: "actionArea", label: "操作区", note: "仅顶部呈现；切换到侧栏时保留选择，返回顶部后仍恢复原操作区。", options: [{ value: "compact", label: "Compact 精简" }, { value: "full", label: "Full 完整" }] }
   ];
-  c12.initialSelection = { variant: "top-horizontal-web", mode: "default", actionArea: "compact" };
-  c12.normalizeSelection = function (selection, changedKey) {
-    if (changedKey === "variant" && selection.variant !== "top-horizontal-web") selection.actionArea = "compact";
-    return selection;
-  };
-  c12.isSelectionAllowed = function (selection) { return selection.variant === "top-horizontal-web" || selection.actionArea === "compact"; };
-  c12.invalidSelectionReason = function () { return "右侧操作区仅适用于顶部横向导航"; };
+  c12.initialSelection = { variant: "top-horizontal-web", mode: "expanded", actionArea: "full" };
   c12.events = ["b2b:navigation-change", "b2b:navigation-expand", "b2b:navigation-collapse", "b2b:navigation-resize", "b2b:navigation-more-open", "b2b:navigation-action"];
   c12.resolveSelection = function (selection) {
     var side = selection.variant !== "top-horizontal-web";
     var topLabels = ["概览", "项目", "成员", "报表", "自动化", "设置", "帮助", "管理后台"];
     if (!side && selection.mode === "expanded") topLabels = topLabels.concat(["资产中心", "数据治理", "开放平台", "审计日志", "系统监控", "服务配置", "权限中心", "开发工具"]);
-    var items = side ? [{ id: "overview", label: "概览", icon: "dashboard" }, { id: "projects", label: "项目", icon: "folder", children: [{ id: "active", label: "进行中项目", children: [{ id: "alpha", label: "Alpha 计划" }, { id: "beta", label: "Beta 计划" }] }, { id: "archive", label: "归档项目" }] }, { id: "members", label: "成员", icon: "group" }, { id: "reports", label: "报表", icon: "bar_chart" }, { id: "automation", label: "自动化", icon: "bolt" }, { id: "assets", label: "资产中心", icon: "inventory_2" }, { id: "data", label: "数据治理", icon: "database" }, { id: "audit", label: "审计日志", icon: "fact_check" }, { id: "monitor", label: "系统监控", icon: "monitoring" }, { id: "permissions", label: "权限中心", icon: "admin_panel_settings" }, { id: "developers", label: "开发工具", icon: "terminal" }, { id: "settings", label: "设置", icon: "settings" }] : topLabels.map(function (label, index) { return { id: "top-" + index, label: label }; });
+    var items = side ? [{ id: "overview", label: "概览", icon: "dashboard" }, { id: "projects", label: "项目", icon: "folder", children: [{ id: "active", label: "进行中项目", children: [{ id: "alpha", label: "Alpha 计划" }, { id: "beta", label: "Beta 计划" }] }, { id: "archive", label: "归档项目", actionItems: [{ id: "restore-archive", label: "恢复项目", icon: "restore" }] }] }, { id: "members", label: "成员", icon: "group" }, { id: "reports", label: "报表", icon: "bar_chart", actionItems: [{ id: "open", label: "打开报表", icon: "open_in_new" }, { id: "share", label: "分享", icon: "share", children: [{ id: "team", label: "团队", icon: "groups" }, { id: "link", label: "复制链接", icon: "link" }] }, { id: "delete", label: "删除", icon: "delete", danger: true }] }, { id: "automation", label: "自动化", icon: "bolt" }, { id: "assets", label: "资产中心", icon: "inventory_2" }, { id: "data", label: "数据治理", icon: "database" }, { id: "audit", label: "审计日志", icon: "fact_check" }, { id: "monitor", label: "系统监控", icon: "monitoring" }, { id: "permissions", label: "权限中心", icon: "admin_panel_settings" }, { id: "developers", label: "开发工具", icon: "terminal" }, { id: "settings", label: "设置", icon: "settings" }] : topLabels.map(function (label, index) { return { id: "top-" + index, label: label, icon: ["dashboard", "folder", "group", "bar_chart", "bolt", "settings", "help", "admin_panel_settings"][index % 8] }; });
     var props = { items: items, activeId: side ? "overview" : "top-0", expandedIds: selection.mode === "expanded" && side ? ["projects"] : [], brand: { label: "项目中心", icon: "deployed_code" }, ariaLabel: "业务导航" };
     if (selection.variant === "top-horizontal-web") {
       var compactActions = [{ id: "create", kind: "button", label: "新建", icon: "add" }, { id: "account", kind: "avatar", label: "账户", text: "林", fallback: "林" }];
       var fullActions = [{ id: "preview", kind: "icon-button", label: "预览", icon: "visibility" }, { id: "download", kind: "icon-button", label: "下载", icon: "download" }, { id: "delete", kind: "icon-button", label: "删除", icon: "delete" }, { id: "create", kind: "button", label: "新建", icon: "add" }, { id: "account", kind: "avatar", label: "账户", text: "林", fallback: "林" }];
-      Object.assign(props, { actions: selection.actionArea === "full" ? fullActions : compactActions, moreOpen: selection.mode === "expanded" });
+      Object.assign(props, { actions: selection.actionArea === "full" ? fullActions : compactActions, moreOpen: false });
     }
     if (["side-desktop", "side-desktop-tree", "no-background"].indexOf(selection.variant) >= 0) props.width = 280;
     return scenario(c12, selection, props, "caller-owned 导航数据；宽度测量、层级、焦点和更多菜单由 Renderer 管理。", "点击、方向键与 Escape 验证公开导航事件恰好一次。窄屏查看顶部溢出。 ");
@@ -59,7 +53,9 @@
 
   var c19 = base("C-19", "Date Picker 日期选择器", "覆盖日期、范围、粒度和日期时间；date-time-range 在单面板内分阶段编辑开始与结束时间。", ["date", "date-range", "week", "month", "quarter", "year", "date-time", "date-time-range"], "选择粒度");
   c19.controlGroups = [{ key: "variant", label: "类型", options: options(c19.variantCoverage) }, { key: "open", label: "面板", options: options(["open", "closed"]) }]; c19.initialSelection = { variant: "date-time-range", open: "open" }; c19.events = ["b2b:date-picker-open", "b2b:date-picker-change", "b2b:date-picker-phase"];
-  c19.resolveSelection = function (selection) { var values = { date: "2026-07-13", "date-range": "2026-07-13 — 2026-07-20", week: "第 29 周", month: "7 月", quarter: "Q3", year: "2026", "date-time": "2026-07-13 14:30", "date-time-range": "2026-07-13 09:00 — 2026-07-20 18:00" }; return scenario(c19, selection, { value: values[selection.variant], placeholder: "请选择", label: "选择时间", open: selection.open === "open", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: false }, "日期时间范围只保留一份日历，并用开始/结束页签切换端点时间。", "切换阶段、选择日期和确认；Escape 关闭并恢复触发器焦点。"); };
+  c19.normalizeSelection = function (selection, changedKey) { if (changedKey === "variant") delete selection.value; return selection; };
+  c19.syncSelectionFromEvent = function (name, event, selection) { if (name === "b2b:date-picker-open") selection.open = event.detail.open ? "open" : "closed"; if (name === "b2b:date-picker-change") selection.value = event.detail.value; return selection; };
+  c19.resolveSelection = function (selection) { var timed = selection.variant === "date-time" || selection.variant === "date-time-range"; var values = { date: "2026-07-13", "date-range": "2026-07-13 — 2026-07-20", week: "第 29 周", month: "7 月", quarter: "Q3", year: "2026", "date-time": "2026-07-13 14:30:45", "date-time-range": "2026-07-13 09:00:15 — 2026-07-20 18:00:45" }; return scenario(c19, selection, { value: Object.prototype.hasOwnProperty.call(selection, "value") ? selection.value : values[selection.variant], placeholder: "请选择", label: "选择时间", open: selection.open === "open", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: timed }, "日期时间范围只保留一份日历，并用开始/结束页签切换端点的时、分、秒。", "切换阶段，分别选择时分秒并确认；Escape 关闭并恢复触发器焦点。"); };
 
   var c32 = base("C-32", "Avatar 头像", "图片与 fallback、在线/离线、头像组及 +x 展开均来自已归一 canonical 证据。", ["image", "text", "icon", "group", "with-status"], "内容类型");
   c32.controlGroups = [{ key: "variant", label: "内容", options: options(c32.variantCoverage) }, { key: "size", label: "尺寸", options: options([24, 32, 40, 48, 64]) }]; c32.initialSelection = { variant: "group", size: 40 }; c32.events = ["b2b:avatar-fallback", "b2b:avatar-overflow-change"];
@@ -69,9 +65,55 @@
   c41.controlGroups = [{ key: "variant", label: "类型", options: options(c41.variantCoverage) }, { key: "activation", label: "激活", options: options(["automatic", "manual"]) }]; c41.initialSelection = { variant: "line", activation: "manual" }; c41.events = ["b2b:tabs-change", "b2b:tab-close", "b2b:tab-add", "b2b:tabs-overflow-change"];
   c41.resolveSelection = function (selection) { var card = selection.variant === "card"; var items = [1, 2, 3, 4].map(function (index) { return { id: "tab-" + index, label: "标签 " + index, content: "caller-owned 内容 " + index, badge: index === 2 ? "2" : null, closable: card && index > 1 }; }); return scenario(c41, selection, { size: "medium", items: items, activeId: "tab-1", ariaLabel: "项目视图", activation: selection.activation, addable: card, scrollable: !card, overflowItems: card ? [] : [{ id: "tab-5", label: "更多标签", content: "更多内容", badge: null }] }, "内容由 caller 提供，Renderer 维护 tab/panel 关系、焦点和 overflow。", "方向键移动焦点；manual 模式按 Enter/Space 激活；Card 可关闭与新增。"); };
 
-  var c45 = base("C-45", "Dialog 对话框", "C-45 只拥有 Modal shell、生命周期、焦点与 ARIA；内容和按钮由真实子 Renderer 组合。", ["confirmation", "form", "task", "destructive"], "任务类型");
-  c45.controlGroups = [{ key: "variant", label: "类型", options: options(c45.variantCoverage) }, { key: "open", label: "生命周期", options: options(["closed", "open"]) }]; c45.initialSelection = { variant: "form", open: "closed" }; c45.events = ["b2b:dialog-action", "b2b:dialog-open-change"];
-  c45.resolveSelection = function (selection) { var form = selection.variant === "form", task = selection.variant === "task"; return scenario(c45, selection, { title: form ? "新建项目" : task ? "选择文件" : selection.variant === "destructive" ? "删除项目？" : "确认提交？", body: form || task ? "" : "操作完成后立即生效。", description: form ? "填写项目基础信息" : task ? "选择需要处理的文件" : "", size: form ? "medium" : task ? "large" : "small", open: selection.open === "open", closable: true, closeOnBackdrop: true, closeOnEscape: true, confirmLabel: selection.variant === "destructive" ? "删除" : "确认", cancelLabel: "取消", fields: form ? [{ label: "项目名称", value: "", placeholder: "请输入项目名称" }] : [], items: task ? [{ label: "组件源码.zip", checked: true }, { label: "验收证据.json", checked: false }] : [] }, "外壳内的 C-02/C-04/C-11/C-21 均为真实 Renderer 实例。", "切换 open 打开 Modal；验证 Tab 焦点约束、Escape/遮罩关闭和事件次数。"); };
+  var c45 = base("C-45", "Dialog 对话框", "覆盖基础语义、表单、任务、单选、设置、偏好与订阅；C-45 只拥有 Modal shell、生命周期、焦点、ARIA 和组合布局。", ["confirmation", "notification", "success", "warning", "error", "destructive", "form", "task", "choice", "settings", "preferences", "subscription"], "任务类型");
+  c45.controlGroups = [
+    { key: "variant", label: "类型", options: options(c45.variantCoverage) },
+    { key: "size", label: "尺寸", options: options(["small", "medium", "large", "extra-large"]) },
+    { key: "open", label: "生命周期", options: options(["closed", "open"]) },
+    { key: "placement", label: "位置", options: options(["center", "top"]) },
+    { key: "confirmState", label: "确认状态", options: options(["default", "loading", "disabled"]) }
+  ];
+  c45.initialSelection = { variant: "confirmation", size: "small", open: "closed", placement: "center", confirmState: "default" };
+  c45.events = ["b2b:dialog-action", "b2b:dialog-open-change"];
+  c45.syncSelectionFromEvent = function (name, event, selection, context) {
+    if (name !== "b2b:dialog-open-change" || !event.detail || typeof event.detail.open !== "boolean") return null;
+    if (!event.detail.open && context && context.preserveControlledOpen) return selection;
+    selection.open = event.detail.open ? "open" : "closed";
+    return selection;
+  };
+  c45.resolveSelection = function (selection) {
+    var variant = selection.variant;
+    var semantic = {
+      confirmation: ["确认提交？", "提交后当前配置将立即生效。", "确认提交", "取消"],
+      notification: ["提示", "当前设置已保存。", "知道了", null],
+      success: ["操作成功", "结果已保存。", "知道了", null],
+      warning: ["发送通知？", "请选择继续方式。", "发送", "不删除"],
+      error: ["操作失败", "请检查信息后重试。", "知道了", null],
+      destructive: ["删除项目？", "删除后所有记录将无法恢复。", "删除", "取消"]
+    };
+    var source = semantic[variant] || [variant === "form" ? "新建项目" : variant === "task" ? "选择文件" : variant === "choice" ? "选择选项" : variant === "settings" ? "任务设置" : variant === "preferences" ? "翻译偏好" : "订阅日历", "", variant === "subscription" ? "完成" : "确认", variant === "subscription" ? null : "取消"];
+    var props = {
+      title: source[0], body: source[1], description: variant === "form" ? "填写项目基础信息" : variant === "task" ? "选择需要处理的文件" : "",
+      size: selection.size, placement: selection.placement, scrollable: variant === "task",
+      open: selection.open === "open", closable: ["notification", "success", "warning", "error", "destructive"].indexOf(variant) < 0,
+      closeOnBackdrop: true, closeOnEscape: true, confirmLabel: source[2], cancelLabel: source[3],
+      alternativeLabel: variant === "warning" ? "不发送" : null, confirmLoading: selection.confirmState === "loading", confirmDisabled: selection.confirmState === "disabled",
+      fields: variant === "form" ? [{ label: "项目名称", value: "", placeholder: "请输入项目名称" }] : [],
+      items: variant === "task" ? [{ label: "组件源码.zip", checked: true }, { label: "验收证据.json", checked: false }, { label: "视觉截图.png", checked: false }] : [],
+      choices: variant === "choice" ? ["选项一", "选项二", "选项三"] : variant === "settings" ? ["可阅读用户", "可编辑用户"] : variant === "preferences" ? ["仅译文", "原文和译文"] : [],
+      selectedChoice: 0,
+      tabs: variant === "settings" ? ["评论设置", "分享设置", "安全设置"] : [], activeTab: 0,
+      permissions: variant === "preferences" ? ["获得链接的企业用户", "仅协作者", "仅自己"] : [],
+      selectedPermission: variant === "preferences" ? "获得链接的企业用户" : "",
+      switches: variant === "preferences" ? [{ label: "句首自动大写", description: "翻译后自动大写首字母", checked: true, disabled: false, loading: false }, { label: "语法纠错", description: "自动修正常见语法问题", checked: false, disabled: false, loading: false }] : [],
+      subscriptions: variant === "subscription" ? [{ label: "设计团队日历", detail: "产品设计团队", initial: "D", subscribed: false, actionLabel: "订阅", subscribedLabel: "已订阅" }, { label: "市场活动", detail: "品牌中心", initial: "M", subscribed: true, actionLabel: "订阅", subscribedLabel: "已订阅" }] : [],
+      searchPlaceholder: "搜索日历"
+    };
+    if (variant === "settings") props.body = "谁可以评论当前文档";
+    if (variant === "preferences") props.body = "翻译显示效果";
+    if (variant === "subscription") props.body = "搜索并选择需要订阅的日历。";
+    return scenario(c45, selection, props, "外壳内所有操作与内容控件均为真实 C-02/C-04/C-11/C-21/C-22/C-23/C-27/C-32/C-41 Renderer 实例。", "切换 open 打开 Modal；验证 Tooltip 不存在、Tab/Shift+Tab 焦点约束、Escape/遮罩/操作按钮事件恰好一次。");
+  };
 
   var c47 = base("C-47", "Loading 加载", "C-47 只拥有 spinner、skeleton 和 overlay；按钮加载由 C-02 组合，插画不属于此 API。", ["spinner", "skeleton", "overlay"], "加载反馈");
   c47.controlGroups = [{ key: "variant", label: "类型", options: options(c47.variantCoverage) }, { key: "size", label: "尺寸", options: options(["small", "medium", "large"]) }]; c47.initialSelection = { variant: "overlay", size: "large" }; c47.events = [];

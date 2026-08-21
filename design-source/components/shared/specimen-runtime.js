@@ -6,6 +6,7 @@
   var popoverSequence = 0;
   var accordionSequence = 0;
   var datePickerSequence = 0;
+  var dialogSequence = 0;
   var checkboxErrorSequence = 0;
 
   function icon(name, className) {
@@ -97,6 +98,7 @@
     var variant = opts.variant || "Button_Icon";
     var size = Number(opts.size || 28);
     var items = Array.isArray(opts.items) ? opts.items : [];
+    var tooltip = opts.tooltip !== false;
 
     function sourceControl(item, index, menuTrigger) {
       var data = item || {};
@@ -111,7 +113,8 @@
       if (opts.disabled || data.disabled) attrs += " disabled";
       if (selected) attrs += ' aria-pressed="true"';
       if (menuTrigger) attrs += ' data-popup-trigger aria-haspopup="menu" aria-expanded="' + expanded + '"';
-      return '<span class="button-tooltip-anchor icon-tooltip-anchor"><button class="' + classes + '" ' + attrs + ">" + icon(data.icon || opts.icon || "more_horiz") + '</button><span class="button-tooltip" role="tooltip">' + label + "</span></span>";
+      if (opts.attrs) attrs += " " + opts.attrs;
+      return '<span class="button-tooltip-anchor icon-tooltip-anchor' + (tooltip ? "" : " is-tooltip-disabled") + '"><button class="' + classes + '" ' + attrs + ">" + icon(data.icon || opts.icon || "more_horiz") + "</button>" + (tooltip ? '<span class="button-tooltip" role="tooltip">' + label + "</span>" : "") + "</span>";
     }
 
     if (variant === "menu trigger") {
@@ -197,7 +200,7 @@
     function sourceTrigger(label, glyph, ariaLabel, primary) {
       var iconOnly = !label;
       var iconName = glyph || "expand_more";
-      var classes = ["b2b-button", appearanceClass, sizeClass, iconOnly ? "is-icon" : ""].filter(Boolean).join(" ");
+      var classes = ["b2b-button", appearanceClass, sizeClass, iconOnly ? "is-icon" : "", !primary && opts.open ? "is-expanded" : ""].filter(Boolean).join(" ");
       var attrs = 'type="button"';
       if (primary) attrs += " data-split-primary";
       else attrs += ' data-popup-trigger aria-haspopup="menu" aria-expanded="' + Boolean(opts.open) + '"';
@@ -330,7 +333,7 @@
 
     function renderItem(item, index, nested) {
       if (item && item.divider) return '<span class="menu-divider"></span>';
-      if (item && item.title) return '<small class="menu-group-title">' + item.title + "</small>";
+      if (item && item.title) return '<small class="menu-group-title" data-menu-structural-title>' + item.title + "</small>";
       if (item && item.loading) return '<div class="menu-loading-row">' + icon("progress_activity", "button-spinner") + '<span>' + item.loading + "</span></div>";
       var data = typeof item === "string" ? { label: item } : (item || {});
       var children = Array.isArray(data.children) ? data.children : [];
@@ -381,7 +384,7 @@
     }
 
     var content = "";
-    if (opts.title) content += '<small class="menu-group-title">' + opts.title + "</small>";
+    if (opts.title) content += '<small class="menu-group-title" data-menu-auxiliary-title>' + opts.title + "</small>";
     content += items.map(function (item, index) { return renderItem(item, index, Boolean(opts.nested)); }).join("");
     var panelAttrs = opts.panelAttrs || "";
     if (opts.variant === "上下文菜单" && opts.static === false && !panelAttrs) {
@@ -643,7 +646,10 @@
 
   var colorBaseValues = { blue: "#3370FF", cyan: "#13C2C2", green: "#34C724", yellow: "#FFC60A", orange: "#FF8800", red: "#F54A45", purple: "#7F3BF5", pink: "#E83E8C", neutral: "#8F959E", none: "#000000" };
 
-  function colorSwatch(hue, tone, selected, valueOverride) {
+  var colorPickerSequence = 0;
+
+  function colorSwatch(hue, tone, selected, valueOverride, options) {
+    var opts = options || {};
     var colorValue = valueOverride || colorBaseValues[hue] || "#3370FF";
     var transparent = hue === "none";
     var numeric = parseInt(colorValue.replace("#", ""), 16);
@@ -651,20 +657,43 @@
     var green = numeric >> 8 & 255;
     var blue = numeric & 255;
     var light = transparent || (red * 299 + green * 587 + blue * 114) / 1000 > 180;
-    return '<button class="swatch is-' + hue + " tone-" + tone + (light ? " is-light-swatch" : "") + (selected ? " is-selected" : "") + '" type="button" data-color-value="' + colorValue + '" data-color-swatch-alpha="' + (transparent ? "0" : "100") + '" style="--swatch-color:' + colorValue + '" aria-label="' + (transparent ? "取消使用颜色" : "选择颜色 " + colorValue) + '" aria-pressed="' + Boolean(selected) + '">' + (selected ? icon("check") : "") + "</button>";
+    return '<button class="swatch is-' + hue + " tone-" + tone + (light ? " is-light-swatch" : "") + (selected ? " is-selected" : "") + '" type="button"' + (opts.id ? ' id="' + opts.id + '"' : "") + (opts.gridCell ? ' role="gridcell" aria-selected="' + Boolean(selected) + '" tabindex="' + (selected ? "0" : "-1") + '"' : "") + ' data-color-value="' + colorValue + '" data-color-swatch-alpha="' + (transparent ? "0" : "100") + '" style="--swatch-color:' + colorValue + '" aria-label="' + (transparent ? "取消使用颜色" : "选择颜色 " + colorValue) + '" aria-pressed="' + Boolean(selected) + '">' + (selected ? icon("check") : "") + "</button>";
   }
 
-  function colorCustomPanel(hidden) {
-    return '<div class="color-custom-panel" data-color-custom data-color-h="220" data-color-s="100" data-color-v="100" data-color-alpha-value="100" aria-hidden="' + Boolean(hidden) + '"' + (hidden ? " hidden" : "") + '>' +
-      '<div class="color-saturation" data-color-saturation role="slider" tabindex="0" aria-label="饱和度与明度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="饱和度 100%，明度 100%"><i data-color-cursor></i></div>' +
-      '<div class="color-slider-row"><span class="current-color" data-color-preview></span><input class="color-hue-range" data-color-hue type="range" min="0" max="360" value="220" aria-label="色相"></div>' +
-      '<div class="color-alpha-row"><span>透明度</span><input class="color-alpha-range" data-color-alpha type="range" min="0" max="100" value="100" aria-label="透明度"><output data-color-alpha-output>100%</output></div>' +
-      '<div class="color-custom-fields"><label class="is-hex">HEX<input value="#004CFF" data-color-input aria-label="HEX 色值" spellcheck="false"></label><label>R<input type="number" value="0" min="0" max="255" data-color-channel="r" aria-label="红色通道"></label><label>G<input type="number" value="76" min="0" max="255" data-color-channel="g" aria-label="绿色通道"></label><label>B<input type="number" value="255" min="0" max="255" data-color-channel="b" aria-label="蓝色通道"></label></div>' +
-      '<span class="color-live" data-color-live aria-live="polite">当前颜色 #004CFF，透明度 100%</span></div>';
+  function colorSourceState(value, alpha) {
+    var numeric = parseInt(String(value).replace("#", ""), 16);
+    var red = numeric >> 16 & 255;
+    var green = numeric >> 8 & 255;
+    var blue = numeric & 255;
+    var r = red / 255;
+    var g = green / 255;
+    var b = blue / 255;
+    var max = Math.max(r, g, b);
+    var min = Math.min(r, g, b);
+    var delta = max - min;
+    var hue = 0;
+    if (delta) {
+      if (max === r) hue = 60 * (((g - b) / delta) % 6);
+      else if (max === g) hue = 60 * ((b - r) / delta + 2);
+      else hue = 60 * ((r - g) / delta + 4);
+    }
+    if (hue < 0) hue += 360;
+    return { r: red, g: green, b: blue, h: Math.round(hue), s: Math.round(max ? delta / max * 100 : 0), v: Math.round(max * 100), a: alpha };
   }
 
-  function renderFullColorPalette(state, open) {
-    var rows = [
+  function colorCustomPanel(hidden, options) {
+    var opts = options || {};
+    var value = opts.value || "#004CFF";
+    var state = opts.colorState || colorSourceState(value, opts.alpha === undefined ? 100 : opts.alpha);
+    return '<div class="color-custom-panel"' + (opts.id ? ' id="' + opts.id + '"' : "") + ' data-color-custom aria-hidden="' + Boolean(hidden) + '"' + (hidden ? " hidden inert" : "") + '>' +
+      '<div class="color-saturation" data-color-saturation role="slider" tabindex="0" aria-label="饱和度与明度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + state.s + '" aria-valuetext="饱和度 ' + state.s + '%，明度 ' + state.v + '%"><i data-color-cursor></i></div>' +
+      '<div class="color-slider-row"><span class="current-color" data-color-preview aria-hidden="true"></span><input class="color-hue-range" data-color-hue type="range" min="0" max="360" value="' + state.h + '" aria-label="色相"></div>' +
+      '<div class="color-alpha-row"><span>透明度</span><input class="color-alpha-range" data-color-alpha type="range" min="0" max="100" value="' + state.a + '" aria-label="透明度"><output data-color-alpha-output>' + state.a + '%</output></div>' +
+      '<div class="color-custom-fields"><label class="is-hex">HEX<input value="' + value + '" data-color-input aria-label="HEX 色值" spellcheck="false" aria-invalid="false"></label><label>R<input type="number" value="' + state.r + '" min="0" max="255" data-color-channel="r" aria-label="红色通道"></label><label>G<input type="number" value="' + state.g + '" min="0" max="255" data-color-channel="g" aria-label="绿色通道"></label><label>B<input type="number" value="' + state.b + '" min="0" max="255" data-color-channel="b" aria-label="蓝色通道"></label></div></div>';
+  }
+
+  function renderPresetGrid(kind, state, idPrefix, value, alpha) {
+    var fullRows = [
       [["none", "#000000"], ["blue", "#3370FF"], ["green", "#34C724"], ["purple", "#7F3BF5"], ["yellow", "#FFC60A"], ["red", "#F54A45"]],
       [["neutral", "#F5F6F7"], ["blue", "#E8F0FF"], ["green", "#E9F8E7"], ["purple", "#F3ECFF"], ["yellow", "#FFF8E6"], ["red", "#FEF0F0"]],
       [["neutral", "#EFF0F1"], ["blue", "#D6E4FF"], ["green", "#D9F3D6"], ["purple", "#E8DCFF"], ["yellow", "#FFF1CC"], ["red", "#FDE2E2"]],
@@ -672,54 +701,62 @@
       [["neutral", "#C9CDD4"], ["blue", "#85A9FF"], ["green", "#8DDD84"], ["purple", "#B995FF"], ["yellow", "#FFD666"], ["red", "#F98E8B"]],
       [["neutral", "#8F959E"], ["blue", "#4E83FD"], ["green", "#5BCB50"], ["purple", "#8C55EC"], ["yellow", "#FFC60A"], ["red", "#F54A45"]]
     ];
-    var selectedRow = 3;
-    var selectedColumn = 2;
-    return '<div class="color-picker-spec is-full is-state-' + (state || "default") + (open ? " is-custom-open" : "") + '" data-color-picker data-color-hex="#004CFF"><div class="color-palette-view" data-color-palette-view aria-hidden="false"><div class="color-grid is-full-grid">' + rows.map(function (row, rowIndex) {
-      return row.map(function (entry, columnIndex) { return colorSwatch(entry[0], 100, state === "selected" && rowIndex === selectedRow && columnIndex === selectedColumn, entry[1]); }).join("");
-    }).join("") + '</div><button class="color-more-trigger" type="button" data-color-more aria-expanded="' + open + '"><span class="color-wheel" aria-hidden="true"></span><span>More color</span>' + icon("chevron_right") + '</button></div>' + colorCustomPanel(!open) + "</div>";
-  }
-
-  function renderSimpleColorPalette(state, options) {
-    var opts = options || {};
-    var colors = [["none", "#000000"], ["red", "#F54A45"], ["orange", "#FF8800"], ["yellow", "#FFC60A"], ["green", "#34C724"], ["cyan", "#13C2C2"], ["blue", "#3370FF"], ["cyan", "#14C0FF"], ["blue", "#4B5AEF"], ["purple", "#7F3BF5"], ["pink", "#E83E8C"], ["neutral", "#8F959E"]];
-    var dropdownAttrs = opts.dropdown ? ' data-simple-color-panel role="group" aria-label="颜色选项" aria-hidden="' + String(!opts.open) + '"' + (opts.open ? "" : " hidden") : "";
-    return '<div class="color-picker-spec is-simple is-state-' + (state || "default") + '" data-color-picker' + dropdownAttrs + '><div class="color-grid is-simple-grid">' + colors.map(function (entry, index) { return colorSwatch(entry[0], 100, state === "selected" && index === 1, entry[1]); }).join("") + "</div></div>";
+    var simple = [["none", "#000000"], ["red", "#F54A45"], ["orange", "#FF8800"], ["yellow", "#FFC60A"], ["green", "#34C724"], ["cyan", "#13C2C2"], ["blue", "#3370FF"], ["cyan", "#14C0FF"], ["blue", "#4B5AEF"], ["purple", "#7F3BF5"], ["pink", "#E83E8C"], ["neutral", "#8F959E"]];
+    var entries = kind === "full" ? fullRows.reduce(function (all, row) { return all.concat(row); }, []) : simple;
+    var selectedIndex = entries.findIndex(function (entry) { return alpha === 0 && value === "#000000" ? entry[0] === "none" : alpha > 0 && entry[0] !== "none" && entry[1].toUpperCase() === value; });
+    if (selectedIndex < 0 && state === "selected") selectedIndex = kind === "full" ? 20 : 1;
+    var activeIndex = selectedIndex >= 0 ? selectedIndex : 0;
+    return '<div class="color-grid is-' + kind + '-grid" role="grid" aria-label="预设颜色" aria-activedescendant="' + idPrefix + '-swatch-' + activeIndex + '" data-color-grid>' + entries.map(function (entry, index) {
+      return colorSwatch(entry[0], 100, index === selectedIndex, entry[1], { id: idPrefix + "-swatch-" + index, gridCell: true });
+    }).join("") + "</div>";
   }
 
   function sourceColorPicker(options) {
     var opts = options || {};
-    var variant = opts.variant || "full";
+    var legacyPanelRequest = !opts.panelModel && Boolean(opts.variant);
+    var variant = opts.panelModel || opts.variant || "full";
+    if (variant === "custom") variant = "value";
+    if (["full", "simple", "value"].indexOf(variant) < 0) throw new Error("sourceColorPicker panelModel must be full, simple or value");
+    var trigger = opts.trigger || "swatch-value";
+    if (["swatch", "swatch-value"].indexOf(trigger) < 0) throw new Error("sourceColorPicker trigger must be swatch or swatch-value");
+    var size = opts.size || "medium";
+    if (["mini", "small", "medium", "large"].indexOf(size) < 0) throw new Error("sourceColorPicker size must be mini, small, medium or large");
     var state = opts.state || "default";
-    var open = Boolean(opts.open);
-    if (variant === "custom") {
-      return '<div class="color-picker-spec is-full is-custom-only is-state-' + state + '" data-color-picker data-color-hex="#004CFF">' + colorCustomPanel(false) + "</div>";
-    }
-    if (variant === "full") {
-      if (opts.dropdown) throw new Error("sourceColorPicker full does not support dropdown");
-      return renderFullColorPalette(state, open);
-    }
-    if (variant !== "simple") throw new Error("sourceColorPicker variant must be full, simple or custom");
-    if (!opts.dropdown) return renderSimpleColorPalette(state);
-    var selected = state === "selected";
-    return '<div class="color-simple-interaction' + (open ? " is-open" : "") + '" data-simple-color-picker><button class="color-trigger" data-color-trigger aria-expanded="' + open + '" aria-haspopup="true"><span' + (selected ? ' class="is-red"' : "") + ' data-color-preview></span><code data-color-output>' + (selected ? "#F54A45" : "#1456F0") + '</code>' + icon("expand_more") + '</button>' + renderSimpleColorPalette(state, { dropdown: true, open: open }) + '</div>';
+    var open = opts.open === undefined ? legacyPanelRequest : Boolean(opts.open);
+    var disabled = Boolean(opts.disabled);
+    if (disabled && open) throw new Error("sourceColorPicker disabled and open cannot both be true");
+    var value = String(opts.value || "#004CFF").toUpperCase();
+    var alpha = opts.alpha === undefined ? 100 : Number(opts.alpha);
+    var colorState = colorSourceState(value, alpha);
+    var alphaHex = Math.round(alpha / 100 * 255).toString(16).padStart(2, "0").toUpperCase();
+    var displayValue = alpha < 100 ? value + alphaHex : value;
+    var instanceId = "b2b-color-picker-" + (++colorPickerSequence);
+    var panelId = instanceId + "-panel";
+    var adjustId = instanceId + "-adjust";
+    var triggerMarkup = '<button class="color-trigger" type="button" data-color-trigger aria-haspopup="dialog" aria-expanded="' + open + '" aria-controls="' + panelId + '" aria-label="选择颜色 ' + displayValue + '"' + (disabled ? ' disabled aria-disabled="true"' : "") + '><span class="color-trigger-swatch" data-color-preview aria-hidden="true"></span>' + (trigger === "swatch-value" ? '<code data-color-output>' + displayValue + "</code>" : "") + "</button>";
+    var palette = variant === "value" ? "" : '<div class="color-palette-view" data-color-palette-view>' + renderPresetGrid(variant === "full" ? "full" : "simple", state, instanceId, value, alpha) + (variant === "full" ? '<button class="color-more-trigger" type="button" data-color-more aria-expanded="false" aria-controls="' + adjustId + '"><span class="color-wheel" aria-hidden="true"></span><span>More color</span>' + icon("chevron_right") + "</button>" : "") + "</div>";
+    var adjustment = variant === "simple" ? "" : colorCustomPanel(variant === "full", { id: adjustId, value: value, alpha: alpha, colorState: colorState });
+    var panel = '<div class="color-picker-panel color-picker-spec is-' + variant + ' is-state-' + state + '" id="' + panelId + '" data-color-panel role="dialog" aria-label="颜色选择面板" aria-hidden="' + String(!open) + '"' + (open ? "" : " hidden inert") + '><div class="color-picker-panel-layout">' + palette + adjustment + "</div></div>";
+    return '<div class="color-picker-control is-model-' + variant + " is-trigger-" + trigger + " is-size-" + size + (open ? " is-open" : "") + (disabled ? " is-disabled" : "") + '" data-color-picker data-color-picker-control data-color-model="' + variant + '" data-color-trigger-variant="' + trigger + '" data-color-size="' + size + '" data-color-h="' + colorState.h + '" data-color-s="' + colorState.s + '" data-color-v="' + colorState.v + '" data-color-alpha-value="' + alpha + '" data-color-hex="' + value + '" style="--color-hue:' + colorState.h + ";--color-saturation-position:" + colorState.s + "%;--color-value-position:" + (100 - colorState.v) + "%;--selected-solid-color:" + value + ";--selected-color:" + value + alphaHex + '">' + triggerMarkup + panel + '<span class="color-live" data-color-live aria-live="polite">当前颜色 ' + value + "，透明度 " + alpha + "%</span></div>";
   }
 
   function customColorPicker(state) {
-    return sourceColorPicker({ variant: "custom", state: state });
+    return sourceColorPicker({ panelModel: "value", trigger: "swatch-value", open: true, state: state });
   }
 
   function fullColorPalette(state, options) {
     var opts = options || {};
-    return sourceColorPicker({ variant: "full", state: state, open: opts.open });
+    return sourceColorPicker({ panelModel: "full", trigger: opts.trigger || "swatch-value", state: state, open: opts.open !== false });
   }
 
   function simpleColorPalette(state, options) {
-    return renderSimpleColorPalette(state, options);
+    var opts = options || {};
+    return sourceColorPicker({ panelModel: "simple", trigger: opts.trigger || "swatch-value", state: state, open: opts.open !== false });
   }
 
   function simpleColorPicker(options) {
     var opts = options || {};
-    return sourceColorPicker({ variant: "simple", dropdown: true, open: opts.open, state: opts.state });
+    return sourceColorPicker({ panelModel: "simple", trigger: opts.trigger || "swatch-value", open: Boolean(opts.open), state: opts.state });
   }
 
   function checkboxOption(label, state, options) {
@@ -915,13 +952,16 @@
       attrs: 'data-page-size data-page-size-value="20 条/页"',
       triggerAttrs: 'aria-label="每页条数"'
     });
-    var extras = (pageSize ? '<div class="pagination-size">' + pageSizeSelect + "</div>" : "") + (jumper ? '<label class="pagination-jump">前往 <input type="text" inputmode="numeric" pattern="[0-9]*" value="' + current + '" data-page-jump-input aria-label="跳转页码"> 页</label>' : "");
+    var jumpInput = '<input type="text" inputmode="numeric" pattern="[0-9]*" value="' + current + '" data-page-jump-input role="spinbutton" aria-label="跳转页码" aria-valuemin="1" aria-valuemax="' + totalPages + '" aria-valuenow="' + current + '" aria-invalid="false">';
+    var extras = (pageSize ? '<div class="pagination-size">' + pageSizeSelect + "</div>" : "") + (jumper ? '<label class="pagination-jump">前往 ' + jumpInput + " 页</label>" : "");
     var total = opts.total === false ? "" : '<span class="pagination-total">' + (opts.totalText || "共 1000 条") + "</span>";
     var previous = '<button class="page-button page-nav" type="button" data-page-nav="prev" aria-label="上一页"' + (current <= 1 ? " disabled" : "") + '>' + icon("chevron_left") + "</button>";
     var next = '<button class="page-button page-nav" type="button" data-page-nav="next" aria-label="下一页"' + (current >= totalPages ? " disabled" : "") + '>' + icon("chevron_right") + "</button>";
-    var live = '<span class="pagination-live' + (minimal ? " is-visible" : "") + '" aria-live="polite">第 ' + current + " / " + totalPages + " 页</span>";
+    var live = '<span class="pagination-live" aria-live="polite">第 ' + current + " / " + totalPages + " 页</span>";
+    var minimalCurrent = '<input class="pagination-minimal-current" type="text" inputmode="numeric" pattern="[0-9]*" value="' + current + '" data-page-jump-input data-pagination-current-input data-pagination-commit-on-blur role="spinbutton" aria-label="当前页，输入页码后按 Enter 或移出焦点跳转" aria-valuemin="1" aria-valuemax="' + totalPages + '" aria-valuenow="' + current + '" aria-invalid="false">';
+    var minimalTotal = '<span class="pagination-minimal-total"><span aria-hidden="true">/</span><span aria-label="共 ' + totalPages + ' 页">' + totalPages + "</span></span>";
     var navigation = minimal
-      ? '<nav aria-label="分页">' + previous + live + total + next + "</nav>"
+      ? '<nav aria-label="极简分页">' + previous + minimalCurrent + minimalTotal + next + live + "</nav>"
       : total + '<nav aria-label="分页">' + previous + startEllipsis + buttons + endEllipsis + next + "</nav>" + extras + live;
     return '<div class="pagination-spec' + (small ? " is-small" : "") + (minimal ? " is-minimal" : "") + '" data-pagination data-component-reference="C-15" data-current-page="' + current + '" data-total-pages="' + totalPages + '">' + navigation + "</div>";
   }
@@ -1087,14 +1127,20 @@
       ["minute", labels.minute || "分", 60, selectedValues[1]]
     ];
     if (opts.seconds !== false) units.push(["second", labels.second || "秒", 60, selectedValues[2]]);
-    return '<div class="date-time-columns" aria-label="时间选择">' + units.map(function (unit) {
+    return '<div class="date-time-columns' + (units.length === 3 ? " has-seconds" : "") + '" aria-label="时间选择">' + units.map(function (unit) {
       return '<section class="date-time-column" data-date-time-unit="' + unit[0] + '"><strong>' + unit[1] + '</strong><div role="listbox" aria-label="' + unit[1] + '">' + Array.from({ length: unit[2] }, function (_, value) {
         var label = String(value).padStart(2, "0");
         var selected = label === unit[3];
         var check = selected && opts.showChecks ? icon("check", "time-option-check") : "";
-        return '<button type="button" role="option" data-date-time-option="' + label + '" aria-selected="' + selected + '" class="' + (selected ? "is-selected" : "") + '"><span>' + label + "</span>" + check + "</button>";
+        return '<button type="button" role="option" data-date-time-option="' + label + '" aria-selected="' + selected + '" tabindex="' + (selected ? "0" : "-1") + '" class="' + (selected ? "is-selected" : "") + '"><span>' + label + "</span>" + check + "</button>";
       }).join("") + "</div></section>";
     }).join("") + "</div>";
+  }
+
+  function datePickerValueMarkup(displayValue, range, hasValue) {
+    var parts = hasValue && range ? String(displayValue).split(/\s+—\s+/) : [];
+    if (parts.length !== 2) return '<span class="date-trigger-value" data-date-value>' + displayValue + "</span>";
+    return '<span class="date-trigger-value is-range-value" data-date-value><span class="date-range-value-part" data-date-range-start>' + parts[0] + '</span><span class="date-range-separator" aria-hidden="true">—</span><span class="date-range-value-part" data-date-range-end>' + parts[1] + "</span></span>";
   }
 
   function datePickerSpec(options) {
@@ -1113,6 +1159,7 @@
       var displayTimeMatch = value.match(/\d{2}:\d{2}(?::\d{2})?/);
       displayValue = displayTimeMatch ? displayTimeMatch[0] : placeholder;
     }
+    var valueMarkup = datePickerValueMarkup(displayValue, range, Boolean(value));
     var confirmedDates = value.match(/\d{4}-\d{2}-\d{2}/g) || [];
     var rangeOptions = range ? { rangeStart: confirmedDates[0] || "", rangeEnd: confirmedDates[1] || "", disableOutside: !opts.withTime } : { selected: confirmedDates[0] || "" };
     var firstConfirmedDate = confirmedDates[0] ? confirmedDates[0].split("-").map(Number) : [];
@@ -1134,7 +1181,7 @@
       var units = opts.mode === "year" ? ["2024", "2025", "2026", "2027", "2028", "2029"] : (opts.mode === "quarter" ? ["Q1", "Q2", "Q3", "Q4"] : opts.mode === "month" ? ["1 月", "2 月", "3 月", "4 月", "5 月", "6 月", "7 月", "8 月", "9 月", "10 月", "11 月", "12 月"] : ["第 27 周", "第 28 周", "第 29 周", "第 30 周"]);
       panel = '<div class="date-picker-panel is-unit" role="dialog" aria-label="' + opts.mode + '选择"' + (open ? "" : " hidden") + '><header><button type="button">' + icon("chevron_left") + '</button><strong>2026 年</strong><button type="button">' + icon("chevron_right") + '</button></header><div class="date-unit-grid">' + units.map(function (unit, index) { return '<button type="button" class="' + (index === 2 ? "is-selected" : "") + '" data-date-unit>' + unit + "</button>"; }).join("") + "</div></div>";
     }
-    return '<div class="date-picker-spec' + (range ? " is-range" : "") + (opts.withTime ? " has-time" : "") + (opts.error ? " is-error" : "") + (opts.disabled ? " is-disabled" : "") + (empty ? " is-empty" : "") + (open ? " is-open" : "") + '" data-date-picker data-date-range="' + range + '" data-date-with-time="' + Boolean(opts.withTime) + '" data-date-range-phase="start" data-date-start-time="' + (rangeTimes[0] || "00:00:00") + '" data-date-end-time="' + (rangeTimes[1] || rangeTimes[0] || "00:00:00") + '" data-date-time-seconds="' + (opts.timeSeconds !== false) + '" data-date-time-checks="' + Boolean(opts.showTimeChecks) + '" data-date-display-time-only="' + Boolean(opts.displayTimeOnly) + '" data-date-placeholder="' + placeholder + '" data-date-value="' + value + '"><div class="date-trigger-shell"><button class="date-trigger" type="button" data-date-trigger aria-haspopup="dialog" aria-expanded="' + open + '"' + (opts.label ? ' aria-label="' + opts.label + '"' : "") + (opts.disabled ? " disabled" : "") + '><span data-date-value>' + displayValue + '</span><span class="date-trigger-icon">' + icon(opts.triggerIcon || "calendar_today") + '</span></button>' + (opts.disabled || opts.clearable === false ? "" : '<button class="date-clear" type="button" data-date-clear aria-label="清空日期">' + icon("close") + "</button>") + "</div>" + panel + "</div>";
+    return '<div class="date-picker-spec' + (range ? " is-range" : "") + (opts.withTime ? " has-time" : "") + (opts.error ? " is-error" : "") + (opts.disabled ? " is-disabled" : "") + (empty ? " is-empty" : "") + (open ? " is-open" : "") + '" data-date-picker data-date-range="' + range + '" data-date-with-time="' + Boolean(opts.withTime) + '" data-date-range-phase="start" data-date-start-time="' + (rangeTimes[0] || "00:00:00") + '" data-date-end-time="' + (rangeTimes[1] || rangeTimes[0] || "00:00:00") + '" data-date-time-seconds="' + (opts.timeSeconds !== false) + '" data-date-time-checks="' + Boolean(opts.showTimeChecks) + '" data-date-display-time-only="' + Boolean(opts.displayTimeOnly) + '" data-date-placeholder="' + placeholder + '" data-date-value="' + value + '"><div class="date-trigger-shell"><button class="date-trigger" type="button" data-date-trigger aria-haspopup="dialog" aria-expanded="' + open + '"' + (opts.label ? ' aria-label="' + opts.label + '"' : "") + (opts.disabled ? " disabled" : "") + ">" + valueMarkup + '<span class="date-trigger-icon">' + icon(opts.triggerIcon || "calendar_today") + '</span></button>' + (opts.disabled || opts.clearable === false ? "" : '<button class="date-clear" type="button" data-date-clear aria-label="清空日期">' + icon("close") + "</button>") + "</div>" + panel + "</div>";
   }
 
   function componentReference(componentId, markup) {
@@ -1972,14 +2019,14 @@
     var opts = options || {};
     var variant = opts.variant || "dot";
     var semantics = opts.label ? ' role="img" aria-label="' + opts.label + '"' : "";
-    if (variant === "character-plain") {
+    if (variant === "character" && (opts.appearance === "light" || opts.appearance === "dark")) {
       return '<span class="badge-plain-number' + (opts.appearance === "dark" ? " is-inverse" : "") + '"' + semantics + '>' + (opts.text || "0") + "</span>";
     }
-    if (variant.indexOf("corner-") === 0) {
-      return '<span class="source-corner-badge is-' + variant.slice(7) + '"' + semantics + '></span>';
+    if (variant === "corner") {
+      return '<span class="source-corner-badge is-' + (opts.cornerShape || "triangle") + '"' + semantics + '></span>';
     }
     var markup = badgeSpec({
-      type: variant === "character-solid" ? "character" : (variant === "icon-status" ? "icon" : "dot"),
+      type: variant,
       color: opts.color,
       size: opts.size,
       text: opts.text,
@@ -2156,20 +2203,29 @@
     return '<button class="table-sort" type="button" data-table-sort="' + key + '" data-sort-label="' + label + '" aria-label="' + label + '，点击升序" title="点击升序"><span>' + label + "</span>" + tableSortIndicator() + "</button>";
   }
 
+  function tableSafeText(value) {
+    return String(value).replace(/&(?!amp;|lt;|gt;|quot;|#39;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
   function tableFilterDropdown(label, key, values) {
     var items = values || [];
-    var menuItems = items.map(function (item) {
+    var menuItems = items.map(function (item, itemIndex) {
       var data = typeof item === "string" ? { label: item, value: item } : item;
-      return checkboxOption(data.label, "unchecked", {
+      var fallback = checkboxOption(data.label, "unchecked", {
         dynamic: true,
         className: "table-filter-option",
         rootAttrs: 'data-component-reference="C-11"',
         dataAttrs: 'data-table-filter-option data-filter-key="' + key + '" data-filter-value="' + data.value + '"'
       });
+      return tableCompositionSlot("C-11", "filter-option", 'data-filter-key="' + tableSafeText(key) + '" data-filter-value="' + tableSafeText(data.value) + '" data-filter-label="' + tableSafeText(data.label) + '" data-filter-index="' + itemIndex + '"', fallback);
     }).join("");
     var trigger = '<button class="table-filter-trigger" type="button" data-popup-trigger data-component-reference="C-04" aria-label="筛选' + label + '" aria-haspopup="dialog" aria-expanded="false"><svg class="table-filter-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.25 3.25h11.5L9.5 8.1v3.25l-3 1.4V8.1Z"></path></svg></button>';
-    var panel = '<div class="demo-menu table-filter-panel" role="dialog" aria-label="' + label + '筛选" data-popup-panel aria-hidden="true"><div class="table-filter-options">' + menuItems + '</div><div class="table-filter-actions">' + button("重置", "", 'type="button" data-table-filter-reset data-component-reference="C-02"') + button("确定", "is-primary", 'type="button" data-table-filter-confirm data-component-reference="C-02"') + "</div></div>";
+    var panel = '<div class="demo-menu table-filter-panel" role="dialog" aria-label="' + label + '筛选" data-popup-panel aria-hidden="true"><div class="table-filter-options">' + menuItems + '</div><div class="table-filter-actions">' + tableBasicButtonSlot("filter-reset", "重置", "secondary-gray", "data-table-filter-reset") + tableBasicButtonSlot("filter-confirm", "确定", "primary", "data-table-filter-confirm") + "</div></div>";
     return '<div class="interactive-dropdown table-filter-dropdown" data-popup-root data-component-reference="C-08"><span class="table-filter-label">' + label + "</span>" + trigger + panel + "</div>";
+  }
+
+  function tableBasicButtonSlot(role, label, variant, attributes, size) {
+    return '<span class="table-c02-slot" data-table-c02-slot data-table-button-role="' + role + '" ' + (attributes || "") + '>' + sourceBasicButton({ label: tableSafeText(label), variant: variant, size: size || "mini", width: "default", icon: null, disabled: false, loading: false }) + "</span>";
   }
 
   function tableRowActions(options) {
@@ -2187,47 +2243,236 @@
     return actions + "</div>";
   }
 
-  function structuredTableCell(column, cell, row) {
-    function tableText(value) {
-      return String(value).replace(/&(?!amp;|lt;|gt;|quot;|#39;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
-    }
+  function tableCompositionSlot(component, role, attributes, fallback) {
+    return '<span class="table-component-slot" data-table-component-slot="' + component + '" data-table-component-role="' + role + '" ' + (attributes || "") + '>' + fallback + "</span>";
+  }
+
+  function structuredTableCell(column, cell, row, rowIndex, columnIndex) {
     var type = column.type || "text";
     if (type === "actions") {
+      var directActionCount = cell.actions.length > 3 ? 2 : cell.actions.length;
+      var directActions = cell.actions.slice(0, directActionCount);
+      var overflowActions = cell.actions.slice(directActionCount);
       return {
-        className: "table-actions-cell",
-        html: '<div class="table-row-actions">' + cell.actions.map(function (action) {
-          var classes = "is-text" + (action.tone === "danger" ? " is-danger-text" : "");
-          var attrs = 'type="button" data-component-reference="C-03" data-table-row-action data-table-row-id="' + tableText(row.id) + '" data-table-action-id="' + tableText(action.id) + '"' + (action.disabled ? " disabled" : "");
-          return button(tableText(action.label), classes, attrs);
-        }).join("") + "</div>"
+        className: "table-actions-cell" + (overflowActions.length ? " has-overflow-actions" : ""),
+        html: '<div class="table-row-actions">' + directActions.map(function (action, actionIndex) {
+          return tableCompositionSlot("C-03", action._tableEdit ? "edit-start" : "row-action", 'data-table-row-index="' + rowIndex + '" data-table-column-index="' + columnIndex + '" data-table-action-index="' + actionIndex + '"', sourceTextButton({ label: tableSafeText(action.label), variant: "Button_Link", tone: "primary", leadingIcon: null, trailingArrow: null, href: null, disabled: Boolean(action.disabled) }));
+        }).join("") + (overflowActions.length ? tableCompositionSlot("C-04", "row-action-more", 'data-table-row-index="' + rowIndex + '" data-table-column-index="' + columnIndex + '" data-table-action-offset="' + directActionCount + '"', sourceIconButton({ variant: "menu trigger", icon: "more_horiz", label: "更多操作", size: 32, expanded: false, disabled: false, tooltip: false, items: overflowActions.map(function (action) { return { label: tableSafeText(action.label), danger: action.tone === "danger", disabled: Boolean(action.disabled) }; }) })) : "") + "</div>"
       };
     }
+    if (type === "avatar") {
+      return {
+        className: "table-avatar-cell",
+        html: '<span class="table-avatar-name">' + tableCompositionSlot("C-32", "avatar", 'data-table-row-index="' + rowIndex + '" data-table-column-index="' + columnIndex + '"', sourceAvatar({ variant: "text", text: tableSafeText(cell.avatarText || cell.text.charAt(0)), image: null, fallback: tableSafeText(cell.avatarText || cell.text.charAt(0)), icon: null, size: 24, label: tableSafeText(cell.text), shape: "round", loading: false, status: "online", items: [], maxVisible: 5, expanded: false })) + '<span class="table-avatar-copy">' + tableSafeText(cell.text) + "</span></span>"
+      };
+    }
+    if (type === "tag") return { className: "table-tag-cell", html: tableCompositionSlot("C-42", "tag", 'data-table-row-index="' + rowIndex + '" data-table-column-index="' + columnIndex + '"', tagSpec({ type: "property", size: "medium", text: tableSafeText(cell.text), color: cell.tone || "blue" })) };
     if (type === "status") {
-      return {
-        className: "table-status-cell",
-        html: tagSpec({ type: "status", size: "medium", text: tableText(cell.text), color: cell.tone || "neutral", icon: tableText(cell.icon || "") })
-      };
+      var badgeColor = { neutral: "gray", gray: "gray", green: "green", blue: "blue", red: "red" }[cell.tone] || "gray";
+      return { className: "table-status-cell", html: '<span class="table-status-content">' + tableCompositionSlot("C-33", "status", 'data-table-row-index="' + rowIndex + '" data-table-column-index="' + columnIndex + '"', sourceBadge({ variant: "dot", color: badgeColor, size: 6, text: "", icon: "check", appearance: "fill", label: tableSafeText(cell.text) })) + '<span>' + tableSafeText(cell.text) + "</span></span>" };
     }
-    var safeText = tableText(cell.text);
-    var copy = type === "datetime" ? '<time>' + safeText + "</time>" : safeText;
+    if (type === "switch") {
+      return { className: "table-switch-cell", html: tableCompositionSlot("C-27", "switch", 'data-table-row-index="' + rowIndex + '" data-table-column-index="' + columnIndex + '"', sourceSwitch({ state: (cell.checked ? "on" : "off") + (cell.disabled ? "-disabled" : "-normal"), size: "small", label: tableSafeText(column.label + " " + (row.label || row.id)) })) };
+    }
+    var safeText = tableSafeText(cell.text);
+    var copy = type === "number" ? '<span class="table-number">' + safeText + "</span>" : safeText;
     if (column.truncate) copy = '<span class="table-truncated" title="' + safeText + '">' + copy + "</span>";
-    return { className: column.truncate ? "is-truncated" : "", html: copy };
+    return { className: column.truncate ? "is-truncated" : "", html: copy, value: cell.text };
   }
 
   function structuredTableRows(columns, rows) {
-    return rows.map(function (row) {
+    return rows.map(function (row, rowIndex) {
       var cellsByKey = row.cells.reduce(function (result, cell) {
         result[cell.columnKey] = cell;
         return result;
       }, {});
       var sort = {};
-      var cells = columns.map(function (column) {
+      var cells = columns.map(function (column, columnIndex) {
         var cell = cellsByKey[column.key];
-        if (column.sortable) sort[column.key] = cell.sortValue === undefined ? cell.text : cell.sortValue;
-        return structuredTableCell(column, cell, row);
+        if (column.sortable || column.filterOptions && column.filterOptions.length) sort[column.key] = cell.sortValue === undefined ? cell.text : cell.sortValue;
+        return structuredTableCell(column, cell, row, rowIndex, columnIndex);
       });
-      return { id: row.id, label: row.label || row.id, checked: Boolean(row.checked), sort: sort, cells: cells };
+      return { id: row.id, label: row.label || row.id, checked: Boolean(row.checked), parentId: row.parentId || "", expanded: row.expanded !== false, group: row.group || "", detail: row.detail || "", sort: sort, cells: cells };
     });
+  }
+
+  function structuredTableHeaderContent(column) {
+    var label = tableSafeText(column.label);
+    if (column.sortable) return tableSortButton(label, column.key);
+    if (column.filterOptions && column.filterOptions.length) return tableFilterDropdown(label, column.key, column.filterOptions.map(tableSafeText));
+    return label;
+  }
+
+  function structuredTableGroupHead(columns, controls, fixed) {
+    var top = controls;
+    var second = "";
+    var index = 0;
+    while (index < columns.length) {
+      var column = columns[index];
+      var group = column.headerGroup || column.group || "";
+      if (!group) {
+        var standaloneClasses = ["table-column-" + column.type];
+        if (fixed.leading && index === 0) standaloneClasses.push("is-fixed-left");
+        if (fixed.trailing && index === columns.length - 1) standaloneClasses.push("is-fixed-right");
+        if (column.type === "actions") standaloneClasses.push("is-actions-divider");
+        top += '<th scope="col" rowspan="2" data-table-column-key="' + column.key + '" class="' + standaloneClasses.join(" ") + '">' + structuredTableHeaderContent(column) + "</th>";
+        index += 1;
+        continue;
+      }
+      var count = 1;
+      while (index + count < columns.length && (columns[index + count].headerGroup || columns[index + count].group || "") === group) count += 1;
+      top += '<th class="table-group-title" scope="colgroup" colspan="' + count + '">' + tableSafeText(group) + "</th>";
+      for (var offset = 0; offset < count; offset += 1) {
+        var groupedColumn = columns[index + offset];
+        var groupedClasses = ["table-column-" + groupedColumn.type];
+        if (fixed.leading && index + offset === 0) groupedClasses.push("is-fixed-left");
+        if (fixed.trailing && index + offset === columns.length - 1) groupedClasses.push("is-fixed-right");
+        if (groupedColumn.type === "actions") groupedClasses.push("is-actions-divider");
+        second += '<th scope="col" data-table-column-key="' + groupedColumn.key + '" class="' + groupedClasses.join(" ") + '"' + (groupedColumn.sortable ? ' aria-sort="none"' : "") + ">" + structuredTableHeaderContent(groupedColumn) + "</th>";
+      }
+      index += count;
+    }
+    return '<tr class="table-group-head">' + top + '</tr><tr class="table-sub-head">' + second + "</tr>";
+  }
+
+  function tableSelectionMarkup(label, checked, attributes, role) {
+    var selectionRole = role || "row-select";
+    var hook = selectionRole === "select-all" ? "data-demo-select-all" : "data-demo-row-select";
+    var fallback = checkboxOption("", checked ? "checked" : "unchecked", {
+      dynamic: true,
+      compact: true,
+      className: "table-selection",
+      rootAttrs: 'data-component-reference="C-11"',
+      dataAttrs: (attributes || "") + " " + hook + ' aria-label="' + label + '"'
+    });
+    return tableCompositionSlot("C-11", selectionRole, attributes || "", fallback);
+  }
+
+  function structuredColumnMinWidth(column, columnIndex, columns, fixed) {
+    var semanticWidths = { text: 200, tree: 200, avatar: 144, tag: 112, status: 112, number: 96, "switch": 84, actions: 176 };
+    var leadingWidths = { compact: 160, standard: 200, wide: 240 };
+    var trailingWidths = { compact: 144, standard: 176, wide: 208 };
+    if (fixed.leading && columnIndex === 0) return leadingWidths[fixed.leadingWidth] || leadingWidths.standard;
+    if (fixed.trailing && columnIndex === columns.length - 1) return trailingWidths[fixed.trailingWidth] || trailingWidths.standard;
+    return semanticWidths[column.type] || 112;
+  }
+
+  function structuredDataTable(options) {
+    var opts = options || {};
+    var legacyVariant = ["basic", "selection", "fixed", "editable"].indexOf(opts.variant) >= 0;
+    var tableVariant = legacyVariant ? "default" : (opts.variant === "grouped" && (opts.columns || []).some(function (column) { return Boolean(column.group); }) ? "traditional" : opts.variant);
+    var legacyToolbar = opts.toolbar && opts.toolbar.variant === "title-actions" ? {
+      visible: true, showTitle: true, showButtonGroup: true, title: opts.toolbar.title,
+      searchPlaceholder: opts.toolbar.searchPlaceholder, searchLabel: opts.toolbar.searchLabel,
+      actions: [
+        { id: opts.toolbar.secondaryAction.id, label: opts.toolbar.secondaryAction.label, variant: "secondary-gray", disabled: opts.toolbar.secondaryAction.disabled },
+        { id: opts.toolbar.primaryAction.id, label: opts.toolbar.primaryAction.label, variant: "primary", disabled: opts.toolbar.primaryAction.disabled }
+      ]
+    } : null;
+    var toolbarOptions = opts.toolbar && typeof opts.toolbar.visible === "boolean" ? opts.toolbar : (legacyToolbar || { visible: false, showTitle: false, showButtonGroup: false, title: "", searchPlaceholder: "", searchLabel: "", actions: [] });
+    var paginationOptions = opts.pagination && typeof opts.pagination.visible === "boolean" ? opts.pagination : (opts.pagination && opts.pagination.ownership === "internal" ? { visible: true, total: opts.pagination.total, current: opts.pagination.current, pageSize: opts.pagination.pageSize } : { visible: false });
+    var batchOptions = opts.batchActions && typeof opts.batchActions === "object" ? opts.batchActions : { visible: Boolean(opts.batchActions), actions: [{ id: "assign", label: "批量操作", variant: "secondary-blue", disabled: false }, { id: "export", label: "导出", variant: "secondary-gray", disabled: false }] };
+    var columns = opts.columns || [];
+    var sourceRows = structuredTableRows(columns, opts.structuredRows || []);
+    var selectable = Boolean(batchOptions.visible) || ["selection", "fixed", "editable"].indexOf(opts.variant) >= 0;
+    var fixed = opts.fixedColumns || { leading: opts.variant === "fixed", trailing: opts.variant === "fixed", leadingWidth: "standard", trailingWidth: "standard" };
+    var grouped = tableVariant === "grouped";
+    var tree = tableVariant === "tree";
+    var nested = tableVariant === "nested";
+    var traditional = tableVariant === "traditional";
+    var multiLevelHeader = Boolean(opts.multiLevelHeader) || opts.variant === "grouped" && tableVariant === "traditional";
+    var expandable = tree || nested;
+    var childIds = sourceRows.reduce(function (result, row) {
+      if (row.parentId) result[row.parentId] = true;
+      return result;
+    }, {});
+    var rowById = sourceRows.reduce(function (result, row) { result[row.id] = row; return result; }, {});
+    function depthOf(row) {
+      var depth = 0;
+      var current = row;
+      var visited = {};
+      while (current.parentId && rowById[current.parentId] && !visited[current.parentId]) {
+        visited[current.parentId] = true;
+        depth += 1;
+        current = rowById[current.parentId];
+      }
+      return depth;
+    }
+    function editableCell(column, cell, row, rowIndex, columnIndex) {
+      var raw = String(cell.value === undefined ? cell.html : cell.value);
+      var fallback = inputSpec({ value: tableSafeText(raw), placeholder: tableSafeText(column.label), className: "table-edit-input-source", attrs: ' data-table-edit-input data-table-row-id="' + tableSafeText(row.id) + '" data-table-column-key="' + column.key + '" aria-label="编辑 ' + tableSafeText(column.label) + '"', labelAttrs: 'data-component-reference="C-21"' });
+      return '<span class="table-edit-value" data-table-edit-value>' + cell.html + '</span><span class="table-edit-input-slot" data-table-edit-input-slot hidden>' + tableCompositionSlot("C-21", "edit-input", 'data-table-row-index="' + rowIndex + '" data-table-column-index="' + columnIndex + '"', fallback) + "</span>";
+    }
+    var seenGroups = {};
+    var body = sourceRows.map(function (row, rowIndex) {
+      var groupRow = "";
+      if (grouped && !seenGroups[row.group]) {
+        seenGroups[row.group] = true;
+        groupRow = '<tr class="table-group-row" data-table-group-row data-table-group="' + tableSafeText(row.group) + '" data-table-row-id="group:' + tableSafeText(row.group) + '"><td colspan="' + (columns.length + (selectable ? 1 : 0) + (expandable ? 1 : 0)) + '">' + tableCompositionSlot("C-04", "group-expand", 'data-table-group="' + tableSafeText(row.group) + '"', sourceIconButton({ variant: "Button_Icon", icon: "arrow_drop_down", label: "收起分组 " + tableSafeText(row.group), size: 28, disabled: false, tooltip: false, items: [], attrs: 'data-table-expand data-table-group-toggle data-table-group="' + tableSafeText(row.group) + '" aria-expanded="true"' })) + '<span class="table-group-row-label">' + tableSafeText(row.group) + "</span></td></tr>";
+      }
+      var selectionCell = selectable ? '<td class="table-selection-cell is-fixed-control">' + tableSelectionMarkup("选择 " + tableSafeText(row.label), row.checked, 'data-table-row-index="' + rowIndex + '"', "row-select") + "</td>" : "";
+      var expandCell = expandable ? '<td class="table-expand-cell is-fixed-expand">' + ((tree && childIds[row.id]) || nested ? tableCompositionSlot("C-04", "row-expand", 'data-table-row-index="' + rowIndex + '" data-table-expand-kind="' + (tree ? "tree" : "nested") + '"', sourceIconButton({ variant: "Button_Icon", icon: row.expanded ? "arrow_drop_down" : "arrow_right", label: (row.expanded ? "收起 " : "展开 ") + tableSafeText(row.label), size: 28, disabled: false, tooltip: false, items: [], attrs: 'data-table-expand' + (tree ? " data-tree-expand" : "") + ' aria-expanded="' + row.expanded + '"' })) : '<span class="table-expand-placeholder" aria-hidden="true"></span>') + "</td>" : "";
+      var sortAttributes = Object.keys(row.sort || {}).map(function (key) {
+        return ' data-sort-' + key + '="' + String(row.sort[key]).replace(/&/g, "&amp;").replace(/\"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + '"';
+      }).join("");
+      var cells = columns.map(function (column, columnIndex) {
+        var cell = row.cells[columnIndex];
+        var content = cell.html;
+        var classes = [cell.className || "", "table-column-" + column.type];
+        if (fixed.leading && columnIndex === 0) classes.push("is-fixed-left");
+        if (fixed.trailing && columnIndex === columns.length - 1) classes.push("is-fixed-right");
+        if (column.type === "actions") classes.push("is-actions-divider");
+        if (tree && column.type === "tree") {
+          content = '<span class="table-tree-content" style="--tree-depth:' + depthOf(row) + '"><span>' + cell.html + "</span></span>";
+        } else if (column.editable) {
+          content = editableCell(column, cell, row, rowIndex, columnIndex);
+          classes.push("is-editable-cell");
+        }
+        if (column.type === "actions" && columns.some(function (candidate) { return candidate.editable; })) {
+          content = '<div class="table-edit-actions"><div data-table-edit-idle>' + content + '</div><span data-table-edit-active hidden>' + tableCompositionSlot("C-03", "edit-commit", 'data-table-row-index="' + rowIndex + '"', sourceTextButton({ label: "保存", variant: "Button_Link", tone: "primary", leadingIcon: null, trailingArrow: null, href: null, disabled: false })) + tableCompositionSlot("C-03", "edit-cancel", 'data-table-row-index="' + rowIndex + '"', sourceTextButton({ label: "取消", variant: "Button_Link", tone: "primary", leadingIcon: null, trailingArrow: null, href: null, disabled: false })) + "</span></div>";
+        }
+        return '<td class="' + classes.filter(Boolean).join(" ") + '">' + content + "</td>";
+      }).join("");
+      var editableRow = columns.some(function (column) { return column.editable; });
+      var dataRow = '<tr id="table-row-' + tableSafeText(row.id) + '" data-table-data-row data-table-row-id="' + tableSafeText(row.id) + '" data-table-row-label="' + tableSafeText(row.label || row.id) + '" data-table-original-index="' + rowIndex + '"' + (grouped ? ' data-table-group="' + tableSafeText(row.group) + '"' : "") + sortAttributes + (tree ? ' data-table-tree-row data-tree-key="' + tableSafeText(row.id) + '"' + (row.parentId ? ' data-tree-parent="' + tableSafeText(row.parentId) + '"' : "") : "") + (editableRow ? " data-table-editable-row" : "") + ' aria-selected="' + row.checked + '"' + (row.checked ? ' class="is-selected"' : "") + ">" + selectionCell + expandCell + cells + "</tr>";
+      var detailRow = nested ? '<tr class="table-expanded-row table-nested-detail"' + (row.expanded ? "" : " hidden") + '><td colspan="' + (columns.length + (selectable ? 1 : 0) + 1) + '"><div class="table-expanded-content"><strong>' + tableSafeText(row.label) + '</strong><p>' + tableSafeText(row.detail) + "</p></div></td></tr>" : "";
+      return groupRow + dataRow + detailRow;
+    }).join("");
+    var controlHead = (selectable ? '<th class="table-selection-cell is-fixed-control"' + (multiLevelHeader ? ' rowspan="2"' : "") + '>' + tableSelectionMarkup("全选当前表格", false, "", "select-all") + "</th>" : "") + (expandable ? '<th class="table-expand-cell is-fixed-expand" aria-label="展开或收起行"' + (multiLevelHeader ? ' rowspan="2"' : "") + "></th>" : "");
+    var leafHead = '<tr>' + controlHead + columns.map(function (column, columnIndex) {
+      var classes = ["table-column-" + column.type];
+      if (fixed.leading && columnIndex === 0) classes.push("is-fixed-left");
+      if (fixed.trailing && columnIndex === columns.length - 1) classes.push("is-fixed-right");
+      if (column.type === "actions") classes.push("is-actions-divider");
+      return '<th data-table-column-key="' + column.key + '" class="' + classes.join(" ") + '"' + (column.sortable ? ' aria-sort="none"' : "") + ">" + structuredTableHeaderContent(column) + "</th>";
+    }).join("") + "</tr>";
+    var toolbar = "";
+    if (toolbarOptions.visible) {
+      var search = inputSpec({ prefix: "search", clear: true, placeholder: tableSafeText(toolbarOptions.searchPlaceholder), className: "table-search", attrs: ' data-table-search aria-label="' + tableSafeText(toolbarOptions.searchLabel) + '"', labelAttrs: 'data-component-reference="C-21"' });
+      var heading = toolbarOptions.showTitle ? '<strong data-table-toolbar-title>' + tableSafeText(toolbarOptions.title) + "</strong>" : "";
+      var toolbarActions = toolbarOptions.showButtonGroup ? '<div class="table-toolbar-actions"><span data-table-toolbar-search>' + tableCompositionSlot("C-21", "toolbar-search", "", search) + "</span>" + toolbarOptions.actions.map(function (action, actionIndex) {
+        var legacyAttributes = legacyToolbar ? ' data-table-c02-slot data-table-button-role="' + (actionIndex === 0 ? "toolbar-secondary" : "toolbar-primary") + '" data-table-toolbar-action data-table-action-id="' + tableSafeText(action.id) + '"' : "";
+        return tableCompositionSlot("C-02", "toolbar-action", 'data-table-action-index="' + actionIndex + '"' + legacyAttributes, sourceBasicButton({ label: tableSafeText(action.label), variant: action.variant, size: "medium", width: "default", icon: null, disabled: Boolean(action.disabled), loading: false }));
+      }).join("") + "</div>" : "";
+      toolbar = '<div class="table-toolbar table-toolbar-title-actions" data-table-toolbar><div class="table-toolbar-heading">' + heading + "</div>" + toolbarActions + "</div>";
+    }
+    var footer = paginationOptions.visible ? '<div class="table-footer">' + tableCompositionSlot("C-15", "pagination", "", ownedTablePagination({ ownership: "internal", total: paginationOptions.total, current: paginationOptions.current, pageSize: paginationOptions.pageSize })) + "</div>" : "";
+    var batch = selectable ? '<div class="table-batch" data-demo-batch aria-hidden="true"><div class="table-batch-actions">' + batchOptions.actions.map(function (action, actionIndex) { return tableCompositionSlot("C-02", "batch-action", 'data-table-action-index="' + actionIndex + '"', sourceBasicButton({ label: tableSafeText(action.label), variant: action.variant, size: "medium", width: "default", icon: null, disabled: Boolean(action.disabled), loading: false })); }).join("") + '</div><div class="table-batch-meta"><strong>已选 <span data-demo-batch-count>0</span> 项</strong>' + tableCompositionSlot("C-03", "clear-selection", "", sourceTextButton({ label: "清除", variant: "Button_Text", tone: "primary", leadingIcon: null, trailingArrow: null, href: null, disabled: false })) + "</div></div>" : "";
+    var columnMinWidths = columns.map(function (column, index) { return structuredColumnMinWidth(column, index, columns, fixed); });
+    var tableContentMinWidth = (selectable ? 40 : 0) + (expandable ? 28 : 0) + columnMinWidths.reduce(function (sum, width) { return sum + width; }, 0);
+    var flexibleColumnIndex = columns.findIndex(function (column, index) {
+      return !(fixed.leading && index === 0) && !(fixed.trailing && index === columns.length - 1) && ["switch", "actions"].indexOf(column.type) < 0;
+    });
+    var colgroup = '<colgroup>' + (selectable ? '<col class="table-col-selection">' : "") + (expandable ? '<col class="table-col-expand">' : "") + columns.map(function (column, index) {
+      var width = columnMinWidths[index];
+      return '<col class="table-col table-col-' + column.type + (index === flexibleColumnIndex ? ' is-flexible-column' : '') + '" style="' + (index === flexibleColumnIndex ? "" : "width:" + width + "px;") + 'min-width:' + width + 'px" data-table-column-min-width="' + width + '">';
+    }).join("") + "</colgroup>";
+    var fixedClass = fixed.leading || fixed.trailing ? " has-fixed-columns" : (selectable || expandable ? " has-sticky-controls" : "");
+    var fixedStateClasses = (fixed.leading ? " has-fixed-leading" : "") + (fixed.trailing ? " has-fixed-trailing" : "");
+    var rootStyle = '--table-fixed-leading-width:' + ({ compact: 160, standard: 200, wide: 240 }[fixed.leadingWidth] || 200) + 'px;--table-fixed-trailing-width:' + ({ compact: 144, standard: 176, wide: 208 }[fixed.trailingWidth] || 176) + 'px;--table-content-min-width:' + tableContentMinWidth + "px";
+    var head = multiLevelHeader ? structuredTableGroupHead(columns, controlHead, fixed) : leafHead;
+    var tableRegion = '<div class="table-fixed-viewport' + fixedStateClasses + '" data-table-fixed-viewport style="' + rootStyle + '"><div class="b2b-table-wrap" data-table-fixed-scroll><table class="b2b-table">' + colgroup + "<thead>" + head + "</thead><tbody>" + body + '</tbody></table></div><i class="table-fixed-column-shadow is-left" aria-hidden="true"></i><i class="table-fixed-column-shadow is-right" aria-hidden="true"></i></div>';
+    return '<div class="table-demo specimen-table is-structured is-' + tableVariant + " is-" + (opts.density || "standard") + (traditional ? " is-bordered" : "") + (multiLevelHeader ? " has-grouped-head" : "") + fixedClass + (tree ? " is-tree-table" : "") + (nested ? " is-nested-table" : "") + '" data-table-demo style="' + rootStyle + '">' + toolbar + tableRegion + batch + footer + '<span class="table-live" data-table-live aria-live="polite"></span></div>';
   }
 
   function tablePaginationWindow(current, totalPages) {
@@ -2259,6 +2504,7 @@
       { initial: "J", name: "Juliette Roux", date: "2022-07-09", type: "Intern", state: "Missing", stateColor: "neutral", stateIcon: "circle", amount: "¥353.94", amountValue: 353.94, more: false }
     ];
     var structured = Array.isArray(opts.columns) && Array.isArray(opts.structuredRows);
+    if (structured && opts.variant) return structuredDataTable(opts);
     var selectable = opts.selectable !== false;
     var suppliedRows = structured ? structuredTableRows(opts.columns, opts.structuredRows) : opts.rows || people.map(function (person) {
       return {
@@ -2559,7 +2805,7 @@
     var cancelButton = opts.cancel === "" ? "" : button(opts.cancel || "Cancel", "", 'type="button" data-component-reference="C-02" data-source-dialog-action="cancel"' + (opts.cancelAttrs ? " " + opts.cancelAttrs : ""));
     var alternativeButton = opts.third ? button(opts.third, "", 'type="button" data-component-reference="C-02" data-source-dialog-action="alternative"') : "";
     var confirmButton = opts.confirm === "" ? "" : button(opts.confirm || "Confirm", opts.danger ? "is-danger-solid" : "is-primary", 'type="button" data-component-reference="C-02" data-source-dialog-action="confirm"' + (opts.confirmAttrs ? " " + opts.confirmAttrs : ""));
-    var defaultFooter = (opts.stack ? '<div class="dialog-button-stack">' : "") + cancelButton + alternativeButton + confirmButton + (opts.stack ? "</div>" : "");
+    var defaultFooter = cancelButton + alternativeButton + confirmButton;
     var footer = opts.footer === false ? "" : '<footer>' + (opts.footerHtml === undefined ? defaultFooter : opts.footerHtml) + "</footer>";
     var dialogForm = '<div class="dialog-composed-form"><div class="dialog-composed-field"><strong>名称</strong>' + componentReference("C-21", inputSpec({ placeholder: "请输入名称", size: "medium" })) + '</div><div class="dialog-composed-field"><strong>说明</strong>' + componentReference("C-21", textareaSpec({ counter: false })) + "</div></div>";
     var dialogList = '<div class="dialog-demo-list">' + [1, 2, 3, 4].map(function (index) {
@@ -2576,8 +2822,23 @@
 
   function sourceDialogShell(options) {
     var opts = options || {};
-    var uid = "source-dialog-shell-" + (++datePickerSequence);
-    return '<dialog class="source-native-dialog source-dialog-composed is-' + (opts.size || "small") + (opts.variant === "destructive" ? " is-destructive" : "") + '" aria-labelledby="' + uid + '-title" aria-describedby="' + uid + '-description"><section><header><span><strong id="' + uid + '-title">' + (opts.title || "Dialog") + '</strong></span><span data-dialog-close-slot></span></header><main><p id="' + uid + '-description">' + (opts.description || opts.body || "") + '</p><div data-dialog-content-slot></div></main><footer><span data-dialog-cancel-slot></span><span data-dialog-confirm-slot></span></footer></section></dialog>';
+    var uid = "source-dialog-shell-" + (++dialogSequence);
+    var variant = opts.variant || "confirmation";
+    var tone = { confirmation: "info", notification: "info", success: "success", warning: "warning", error: "error", destructive: "warning" }[variant] || "";
+    var title = safeText(opts.title || "Dialog");
+    var description = safeText(opts.description || "");
+    var body = safeText(opts.body || "");
+    var describedBy = body ? uid + "-body" : (description ? uid + "-description" : "");
+    var classes = ["source-native-dialog", "source-dialog-composed", "is-" + (opts.size || "small"), tone ? "is-" + tone : "", variant === "destructive" ? "is-destructive" : "", opts.placement === "top" ? "is-top" : "", opts.scrollable ? "is-scroll" : ""].filter(Boolean).join(" ");
+    var statusIcon = tone ? dialogStatusIcon(tone) : "";
+    var subtitle = description ? '<small id="' + uid + '-description">' + description + "</small>" : "";
+    var bodyCopy = body ? '<p id="' + uid + '-body">' + body + "</p>" : "";
+    var footer = opts.hasFooter === false ? "" : '<footer><span data-dialog-cancel-slot></span><span data-dialog-alternative-slot></span><span data-dialog-confirm-slot></span></footer>';
+    return '<dialog class="' + classes + '" aria-modal="true" aria-labelledby="' + uid + '-title"' + (describedBy ? ' aria-describedby="' + describedBy + '"' : "") + ' aria-busy="' + Boolean(opts.confirmLoading) + '"><section><header><span>' + statusIcon + '<span><strong id="' + uid + '-title">' + title + "</strong>" + subtitle + '</span></span><span data-dialog-close-slot></span></header><main>' + bodyCopy + '<div data-dialog-content-slot></div></main>' + footer + "</section></dialog>";
+
+    function safeText(value) {
+      return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
+    }
   }
 
   function drawerSpec(options) {

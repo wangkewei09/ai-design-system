@@ -203,9 +203,8 @@
     row("文本信息", [
       cell("中文 · 标题 1 行 / 内容 0–3 行", dialogSpec({ title: "发送日程删除通知给参与者？", body: "删除后，所有参与者将收到通知。", kind: "warning", closable: false })),
       cell("英文 · 标题 2 行 / 内容 0–4 行", dialogSpec({ title: "Send schedule deletion notifications to participants?", body: "Participants will be informed after the schedule is deleted.", kind: "warning", closable: false })),
-      cell("最多三个操作按钮", dialogSpec({ title: "Send notification?", body: "Choose how to continue.", cancel: "Do not delete", confirm: "Send", third: "Don't send", kind: "warning", closable: false })),
-      cell("长按钮文案 · 纵向排列", dialogSpec({ title: "I am the title", body: "Button text stays on one line.", cancel: "I am the second line of secondary operations", confirm: "I am a super long boot operation", stack: true, kind: "success", closable: false }))
-    ], "按钮文本不折行；过长时操作区由横排切换为纵排") +
+      cell("最多三个操作按钮", dialogSpec({ title: "Send notification?", body: "Choose how to continue.", cancel: "Do not delete", confirm: "Send", third: "Don't send", kind: "warning", closable: false }))
+    ], "PC 端操作区仅横排；按钮文案应保持简洁。") +
     row("组件尺寸", [
       cell("Small · 420px", dialogSpec({ size: "small", title: "Small", body: "420px" })),
       cell("Medium · 600px", dialogSpec({ size: "medium", title: "Medium", body: "600px" })),

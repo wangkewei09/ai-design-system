@@ -3,7 +3,7 @@
   var D = window.B2BDesignSource;
   var H = D.componentSpecimenHelpers;
   var specimenScriptUrl = document.currentScript && document.currentScript.src ? document.currentScript.src : document.baseURI;
-  var runtimeLoaderUrl = new URL("../runtime/loader.js?v=3.3.38-c12-action-footer-layout", specimenScriptUrl).href;
+  var runtimeLoaderUrl = new URL("../runtime/loader.js?v=20260821-c12-hover-gap-v3", specimenScriptUrl).href;
   var runtimeLoaderPromise = null;
   var mountedInstances = [];
   var mountRevision = 0;
@@ -73,7 +73,7 @@
       { id: prefix + "-3", label: "Items", icon: "near_me", children: [{ id: prefix + "-3-1", label: "Items" }, { id: prefix + "-3-2", label: "Items" }] },
       { id: prefix + "-4", label: "Items", icon: "crop", children: [{ id: prefix + "-4-1", label: "Items" }] },
       { id: prefix + "-5", label: "Items", icon: "article", children: [{ id: prefix + "-5-1", label: "Items" }] },
-      { id: prefix + "-6", label: "Items", icon: "share", badge: "99", actionItems: [{ id: "rename", label: "重命名" }, { id: "copy", label: "复制链接" }] },
+      { id: prefix + "-6", label: "Items", icon: "share", badge: "99", actionItems: [{ id: "rename", label: "重命名", icon: "edit" }, { id: "share", label: "分享", icon: "share", children: [{ id: "team", label: "团队", icon: "groups" }, { id: "copy", label: "复制链接", icon: "link" }] }] },
       { id: prefix + "-7", label: "Items", icon: "visibility" }, { id: prefix + "-8", label: "Items", icon: "person_add" }
     ];
   }
@@ -108,7 +108,7 @@
   function parameterList() {
     var rows = [
       ["variant", "全部", "top-horizontal-web（默认）", "top-horizontal-web / side-web-expanded / side-web-collapsed / side-desktop / side-desktop-tree / no-background"],
-      ["items", "全部", "[]", "{ id, label, icon?, badge?, disabled?, children?, actionItems? }[]；Web ≤ 3 级，Desktop Tree ≤ 4 级"],
+      ["items", "全部", "[]", "{ id, label, icon?, badge?, disabled?, children?, actionItems? }[]；导航 Web ≤ 3 级、Desktop Tree ≤ 4 级；行 More 菜单 ≤ 3 级"],
       ["activeId", "全部", "首个可用叶子项", "当前选中项 ID；切换时同步 aria-current / 状态类"],
       ["expandedIds", "侧边导航", "[]", "初始展开的父节点 ID 数组"],
       ["brand", "全部", "项目中心", "{ label, icon?, logoSrc?, logoAlt?, href?, ariaLabel? }；icon 与 logoSrc 二选一"],
@@ -150,7 +150,7 @@
       ], "56px 高；仅底部分割线；3px 上侧圆角指示器位于分割线上；Tooltip 向下；头像使用主题色。"), "is-wide c12-docs-cell")], "点击按钮切换同类型状态；导航本身仍可真实操作") +
       row("Web 侧边导航 · 交互工作台", [cell("", studio("web", "webExpanded", [
         { label: "240px 展开", value: "webExpanded" }, { label: "64px 收起", value: "webCollapsed" }, { label: "长文本省略", value: "webLong" }
-      ], "仅保留右侧 1px 分割线；菜单项高 48px；展开/收起使用生产动效；收起态 Hover 或聚焦父项后显示 200px 级联菜单。"), "is-wide c12-docs-cell")], "展开态、收起态及多语言适配集中在一个实例中验证") +
+      ], "仅保留右侧 1px 分割线；菜单项高 40px、同级间距 4px；展开/收起使用生产动效；收起态 Hover 或聚焦父项后显示 200px 级联菜单。"), "is-wide c12-docs-cell")], "展开态、收起态及多语言适配集中在一个实例中验证") +
       row("Desktop 侧边导航 · 交互工作台", [cell("", studio("desktop", "desktop220", [
         { label: "平铺 220px", value: "desktop220" }, { label: "长文本 320px", value: "desktop320Long" }, { label: "长文本 440px", value: "desktop440Long" },
         { label: "Tree", value: "desktop260Tree" }, { label: "无背景 Tree", value: "noBackground" }

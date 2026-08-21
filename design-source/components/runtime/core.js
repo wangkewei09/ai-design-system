@@ -6,7 +6,7 @@
   var definitions = Object.create(null);
   var scriptUrl = document.currentScript && document.currentScript.src ? document.currentScript.src : document.baseURI;
   var componentsBaseUrl = new URL("../", scriptUrl);
-  var sourceVersion = "3.3.38-c12-action-footer-layout";
+  var sourceVersion = "3.3.62-c19-date-picker";
   var apiProtocolVersion = "1.0.0";
   var stylePromises = Object.create(null);
   var sequence = 0;

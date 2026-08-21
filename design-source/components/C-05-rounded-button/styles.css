@@ -88,7 +88,7 @@
 .b2b-button[data-source-rounded-button].is-h28 {
   height: 28px;
   min-width: 28px;
-  gap: 6px;
+  gap: 4px;
   padding-inline: 9px;
   font-size: var(--b2b-font-size-14);
 }
@@ -96,7 +96,7 @@
 .b2b-button[data-source-rounded-button].is-h32 {
   height: 32px;
   min-width: 64px;
-  gap: 8px;
+  gap: 4px;
   padding-inline: 12px;
   font-size: var(--b2b-font-size-14);
 }
@@ -104,7 +104,7 @@
 .b2b-button[data-source-rounded-button].is-h36 {
   height: 36px;
   min-width: 36px;
-  gap: 8px;
+  gap: 4px;
   padding-inline: 14px;
   font-size: var(--b2b-font-size-14);
 }
@@ -112,16 +112,18 @@
 .b2b-button[data-source-rounded-button].is-h40 {
   height: 40px;
   min-width: 40px;
-  gap: 8px;
+  gap: 4px;
   padding-inline: 16px;
   font-size: var(--b2b-font-size-16);
 }
 
-.b2b-button[data-source-rounded-button].is-h24 > .b2b-icon { --b2b-icon-size: 12px; }
-.b2b-button[data-source-rounded-button].is-h28 > .b2b-icon { --b2b-icon-size: 14px; }
-.b2b-button[data-source-rounded-button].is-h32 > .b2b-icon { --b2b-icon-size: 16px; }
-.b2b-button[data-source-rounded-button].is-h36 > .b2b-icon { --b2b-icon-size: 18px; }
-.b2b-button[data-source-rounded-button].is-h40 > .b2b-icon { --b2b-icon-size: 20px; }
+/* C-05 functional icons use the canonical C-03 20px visual box and 4px text gap at every pill height. */
+.b2b-button[data-source-rounded-button] > .b2b-icon:not(.button-spinner) { --b2b-icon-size: 20px; }
+.b2b-button[data-source-rounded-button].is-h24 > .button-spinner { --b2b-icon-size: 12px; }
+.b2b-button[data-source-rounded-button].is-h28 > .button-spinner { --b2b-icon-size: 14px; }
+.b2b-button[data-source-rounded-button].is-h32 > .button-spinner { --b2b-icon-size: 16px; }
+.b2b-button[data-source-rounded-button].is-h36 > .button-spinner { --b2b-icon-size: 18px; }
+.b2b-button[data-source-rounded-button].is-h40 > .button-spinner { --b2b-icon-size: 20px; }
 
 .b2b-button[data-source-rounded-button].is-long {
   width: 100%;

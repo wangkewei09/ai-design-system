@@ -86,7 +86,16 @@
       var suppressFlyoutFocus = false;
       var resizeDrag = null;
       var scrollbarDrag = null;
+      var scrollbarHideTimer = null;
+      var lastInputMethod = "pointer";
       var autoOverflowIds = [];
+      var topMenu = null;
+      var topMenuPortalMounted = false;
+      var topMenuBound = false;
+      var actionMenuEntries = [];
+      var actionMenuPortalsMounted = false;
+      var actionMenuListenersActive = false;
+      var actionMenuSequence = 0;
       runtime.assert(!own(inputProps || {}, "actions") || isTop, "C-12 actions are supported only by top-horizontal-web");
       runtime.assert(!own(inputProps || {}, "width") || isDesktop, "C-12 width is supported only by Desktop variants");
       runtime.assert(!own(inputProps || {}, "brand") || isTop || isWeb || isDesktop, "C-12 brand is supported by all navigation variants");
@@ -121,6 +130,37 @@
       });
       runtime.assert(new Set(props.actions.map(function (action) { return action.id; })).size === props.actions.length, "C-12 action ids must be unique");
 
+      function normalizeActionItems(source, depth, path) {
+        runtime.assert(depth <= 3, path + " supports at most three action-menu levels");
+        var actionIds = Object.create(null);
+        function visit(list, currentDepth, currentPath) {
+          runtime.assert(currentDepth <= 3, currentPath + " supports at most three action-menu levels");
+          return list.map(function (action, actionIndex) {
+            var actionPath = currentPath + "[" + actionIndex + "]";
+            assertFields(action, ["id", "label", "icon", "danger", "disabled", "children"], actionPath);
+            runtime.assert(typeof action.id === "string" && action.id.trim(), actionPath + ".id must be a non-empty string");
+            runtime.assert(!actionIds[action.id], actionPath + ".id must be unique within its row action menu");
+            actionIds[action.id] = true;
+            runtime.assert(typeof action.label === "string" && action.label.trim(), actionPath + ".label must be a non-empty string");
+            runtime.assert(action.icon === undefined || typeof action.icon === "string" && action.icon.trim(), actionPath + ".icon must be a non-empty string");
+            runtime.assert(action.danger === undefined || typeof action.danger === "boolean", actionPath + ".danger must be boolean");
+            runtime.assert(action.disabled === undefined || typeof action.disabled === "boolean", actionPath + ".disabled must be boolean");
+            runtime.assert(action.children === undefined || Array.isArray(action.children), actionPath + ".children must be an array");
+            var children = Array.isArray(action.children) ? visit(action.children, currentDepth + 1, actionPath + ".children") : [];
+            runtime.assert(!children.length || !action.danger, actionPath + " submenu owners cannot be danger actions");
+            return {
+              id: action.id,
+              label: action.label,
+              icon: text(action.icon || ""),
+              danger: Boolean(action.danger),
+              disabled: Boolean(action.disabled),
+              children: children
+            };
+          });
+        }
+        return visit(source, depth, path);
+      }
+
       function normalizeItems(source, depth, path) {
         runtime.assert(depth <= maxDepth, "C-12 " + props.variant + " supports at most " + maxDepth + " levels");
         return source.map(function (raw, index) {
@@ -138,15 +178,7 @@
           var label = item.label;
           runtime.assert(!itemById[id], "C-12 item ids must be unique: " + id);
           var children = Array.isArray(item.children) ? normalizeItems(item.children, depth + 1, id) : [];
-          var actionItems = Array.isArray(item.actionItems) ? item.actionItems.map(function (action, actionIndex) {
-            var actionPath = itemPath + ".actionItems[" + actionIndex + "]";
-            assertFields(action, ["id", "label", "danger", "disabled"], actionPath);
-            runtime.assert(typeof action.id === "string" && action.id.trim(), actionPath + ".id must be a non-empty string");
-            runtime.assert(typeof action.label === "string" && action.label.trim(), actionPath + ".label must be a non-empty string");
-            runtime.assert(action.danger === undefined || typeof action.danger === "boolean", actionPath + ".danger must be boolean");
-            runtime.assert(action.disabled === undefined || typeof action.disabled === "boolean", actionPath + ".disabled must be boolean");
-            return { id: action.id, label: action.label, danger: Boolean(action.danger), disabled: Boolean(action.disabled) };
-          }) : [];
+          var actionItems = Array.isArray(item.actionItems) ? normalizeActionItems(item.actionItems, 1, itemPath + ".actionItems") : [];
           var normalized = {
             id: id,
             label: label,
@@ -212,11 +244,13 @@
         var label = dot ? "" : text(value);
         if (label.length > 3 || Number(label) > 999) label = "…";
         var badge = sourceElement(H.sourceBadge({
-          variant: dot ? "dot" : "character-solid",
+          variant: dot ? "dot" : "character",
           color: "red",
           appearance: "fill-stroke",
           size: dot ? 8 : 14,
-          text: label
+          text: label,
+          icon: "",
+          cornerShape: "triangle"
         }));
         badge.setAttribute("data-component-reference", "C-33");
         badge.setAttribute("aria-hidden", "true");
@@ -289,6 +323,13 @@
         Array.from(overflow.querySelectorAll("[data-popup-panel] > .demo-menu-item")).forEach(function (menuItem, index) {
           menuItem.dataset.navigationAction = orderedActions[index].action.id;
         });
+        actionMenuEntries.push({
+          root: overflow,
+          trigger: overflow.querySelector("[data-popup-trigger]"),
+          panel: overflow.querySelector("[data-popup-panel]"),
+          ownerId: null,
+          portal: false
+        });
         return overflow;
       }
 
@@ -312,7 +353,7 @@
 
       function positionTopMenu() {
         var trigger = root.querySelector("[data-top-nav-more] > .top-nav-tab");
-        var menu = root.querySelector(".top-nav-menu");
+        var menu = topMenu;
         if (!trigger || !menu || menu.hidden) return;
         var triggerRect = trigger.getBoundingClientRect();
         var viewportGap = 16;
@@ -333,7 +374,7 @@
       function setMoreOpen(open, focusFirst, reason) {
         var more = root.querySelector("[data-top-nav-more]");
         var trigger = more && more.querySelector(":scope > .top-nav-tab");
-        var menu = more && more.querySelector(".top-nav-menu");
+        var menu = topMenu;
         if (!trigger || !menu) return;
         var wasOpen = trigger.getAttribute("aria-expanded") === "true" && !menu.hidden;
         trigger.setAttribute("aria-expanded", String(open));
@@ -377,7 +418,7 @@
         if (isTop) {
           var moreButton = root.querySelector("[data-top-nav-more] > .top-nav-tab");
           if (moreButton) moreButton.classList.toggle("is-active", topOverflowed(id));
-          root.querySelectorAll("[data-navigation-more-id]").forEach(function (moreItem) { moreItem.classList.toggle("is-selected", moreItem.dataset.navigationMoreId === id); });
+          if (topMenu) topMenu.querySelectorAll("[data-navigation-more-id]").forEach(function (moreItem) { moreItem.classList.toggle("is-selected", moreItem.dataset.navigationMoreId === id); });
           if (moreButton) setMoreOpen(false, false, reason || "api");
           syncTopIndicator(false);
         }
@@ -417,11 +458,13 @@
         {
           var moreRoot = runtime.element("div", { className: "top-nav-more", "data-top-nav-more": "", hidden: true });
           var moreActive = topOverflowed(activeId);
-          var moreTrigger = runtime.element("button", { className: "top-nav-tab" + (moreActive ? " is-active" : ""), type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "更多导航" }, [runtime.element("span", { text: "More" }), runtime.icon("expand_more")]);
+          var moreTrigger = runtime.element("button", { className: "top-nav-tab" + (moreActive ? " is-active" : ""), type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": baseId + "-more-menu", "aria-label": "更多导航" }, [runtime.element("span", { text: "More" }), runtime.icon("expand_more")]);
           var menu = sourceElement(H.sourceDropdownMenu({ items: [], static: false, panelOnly: true, role: "menu", componentReference: false }));
           menu.classList.add("top-nav-menu");
+          menu.id = baseId + "-more-menu";
           menu.setAttribute("aria-hidden", "true");
           menu.hidden = true;
+          topMenu = menu;
           moreRoot.appendChild(moreTrigger);
           moreRoot.appendChild(menu);
           list.appendChild(moreRoot);
@@ -443,22 +486,23 @@
       function rebuildTopMenu() {
         if (!isTop) return;
         var moreRoot = root.querySelector("[data-top-nav-more]");
-        var menu = moreRoot && moreRoot.querySelector(".top-nav-menu");
+        var menu = topMenu;
         if (!moreRoot || !menu) return;
         var menuItems = [];
         autoOverflowIds.forEach(function (id) {
           var item = itemById[id];
           if (!item) return;
-          menuItems.push({ id: id, label: item.label, disabled: item.disabled, selected: id === activeId });
+          menuItems.push({ id: id, label: item.label, icon: item.icon, auxiliary: item.badge, disabled: item.disabled, selected: id === activeId });
         });
         var canonicalMenu = sourceElement(H.sourceDropdownMenu({
-          items: menuItems.map(function (item) { return { label: item.label, disabled: item.disabled, selected: item.selected, role: "menuitem" }; }),
+          items: menuItems.map(function (item) { return { label: item.label, icon: item.icon || null, auxiliary: item.auxiliary || null, disabled: item.disabled, selected: item.selected, role: "menuitem" }; }),
           static: false,
           panelOnly: true,
           role: "menu",
           componentReference: false
         }));
         canonicalMenu.classList.add("top-nav-menu");
+        canonicalMenu.id = menu.id || baseId + "-more-menu";
         Array.from(canonicalMenu.querySelectorAll(":scope > .demo-menu-item")).forEach(function (button, index) {
           var item = menuItems[index];
           button.dataset.navigationMoreId = item.id;
@@ -469,18 +513,24 @@
         canonicalMenu.hidden = !wasOpen || !menuItems.length;
         canonicalMenu.setAttribute("aria-hidden", String(canonicalMenu.hidden));
         canonicalMenu.classList.toggle("is-open", !canonicalMenu.hidden);
+        if (topMenuBound) unbindTopMenu(menu);
         menu.replaceWith(canonicalMenu);
         menu = canonicalMenu;
+        topMenu = canonicalMenu;
+        if (topMenuPortalMounted) bindTopMenu(topMenu);
         moreRoot.hidden = !autoOverflowIds.length;
         var moreActive = topOverflowed(activeId);
         trigger.classList.toggle("is-active", moreActive);
         trigger.tabIndex = moreActive ? 0 : -1;
         if (moreRoot.hidden) {
           trigger.setAttribute("aria-expanded", "false");
+          var hiddenArrow = trigger.querySelector(".b2b-icon");
+          if (hiddenArrow) hiddenArrow.textContent = "expand_more";
           menu.hidden = true;
           menu.setAttribute("aria-hidden", "true");
           menu.classList.remove("is-open");
         }
+        if (!menu.hidden) positionTopMenu();
       }
 
       function syncTopOverflow() {
@@ -502,28 +552,55 @@
         syncTopIndicator(false);
       }
 
-      function makeActionMenu(item) {
+      function makeActionMenu(item, surface) {
         if (!item.actionItems.length) return null;
+        function canonicalActionItems(actions) {
+          return actions.map(function (action) {
+            return {
+              label: action.label,
+              icon: action.icon || null,
+              danger: action.danger,
+              disabled: action.disabled,
+              role: "menuitem",
+              open: false,
+              children: canonicalActionItems(action.children)
+            };
+          });
+        }
         var wrap = sourceElement(H.sourceIconButton({
           variant: "menu trigger",
           icon: "more_horiz",
           label: "更多操作",
           size: 24,
+          tooltip: false,
           expanded: false,
-          items: item.actionItems.map(function (action) { return { label: action.label, danger: action.danger, disabled: action.disabled }; })
+          items: canonicalActionItems(item.actionItems)
         }));
         wrap.classList.add("side-nav-action-wrap");
         wrap.setAttribute("data-component-reference", "C-04");
         wrap.setAttribute("data-navigation-action-root", "");
         var trigger = wrap.querySelector("[data-popup-trigger]");
         var menu = wrap.querySelector("[data-popup-panel]");
-        if (trigger) trigger.classList.add("side-nav-action");
+        if (trigger) {
+          trigger.classList.add("side-nav-action");
+        }
         if (menu) menu.classList.add("side-nav-action-menu");
-        Array.from(menu.querySelectorAll(":scope > .demo-menu-item")).forEach(function (menuItem, index) {
-          var action = item.actionItems[index];
-          menuItem.dataset.navigationItemAction = action.id;
-          menuItem.dataset.navigationOwnerId = item.id;
-        });
+        function bindActionItems(panel, actions) {
+          Array.from(panel.children).filter(function (child) { return child.classList && child.classList.contains("demo-menu-item"); }).forEach(function (menuItem, index) {
+            var action = actions[index];
+            if (!action) return;
+            menuItem.dataset.navigationOwnerId = item.id;
+            menuItem.dataset.navigationActionId = action.id;
+            if (action.children.length) menuItem.dataset.navigationSubmenuAction = action.id;
+            else menuItem.dataset.navigationItemAction = action.id;
+            var childPanel = menuItem.querySelector(":scope > .submenu-panel");
+            if (childPanel) bindActionItems(childPanel, action.children);
+          });
+        }
+        bindActionItems(menu, item.actionItems);
+        var entry = { root: wrap, trigger: trigger, panel: menu, ownerId: item.id, surface: surface || "root", portal: false, bound: false };
+        actionMenuEntries.push(entry);
+        if (actionMenuPortalsMounted) mountActionMenuPortal(entry);
         return wrap;
       }
 
@@ -551,7 +628,7 @@
         itemButtonById[item.id] = button;
         nodeById[item.id] = node;
         node.appendChild(button);
-        var action = makeActionMenu(item);
+        var action = makeActionMenu(item, "root");
         if (action) node.appendChild(action);
         if (hasChildren) {
           var children = runtime.element("div", { className: "side-nav-children", hidden: !expanded });
@@ -638,6 +715,168 @@
 
       var root = isTop ? makeTop() : (isWeb ? makeWeb() : makeDesktop());
 
+      function actionMenuEntry(node) {
+        return actionMenuEntries.find(function (entry) {
+          return entry.root && entry.root.contains(node) || entry.panel && entry.panel.contains(node);
+        }) || null;
+      }
+
+      function directMenuItems(panel) {
+        return Array.from(panel && panel.children || []).filter(function (child) {
+          return child.classList && child.classList.contains("demo-menu-item") && !child.disabled && child.getAttribute("aria-disabled") !== "true";
+        });
+      }
+
+      function closeSubmenus(scope) {
+        if (!scope) return;
+        scope.querySelectorAll("[data-submenu-owner]").forEach(function (owner) {
+          owner.setAttribute("aria-expanded", "false");
+          var panel = owner.querySelector(":scope > .submenu-panel");
+          if (panel) panel.setAttribute("aria-hidden", "true");
+        });
+      }
+
+      function setSubmenuOpen(owner, open, focusFirst) {
+        if (!owner || !owner.hasAttribute("data-submenu-owner") || owner.getAttribute("aria-disabled") === "true") return false;
+        var panel = owner.querySelector(":scope > .submenu-panel");
+        if (!panel) return false;
+        var parentPanel = owner.parentElement;
+        directMenuItems(parentPanel).forEach(function (sibling) {
+          if (sibling === owner || !sibling.hasAttribute("data-submenu-owner")) return;
+          sibling.setAttribute("aria-expanded", "false");
+          var siblingPanel = sibling.querySelector(":scope > .submenu-panel");
+          if (siblingPanel) siblingPanel.setAttribute("aria-hidden", "true");
+        });
+        owner.setAttribute("aria-expanded", String(open));
+        panel.setAttribute("aria-hidden", String(!open));
+        if (!open) closeSubmenus(panel);
+        if (open) {
+          panel.style.top = "-4px";
+          panel.style.right = "auto";
+          panel.style.left = "calc(100% + 4px)";
+          var ownerRect = owner.getBoundingClientRect();
+          var panelRect = panel.getBoundingClientRect();
+          if (panelRect.right > global.innerWidth - 12) {
+            if (ownerRect.left - panelRect.width - 4 >= 12) {
+              panel.style.right = "calc(100% + 4px)";
+              panel.style.left = "auto";
+            } else {
+              panel.style.right = "auto";
+              panel.style.left = Math.round(global.innerWidth - 12 - ownerRect.left - panelRect.width) + "px";
+            }
+          }
+        }
+        if (open && focusFirst) focusPopupNode(directMenuItems(panel)[0]);
+        return true;
+      }
+
+      function positionActionMenu(entry) {
+        if (!entry || !entry.trigger || !entry.panel || entry.panel.hidden || entry.trigger.getAttribute("aria-expanded") !== "true") return;
+        var triggerRect = entry.trigger.getBoundingClientRect();
+        var gap = 4;
+        var viewportGap = 12;
+        entry.panel.style.setProperty("--navigation-action-menu-left", Math.round(triggerRect.right) + "px");
+        entry.panel.style.setProperty("--navigation-action-menu-top", Math.round(entry.ownerId ? triggerRect.top : triggerRect.bottom + gap) + "px");
+        var panelRect = entry.panel.getBoundingClientRect();
+        var opensBesideRow = entry.ownerId !== null;
+        var left = opensBesideRow ? triggerRect.right + gap : triggerRect.right - panelRect.width;
+        if (opensBesideRow && left + panelRect.width > global.innerWidth - viewportGap && triggerRect.left - panelRect.width - gap >= viewportGap) left = triggerRect.left - panelRect.width - gap;
+        left = Math.min(Math.max(viewportGap, left), global.innerWidth - panelRect.width - viewportGap);
+        var top = opensBesideRow ? triggerRect.top : triggerRect.bottom + gap;
+        if (opensBesideRow) top = Math.min(Math.max(viewportGap, top), global.innerHeight - panelRect.height - viewportGap);
+        else if (top + panelRect.height > global.innerHeight - viewportGap && triggerRect.top - panelRect.height - gap >= viewportGap) top = triggerRect.top - panelRect.height - gap;
+        entry.panel.style.transformOrigin = opensBesideRow && left >= triggerRect.right ? "top left" : "top right";
+        entry.panel.style.setProperty("--navigation-action-menu-left", Math.round(Math.max(viewportGap, left)) + "px");
+        entry.panel.style.setProperty("--navigation-action-menu-top", Math.round(Math.max(viewportGap, top)) + "px");
+      }
+
+      function bindTopMenu(menu) {
+        if (!menu || topMenuBound) return;
+        menu.addEventListener("click", onClick);
+        menu.addEventListener("keydown", onKeydown);
+        menu.addEventListener("pointerdown", onPointerDown);
+        topMenuBound = true;
+      }
+
+      function unbindTopMenu(menu) {
+        if (!menu || !topMenuBound) return;
+        menu.removeEventListener("click", onClick);
+        menu.removeEventListener("keydown", onKeydown);
+        menu.removeEventListener("pointerdown", onPointerDown);
+        topMenuBound = false;
+      }
+
+      function mountTopMenuPortal() {
+        if (!isTop || !topMenu || topMenuPortalMounted) return;
+        global.document.body.appendChild(topMenu);
+        topMenuPortalMounted = true;
+        bindTopMenu(topMenu);
+      }
+
+      function destroyTopMenuPortal() {
+        if (!topMenu) return;
+        unbindTopMenu(topMenu);
+        if (topMenuPortalMounted && topMenu.parentNode) topMenu.remove();
+        topMenuPortalMounted = false;
+      }
+
+      function mountActionMenuPortals() {
+        actionMenuPortalsMounted = true;
+        actionMenuEntries.forEach(mountActionMenuPortal);
+      }
+
+      function mountActionMenuPortal(entry) {
+        if (!entry || entry.portal || !entry.trigger || !entry.panel) return;
+        actionMenuSequence += 1;
+        var panelId = baseId + "-action-menu-" + actionMenuSequence;
+        entry.trigger.setAttribute("aria-controls", panelId);
+        entry.panel.id = panelId;
+        entry.panel.classList.add("navigation-action-menu-portal");
+        entry.panel.setAttribute("data-source-dropdown-menu", "");
+        entry.panel.hidden = true;
+        entry.panel.setAttribute("aria-hidden", "true");
+        global.document.body.appendChild(entry.panel);
+        entry.portal = true;
+        if (actionMenuListenersActive) bindActionMenuEntry(entry);
+      }
+
+      function bindActionMenuEntry(entry) {
+        if (!entry || !entry.panel || entry.bound) return;
+        entry.panel.addEventListener("click", onClick);
+        entry.panel.addEventListener("keydown", onKeydown);
+        entry.panel.addEventListener("pointerover", onActionMenuPointerOver);
+        entry.panel.addEventListener("pointerdown", onPointerDown);
+        entry.bound = true;
+      }
+
+      function unbindActionMenuEntry(entry) {
+        if (!entry || !entry.panel || !entry.bound) return;
+        entry.panel.removeEventListener("click", onClick);
+        entry.panel.removeEventListener("keydown", onKeydown);
+        entry.panel.removeEventListener("pointerover", onActionMenuPointerOver);
+        entry.panel.removeEventListener("pointerdown", onPointerDown);
+        entry.bound = false;
+      }
+
+      function pruneDetachedFlyoutActionMenus() {
+        for (var index = actionMenuEntries.length - 1; index >= 0; index -= 1) {
+          var entry = actionMenuEntries[index];
+          if (entry.surface !== "flyout" || entry.root.isConnected) continue;
+          unbindActionMenuEntry(entry);
+          if (entry.panel && entry.panel.parentNode) entry.panel.remove();
+          actionMenuEntries.splice(index, 1);
+        }
+      }
+
+      function destroyActionMenuPortals() {
+        actionMenuEntries.forEach(function (entry) {
+          unbindActionMenuEntry(entry);
+          if (entry.panel && entry.panel.parentNode) entry.panel.remove();
+          entry.portal = false;
+        });
+        actionMenuPortalsMounted = false;
+      }
+
       function scrollbarParts() {
         if (isTop) return null;
         return {
@@ -645,6 +884,30 @@
           track: root.querySelector("[data-scrollbar-track]"),
           thumb: root.querySelector("[data-scrollbar-thumb]")
         };
+      }
+
+      function cancelScrollbarHide() {
+        if (!scrollbarHideTimer) return;
+        global.clearTimeout(scrollbarHideTimer);
+        timers = timers.filter(function (id) { return id !== scrollbarHideTimer; });
+        scrollbarHideTimer = null;
+      }
+
+      function showScrollbarTransient() {
+        if (isTop || destroyed) return;
+        cancelScrollbarHide();
+        root.classList.add("is-scrollbar-active");
+        scrollbarHideTimer = global.setTimeout(function () {
+          timers = timers.filter(function (id) { return id !== scrollbarHideTimer; });
+          scrollbarHideTimer = null;
+          if (!scrollbarDrag) root.classList.remove("is-scrollbar-active");
+        }, 640);
+        timers.push(scrollbarHideTimer);
+      }
+
+      function syncScrollbarFocusVisibility() {
+        if (isTop) return;
+        root.classList.toggle("is-scrollbar-focus-visible", lastInputMethod === "keyboard" && root.contains(global.document.activeElement));
       }
 
       function updateScrollbar() {
@@ -674,6 +937,7 @@
         var ratio = Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(rect.height, 1)));
         parts.viewport.scrollTop = (parts.viewport.scrollHeight - parts.viewport.clientHeight) * ratio;
         updateScrollbar();
+        showScrollbarTransient();
       }
 
       function setExpanded(id, open, reason) {
@@ -728,7 +992,7 @@
         if (item.badge) button.appendChild(runtime.element("span", { className: "side-nav-badge", text: item.badge }));
         if (item.children.length) button.appendChild(runtime.icon("chevron_right", "side-nav-arrow"));
         node.appendChild(button);
-        var action = makeActionMenu(item);
+        var action = makeActionMenu(item, "flyout");
         if (action) node.appendChild(action);
         if (item.children.length) {
           var children = runtime.element("div", { className: "side-nav-children" });
@@ -750,6 +1014,7 @@
         flyout.querySelector(":scope > strong").textContent = item.label;
         var list = flyout.querySelector("[data-side-nav-flyout-list]");
         list.replaceChildren();
+        pruneDetachedFlyoutActionMenus();
         item.children.forEach(function (child) { list.appendChild(cloneFlyoutNode(child)); });
         itemButtonById[id].setAttribute("aria-expanded", "true");
         flyout.hidden = false;
@@ -770,6 +1035,7 @@
         flyoutCloseTimer = null;
         var flyout = root.querySelector("[data-side-nav-flyout]");
         if (!flyout) return;
+        setActionMenu(null, false, false);
         if (flyoutSourceId && itemButtonById[flyoutSourceId]) itemButtonById[flyoutSourceId].setAttribute("aria-expanded", "false");
         flyout.classList.remove("is-open", "is-opening");
         flyout.hidden = true;
@@ -834,19 +1100,24 @@
         var action = event.target.closest("[data-navigation-action]");
         if (action) {
           dispatch("b2b:navigation-action", { id: action.dataset.navigationAction, reason: "pointer" });
-          var actionOverflowRoot = action.closest("[data-navigation-action-root]");
-          if (actionOverflowRoot) { var actionOverflowTrigger = actionOverflowRoot.querySelector("[data-popup-trigger]"); setActionMenu(actionOverflowRoot, false, false); focusPopupNode(actionOverflowTrigger); }
+          var actionOverflowEntry = actionMenuEntry(action);
+          if (actionOverflowEntry) { setActionMenu(actionOverflowEntry, false, false); focusPopupNode(actionOverflowEntry.trigger); }
+          return;
+        }
+        var submenuAction = event.target.closest("[data-navigation-submenu-action]");
+        if (submenuAction) {
+          setSubmenuOpen(submenuAction, submenuAction.getAttribute("aria-expanded") !== "true", false);
           return;
         }
         var itemAction = event.target.closest("[data-navigation-item-action]");
         if (itemAction) {
           dispatch("b2b:navigation-action", { id: itemAction.dataset.navigationItemAction, ownerId: itemAction.dataset.navigationOwnerId, reason: "pointer" });
-          var actionRoot = itemAction.closest("[data-navigation-action-root]");
-          if (actionRoot) { var actionOwnerTrigger = actionRoot.querySelector("[data-popup-trigger]"); setActionMenu(actionRoot, false, false); focusPopupNode(actionOwnerTrigger); }
+          var itemActionEntry = actionMenuEntry(itemAction);
+          if (itemActionEntry) { setActionMenu(itemActionEntry, false, false); focusPopupNode(itemActionEntry.trigger); }
           return;
         }
         var actionTrigger = event.target.closest("[data-navigation-action-root] [data-popup-trigger]");
-        if (actionTrigger) { setActionMenu(actionTrigger.closest("[data-navigation-action-root]"), actionTrigger.getAttribute("aria-expanded") !== "true", false); return; }
+        if (actionTrigger) { setActionMenu(actionMenuEntry(actionTrigger), actionTrigger.getAttribute("aria-expanded") !== "true", false); return; }
         var moreTrigger = event.target.closest("[data-top-nav-more] > .top-nav-tab");
         if (moreTrigger) { setMoreOpen(moreTrigger.getAttribute("aria-expanded") !== "true", false, "pointer"); return; }
         var moreItem = event.target.closest("[data-navigation-more-id]");
@@ -889,25 +1160,32 @@
         } else activate(id, "pointer", false);
       }
 
-      function setActionMenu(actionRoot, open, focusFirst) {
-        root.querySelectorAll("[data-navigation-action-root]").forEach(function (candidate) {
-          var candidateOpen = candidate === actionRoot && open;
-          var trigger = candidate.querySelector("[data-popup-trigger]");
-          var panel = candidate.querySelector("[data-popup-panel][role='menu']");
+      function setActionMenu(actionEntryOrRoot, open, focusFirst) {
+        var targetEntry = actionEntryOrRoot && actionEntryOrRoot.panel ? actionEntryOrRoot : actionMenuEntry(actionEntryOrRoot);
+        actionMenuEntries.forEach(function (entry) {
+          var candidateOpen = entry === targetEntry && open;
+          var trigger = entry.trigger;
+          var panel = entry.panel;
+          if (!trigger || !panel) return;
           trigger.setAttribute("aria-expanded", String(candidateOpen));
           panel.hidden = !candidateOpen;
           panel.setAttribute("aria-hidden", String(!candidateOpen));
-          candidate.classList.toggle("is-open", candidateOpen);
-          var popupRoot = candidate.querySelector("[data-popup-root]");
+          entry.root.classList.toggle("is-open", candidateOpen);
+          panel.classList.toggle("is-open", candidateOpen);
+          var popupRoot = entry.root.querySelector("[data-popup-root]");
           if (popupRoot) popupRoot.classList.toggle("is-open", candidateOpen);
+          if (!candidateOpen) closeSubmenus(panel);
+          else positionActionMenu(entry);
           if (candidateOpen && focusFirst) {
-            var first = panel.querySelector("[role='menuitem']:not(:disabled)");
+            var first = directMenuItems(panel)[0];
             focusPopupNode(first);
           }
         });
       }
 
       function onKeydown(event) {
+        lastInputMethod = "keyboard";
+        syncScrollbarFocusVisibility();
         var scrollbarThumb = event.target.closest("[data-scrollbar-thumb]:not(:disabled)");
         if (scrollbarThumb && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].indexOf(event.key) >= 0) {
           event.preventDefault();
@@ -928,16 +1206,35 @@
         var actionMenuTrigger = event.target.closest("[data-navigation-action-root] [data-popup-trigger]");
         if (actionMenuTrigger && ["ArrowDown", "Enter", " ", "Escape"].indexOf(event.key) >= 0) {
           event.preventDefault();
-          setActionMenu(actionMenuTrigger.closest("[data-navigation-action-root]"), event.key !== "Escape", event.key !== "Escape");
+          setActionMenu(actionMenuEntry(actionMenuTrigger), event.key !== "Escape", event.key !== "Escape");
           return;
         }
-        var actionMenuItem = event.target.closest("[data-navigation-action-root] [role='menuitem']");
-        if (actionMenuItem && ["ArrowDown", "ArrowUp", "Home", "End", "Escape", "Enter", " "].indexOf(event.key) >= 0) {
+        var actionMenuItem = event.target.closest(".navigation-action-menu-portal [role='menuitem']");
+        if (actionMenuItem && ["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft", "Home", "End", "Escape", "Enter", " "].indexOf(event.key) >= 0) {
           event.preventDefault();
-          var actionMenuRoot = actionMenuItem.closest("[data-navigation-action-root]");
-          var actionItems = enabled(Array.from(actionMenuRoot.querySelectorAll("[role='menuitem']")));
-          if (event.key === "Escape") { setActionMenu(actionMenuRoot, false, false); focusPopupNode(actionMenuRoot.querySelector("[data-popup-trigger]")); return; }
-          if (event.key === "Enter" || event.key === " ") { actionMenuItem.click(); return; }
+          var actionEntry = actionMenuEntry(actionMenuItem);
+          var actionPanel = actionMenuItem.parentElement;
+          var actionItems = directMenuItems(actionPanel);
+          if (event.key === "Escape") { setActionMenu(actionEntry, false, false); focusPopupNode(actionEntry.trigger); return; }
+          if (event.key === "ArrowRight" && actionMenuItem.hasAttribute("data-submenu-owner")) { setSubmenuOpen(actionMenuItem, true, true); return; }
+          if (event.key === "ArrowLeft" && actionPanel.classList.contains("submenu-panel")) {
+            var submenuOwner = actionPanel.parentElement;
+            setSubmenuOpen(submenuOwner, false, false);
+            focusPopupNode(submenuOwner);
+            return;
+          }
+          if (event.key === "Enter" || event.key === " ") {
+            if (actionMenuItem.hasAttribute("data-submenu-owner")) setSubmenuOpen(actionMenuItem, actionMenuItem.getAttribute("aria-expanded") !== "true", true);
+            else {
+              var keyboardActionId = actionMenuItem.dataset.navigationAction;
+              var keyboardItemActionId = actionMenuItem.dataset.navigationItemAction;
+              if (keyboardActionId) dispatch("b2b:navigation-action", { id: keyboardActionId, reason: "keyboard" });
+              else if (keyboardItemActionId) dispatch("b2b:navigation-action", { id: keyboardItemActionId, ownerId: actionMenuItem.dataset.navigationOwnerId, reason: "keyboard" });
+              setActionMenu(actionEntry, false, false);
+              focusPopupNode(actionEntry.trigger);
+            }
+            return;
+          }
           var actionIndex = actionItems.indexOf(actionMenuItem);
           var actionNext = event.key === "Home" ? 0 : (event.key === "End" ? actionItems.length - 1 : (event.key === "ArrowDown" ? (actionIndex + 1) % actionItems.length : (actionIndex - 1 + actionItems.length) % actionItems.length));
           focusPopupNode(actionItems[actionNext]);
@@ -960,7 +1257,7 @@
           event.preventDefault();
           if (event.key === "Escape") { setMoreOpen(false, false, "keyboard"); focusPopupNode(root.querySelector("[data-top-nav-more] > .top-nav-tab")); return; }
           if (event.key === "Enter" || event.key === " ") { menuItem.click(); return; }
-          var menuItems = enabled(Array.from(root.querySelectorAll(".top-nav-menu [role='menuitem']")));
+          var menuItems = enabled(Array.from(topMenu ? topMenu.querySelectorAll("[role='menuitem']") : []));
           var menuIndex = menuItems.indexOf(menuItem);
           var next = event.key === "Home" ? 0 : (event.key === "End" ? menuItems.length - 1 : (event.key === "ArrowDown" ? (menuIndex + 1) % menuItems.length : (menuIndex - 1 + menuItems.length) % menuItems.length));
           focusPopupNode(menuItems[next]);
@@ -1037,16 +1334,26 @@
         var item = itemById[button.dataset.navigationId];
         if (item && item.children.length) showFlyout(item.id, false, false); else hideFlyout(false);
       }
+      function onActionMenuPointerOver(event) {
+        if (flyoutCloseTimer) {
+          global.clearTimeout(flyoutCloseTimer);
+          flyoutCloseTimer = null;
+        }
+        var submenuOwner = event.target.closest("[data-submenu-owner]");
+        if (!submenuOwner || !actionMenuEntry(submenuOwner)) return;
+        setSubmenuOpen(submenuOwner, true, false);
+      }
       function scheduleFlyoutClose() {
         if (flyoutPinned) return;
         if (flyoutCloseTimer) global.clearTimeout(flyoutCloseTimer);
         flyoutCloseTimer = global.setTimeout(function () { flyoutCloseTimer = null; hideFlyout(false); }, 180);
       }
       function onPointerLeave(event) {
-        if (event.relatedTarget && root.contains(event.relatedTarget)) return;
+        if (event.relatedTarget && (root.contains(event.relatedTarget) || actionMenuEntry(event.relatedTarget))) return;
         scheduleFlyoutClose();
       }
       function onFocusIn(event) {
+        syncScrollbarFocusVisibility();
         if (!isSide || !root.classList.contains("is-collapsed")) return;
         if (suppressFlyoutFocus) return;
         if (event.target.closest("[data-side-nav-flyout]")) {
@@ -1061,11 +1368,14 @@
         else hideFlyout(false);
       }
       function onFocusOut(event) {
+        scheduleFrame(syncScrollbarFocusVisibility);
         if (!isSide || !root.classList.contains("is-collapsed")) return;
-        if (event.relatedTarget && root.contains(event.relatedTarget)) return;
+        if (event.relatedTarget && (root.contains(event.relatedTarget) || actionMenuEntry(event.relatedTarget))) return;
         scheduleFlyoutClose();
       }
       function onPointerDown(event) {
+        lastInputMethod = "pointer";
+        root.classList.remove("is-scrollbar-focus-visible");
         var thumb = event.target.closest("[data-scrollbar-thumb]:not(:disabled)");
         if (thumb) {
           event.stopPropagation();
@@ -1081,6 +1391,8 @@
           };
           if (thumb.setPointerCapture) thumb.setPointerCapture(event.pointerId);
           thumb.classList.add("is-dragging");
+          root.classList.add("is-scrollbar-dragging", "is-scrollbar-active");
+          cancelScrollbarHide();
           event.preventDefault();
           return;
         }
@@ -1107,8 +1419,10 @@
           var draggingThumb = scrollbarDrag.thumb;
           scrollbarDrag = null;
           draggingThumb.classList.remove("is-dragging");
+          root.classList.remove("is-scrollbar-dragging");
           if (draggingThumb.hasPointerCapture && draggingThumb.hasPointerCapture(event.pointerId)) draggingThumb.releasePointerCapture(event.pointerId);
           updateScrollbar();
+          showScrollbarTransient();
           return;
         }
         if (!resizeDrag || event.pointerId !== resizeDrag.pointerId) return;
@@ -1118,17 +1432,26 @@
         if (resizer.hasPointerCapture && resizer.hasPointerCapture(event.pointerId)) resizer.releasePointerCapture(event.pointerId);
       }
       function onDocumentPointer(event) {
-        if (!root.contains(event.target)) {
+        var insideActionMenu = Boolean(actionMenuEntry(event.target));
+        var insideTopMenu = Boolean(topMenu && topMenu.contains(event.target));
+        if (!root.contains(event.target) && !insideActionMenu && !insideTopMenu) {
           if (isTop) setMoreOpen(false, false, "outside");
           if (isSide) hideFlyout(true);
           setActionMenu(null, false, false);
         }
       }
-      function onResize() { if (isTop) syncTopOverflow(); if (isSide) positionFlyout(); if (!isTop) updateScrollbar(); }
+      function onResize() {
+        if (isTop) syncTopOverflow();
+        if (isTop) positionTopMenu();
+        if (isSide) positionFlyout();
+        if (!isTop) updateScrollbar();
+        actionMenuEntries.forEach(positionActionMenu);
+      }
       function onWindowScroll(event) {
         var target = event.target;
-        if (target && target.closest && target.closest(".top-nav-menu, .side-nav-flyout")) return;
+        if (target && target.closest && target.closest(".top-nav-menu, .side-nav-flyout, .navigation-action-menu-portal")) return;
         if (isTop) setMoreOpen(false, false, "scroll");
+        setActionMenu(null, false, false);
         if (isSide) {
           /* Focusing a collapsed rail item may scroll it into view before the
            * focusin-opened flyout has painted. Keep that focus-owned flyout
@@ -1142,7 +1465,16 @@
       root.addEventListener("keydown", onKeydown);
       root.addEventListener("pointerdown", onPointerDown);
       var scrollbarViewport = !isTop ? root.querySelector("[data-scrollbar-viewport]") : null;
-      if (scrollbarViewport) scrollbarViewport.addEventListener("scroll", updateScrollbar, { passive: true });
+      function onScrollbarScroll() { updateScrollbar(); showScrollbarTransient(); }
+      function onScrollbarPointerEnter() { root.classList.add("is-scrollbar-hover"); }
+      function onScrollbarPointerLeave() { root.classList.remove("is-scrollbar-hover"); }
+      if (scrollbarViewport) {
+        scrollbarViewport.addEventListener("scroll", onScrollbarScroll, { passive: true });
+        scrollbarViewport.addEventListener("pointerenter", onScrollbarPointerEnter);
+        scrollbarViewport.addEventListener("pointerleave", onScrollbarPointerLeave);
+      }
+      actionMenuListenersActive = true;
+      actionMenuEntries.forEach(bindActionMenuEntry);
       global.document.addEventListener("pointermove", onPointerMove);
       global.document.addEventListener("pointerup", onPointerUp);
       if (isSide) {
@@ -1158,7 +1490,13 @@
         root.removeEventListener("click", onClick);
         root.removeEventListener("keydown", onKeydown);
         root.removeEventListener("pointerdown", onPointerDown);
-        if (scrollbarViewport) scrollbarViewport.removeEventListener("scroll", updateScrollbar);
+        if (scrollbarViewport) {
+          scrollbarViewport.removeEventListener("scroll", onScrollbarScroll);
+          scrollbarViewport.removeEventListener("pointerenter", onScrollbarPointerEnter);
+          scrollbarViewport.removeEventListener("pointerleave", onScrollbarPointerLeave);
+        }
+        actionMenuEntries.forEach(unbindActionMenuEntry);
+        actionMenuListenersActive = false;
         global.document.removeEventListener("pointermove", onPointerMove);
         global.document.removeEventListener("pointerup", onPointerUp);
         root.removeEventListener("pointerover", onPointerOver);
@@ -1179,6 +1517,8 @@
           /* Popup geometry and disclosure state must be applied after the nav is
            * connected. Applying moreOpen before mount left the boolean hidden
            * property and ARIA state out of sync in production-created instances. */
+          mountTopMenuPortal();
+          mountActionMenuPortals();
           if (global.ResizeObserver) {
             resizeObserver = new global.ResizeObserver(onResize);
             resizeObserver.observe(root);
@@ -1190,7 +1530,11 @@
               syncTopIndicator(true);
             } else updateScrollbar();
           });
-          return function () { if (resizeObserver) resizeObserver.disconnect(); };
+          return function () {
+            if (resizeObserver) resizeObserver.disconnect();
+            destroyTopMenuPortal();
+            destroyActionMenuPortals();
+          };
         },
         update: function update(nextProps) {
           var keys = Object.keys(nextProps || {});
@@ -1234,8 +1578,8 @@
             }
             if (root.querySelectorAll(".top-navigation-tabs > [role='tab'][aria-selected='true']").length !== 1 && !root.querySelector("[data-top-nav-more] > .is-active")) errors.push("top navigation requires one active item");
             var moreTrigger = root.querySelector("[data-top-nav-more] > .top-nav-tab");
-            if (moreTrigger && moreTrigger.getAttribute("aria-expanded") !== String(!root.querySelector(".top-nav-menu").hidden)) errors.push("top More aria-expanded mismatch");
-            if (moreTrigger && root.querySelector(".top-nav-menu").getAttribute("aria-hidden") !== String(root.querySelector(".top-nav-menu").hidden)) errors.push("top More aria-hidden mismatch");
+            if (moreTrigger && topMenu && moreTrigger.getAttribute("aria-expanded") !== String(!topMenu.hidden)) errors.push("top More aria-expanded mismatch");
+            if (moreTrigger && topMenu && topMenu.getAttribute("aria-hidden") !== String(topMenu.hidden)) errors.push("top More aria-hidden mismatch");
             var topList = root.querySelector(".top-navigation-tabs");
             /* More itself has a fixed intrinsic width. Once every caller tab is
              * collected, its trigger may be wider than the remaining center
@@ -1246,7 +1590,8 @@
               if (label.getBoundingClientRect().width > 0 && label.scrollWidth > label.clientWidth + 1 && label.clientWidth < 319) errors.push("top navigation label truncated before 320px limit: " + label.textContent);
             });
             if (root.querySelectorAll(".top-navigation-actions-direct [data-navigation-action]").length !== props.actions.length) errors.push("top navigation direct actions anatomy mismatch");
-            if (props.actions.length && root.querySelectorAll(".top-navigation-actions-overflow [data-navigation-action]").length !== props.actions.length) errors.push("top navigation responsive action menu anatomy mismatch");
+            var responsiveActionEntry = actionMenuEntries.find(function (entry) { return entry.root.classList.contains("top-navigation-actions-overflow"); });
+            if (props.actions.length && (!responsiveActionEntry || responsiveActionEntry.panel.querySelectorAll("[data-navigation-action]").length !== props.actions.length)) errors.push("top navigation responsive action menu anatomy mismatch");
             root.querySelectorAll(".top-navigation-actions .button-tooltip").forEach(function (tooltip) {
               var tooltipAnchor = tooltip.closest(".button-tooltip-anchor");
               if (!tooltipAnchor || tooltip.getBoundingClientRect().top < tooltipAnchor.getBoundingClientRect().bottom) errors.push("top navigation action tooltip must open below its trigger");
@@ -1289,6 +1634,22 @@
             if (scrollMaximum === 0 && !scrollbarValidation.thumb.disabled) errors.push("non-overflowing navigation scrollbar must be disabled");
             if (Number(scrollbarValidation.thumb.getAttribute("aria-valuemax")) !== Math.round(scrollMaximum)) errors.push("navigation scrollbar aria-valuemax mismatch");
             if (Number(scrollbarValidation.thumb.getAttribute("aria-valuenow")) !== Math.round(scrollbarValidation.viewport.scrollTop)) errors.push("navigation scrollbar aria-valuenow mismatch");
+            var sideRows = Array.from(root.querySelectorAll(".side-nav-item"));
+            sideRows.forEach(function (row) {
+              if (row.getBoundingClientRect().height && Math.round(row.getBoundingClientRect().height) !== 40) errors.push("side navigation interactive rows must be 40px: " + (row.dataset.navigationId || row.dataset.navigationFlyoutId || "row"));
+            });
+            root.querySelectorAll(".side-nav-node + .side-nav-node").forEach(function (node) {
+              var previous = node.previousElementSibling;
+              if (!previous) return;
+              var gap = Math.round(node.getBoundingClientRect().top - previous.getBoundingClientRect().bottom);
+              if (node.offsetParent && gap !== 4) errors.push("same-level side navigation rows require a 4px gap (observed " + gap + "px)");
+            });
+            if (scrollMaximum > 0 && Math.round(root.getBoundingClientRect().right - scrollbarValidation.track.getBoundingClientRect().right) > 1) errors.push("navigation scrollbar track must sit at the safe right edge");
+            if (isNoBackground) {
+              var noBackgroundCollapse = root.querySelector("[data-side-nav-collapse]");
+              var collapseBackground = noBackgroundCollapse && window.getComputedStyle(noBackgroundCollapse).backgroundColor;
+              if (collapseBackground && collapseBackground !== "rgba(0, 0, 0, 0)") errors.push("no-background collapse control must remain background-free");
+            }
           }
           Object.keys(itemById).forEach(function (id) {
             var item = itemById[id];
@@ -1311,10 +1672,13 @@
       instance.getState = function () { return { variant: props.variant, activeId: activeId, expandedIds: expandedIds.slice(), collapsed: isSide ? root.classList.contains("is-collapsed") : false, width: isDesktop ? width : null, overflowIds: isTop ? autoOverflowIds.slice() : [], moreOpen: isTop ? Boolean(root.querySelector("[data-top-nav-more] > .top-nav-tab[aria-expanded='true']")) : false }; };
       instance.addCleanup(function () {
         destroyed = true;
+        cancelScrollbarHide();
         frames.splice(0).forEach(global.cancelAnimationFrame);
         timers.splice(0).forEach(global.clearTimeout);
         if (flyoutCloseTimer) global.clearTimeout(flyoutCloseTimer);
         cleanup.splice(0).reverse().forEach(function (task) { task(); });
+        destroyTopMenuPortal();
+        destroyActionMenuPortals();
       });
       return instance;
     }

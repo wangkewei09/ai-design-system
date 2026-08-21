@@ -10,6 +10,7 @@
   border: 0;
   border-radius: var(--b2b-radius-pill);
   background: var(--badge-bg);
+  box-shadow: none;
   color: var(--b2b-neutral-0);
   font-size: var(--b2b-font-size-10);
   font-style: normal;
@@ -32,14 +33,22 @@
 }
 
 .source-badge.is-icon {
+  position: relative;
   width: var(--badge-size);
   min-width: var(--badge-size);
   padding: 0;
 }
 
 .source-badge.is-icon .b2b-icon {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  place-items: center;
   font-size: 8px;
   font-variation-settings: "opsz" 8, "wght" 700, "FILL" 1;
+  line-height: 1;
 }
 
 .source-badge.is-red { --badge-bg: var(--b2b-red-500); }
@@ -50,15 +59,23 @@
 .source-badge.is-orange { --badge-bg: var(--b2b-orange-600); }
 .source-badge.is-cyan { --badge-bg: var(--b2b-cyan-600); }
 
+.source-badge.is-appearance-fill {
+  border: 0;
+  background: var(--badge-bg);
+  box-shadow: none;
+}
+
 .source-badge.is-appearance-fill-stroke,
 .source-badge.is-outline {
   border: 0;
+  background: var(--badge-bg);
   box-shadow: 0 0 0 2px var(--b2b-neutral-0);
 }
 
 .source-badge.is-appearance-inner-stroke {
   border: 1px solid var(--b2b-neutral-600);
   background: transparent;
+  box-shadow: none;
   color: var(--b2b-color-text-secondary);
 }
 
@@ -1059,21 +1076,25 @@
 }
 
 .source-corner-badge.is-triangle {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border: 0;
   clip-path: polygon(0 0, 100% 0, 0 100%);
   background: var(--b2b-red-500);
 }
 
 .source-corner-badge.is-triangle::after {
+  display: grid;
   position: absolute;
-  top: 1px;
-  left: 1px;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  place-items: center;
   color: var(--b2b-neutral-0);
   content: "bolt";
   font-family: "Material Symbols Outlined";
-  font-size: 13px;
+  font-size: 10px;
   font-variation-settings: "FILL" 1, "wght" 700;
   line-height: 1;
 }
@@ -1093,14 +1114,19 @@
 }
 
 .source-corner-badge.is-flag::after {
+  display: grid;
   position: absolute;
   top: 1px;
-  left: 1px;
+  left: 0;
+  width: 14px;
+  height: 12px;
+  place-items: center;
   color: var(--b2b-neutral-0);
   content: "star";
   font-family: "Material Symbols Outlined";
-  font-size: 11px;
+  font-size: 9px;
   font-variation-settings: "FILL" 1, "wght" 600;
+  line-height: 1;
 }
 
 .badge-chat-card > .source-corner-badge,
@@ -1134,6 +1160,12 @@
   position: absolute;
   top: 0;
   right: 0;
+}
+
+[data-component-api-docs-id="C-33"] .component-api-docs-preview {
+  min-height: 200px;
+  background-image: radial-gradient(circle, var(--b2b-color-border-surface) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 @media (max-width: 960px) {

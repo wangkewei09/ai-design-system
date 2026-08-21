@@ -3,7 +3,7 @@
 
   var D = global.B2BDesignSource;
   var scriptUrl = document.currentScript && document.currentScript.src ? document.currentScript.src : document.baseURI;
-  var loaderUrl = new URL("../runtime/loader.js?v=20260814-c12-action-footer-layout-v1", scriptUrl).href;
+  var loaderUrl = new URL("../runtime/loader.js?v=20260821-c12-hover-gap-v3", scriptUrl).href;
   var loaderPromise = null;
 
   function escapeHtml(value) {

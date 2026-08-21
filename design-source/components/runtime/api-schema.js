@@ -12,6 +12,7 @@
       "danger": { "type": "boolean", "required": false },
       "disabled": { "type": "boolean", "required": false },
       "selected": { "type": "boolean", "required": false },
+      "action": { "type": "boolean", "required": false },
       "divider": { "type": "boolean", "required": false }
     };
     if (depth < 3) {
@@ -30,7 +31,8 @@
         "non-divider items require a non-empty label",
         "children are limited to the cascade variant and three levels",
         "description is limited to the complex-information variant",
-        "selected requires selection mode and cannot be disabled"
+        "selected is limited to the selection-menu variant, requires selection mode and cannot be disabled",
+        "action is limited to create-menu leaf items"
       ]
     };
   }
@@ -177,6 +179,12 @@
           "required": false,
           "default": false,
           "description": "禁用组件；禁用按钮不响应点击或原生键盘激活。"
+        },
+        "tooltip": {
+          "type": "boolean",
+          "required": false,
+          "default": true,
+          "description": "是否渲染可见 Tooltip。仅当包含组件已有清晰语境且仍保留 aria-label 时可设为 false，例如 Dialog 关闭按钮。"
         },
         "items": {
           "type": "array",
@@ -337,9 +345,11 @@
       "capabilities": {
         "sizes": ["mini", "small", "medium", "large", "xlarge"],
         "sizePixels": { "mini": 24, "small": 28, "medium": 32, "large": 36, "xlarge": 40 },
-        "callerOwnedItemContent": ["icon", "disabled", "auxiliary"],
+        "callerOwnedItemContent": ["icon", "disabled", "auxiliary", "create action"],
         "maxCascadeDepth": 3,
-        "panelPadding": 4
+        "panelPadding": { "block": 8, "inline": 4 },
+        "itemPaddingInline": 12,
+        "submenuGap": 0
       },
       "metrics": {
         "defaultSize": "medium",
@@ -351,10 +361,10 @@
       "props": {
         "variant": {
           "type": "enum",
-          "values": ["基础下拉菜单", "级联菜单", "辅助标题", "分组", "动态菜单", "复杂信息菜单项", "上下文菜单"],
+          "values": ["基础下拉菜单", "级联菜单", "辅助标题", "分组", "动态菜单", "创建菜单", "选择菜单", "复杂信息菜单项", "上下文菜单"],
           "default": "基础下拉菜单"
         },
-        "mode": { "type": "enum", "values": ["action", "selection"], "default": "action" },
+        "mode": { "type": "enum", "values": ["action", "selection"], "default": "action", "description": "选择菜单固定为 selection；其余 variant 固定为 action。" },
         "triggerMode": { "type": "enum", "values": ["click", "hover"], "default": "click" },
         "size": {
           "type": "enum",
@@ -390,6 +400,7 @@
         "b2b:menu-open",
         "b2b:menu-close",
         "b2b:menu-select",
+        "b2b:menu-load-more",
         "b2b:submenu-open",
         "b2b:submenu-close"
       ],
@@ -400,7 +411,10 @@
         "ArrowUp",
         "ArrowDown",
         "ArrowRight",
-        "ArrowLeft"
+        "ArrowLeft",
+        "Home",
+        "End",
+        "Tab"
       ],
       "styleSource": [
         "shared/base.css",
@@ -471,14 +485,18 @@
       "id": "C-10",
       "name": "colorPicker",
       "additionalProperties": false,
-      "selection": "Use full for precise preset/custom color work; use simple for a small, predictable palette, with dropdown only when a trigger-controlled popup is needed.",
+      "selection": "Use full for presets plus More color, simple for preset-only selection, and value for adjustment-only work. Choose trigger and size independently.",
       "props": {
-        "variant": { "type": "enum", "values": ["full", "simple"], "default": "full" },
-        "dropdown": { "type": "boolean", "default": false },
-        "open": { "type": "boolean", "default": false }
+        "variant": { "type": "enum", "values": ["full", "simple", "value"], "default": "full" },
+        "trigger": { "type": "enum", "values": ["swatch", "swatch-value"], "default": "swatch-value" },
+        "size": { "type": "enum", "values": ["mini", "small", "medium", "large"], "default": "medium" },
+        "value": { "type": "string", "default": "#004CFF" },
+        "alpha": { "type": "number", "default": 100 },
+        "open": { "type": "boolean", "default": false },
+        "disabled": { "type": "boolean", "default": false }
       },
       "events": ["b2b:color-change", "b2b:color-picker-open", "b2b:color-picker-close"],
-      "keyboard": ["Tab", "Enter", "Space", "Escape", "ArrowLeft", "ArrowRight", "Home", "End"],
+      "keyboard": ["Tab", "Enter", "Space", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"],
       "styleSource": [
         "C-10-color-picker/styles.css"
       ],
@@ -588,7 +606,7 @@
         "items": {
           "type": "array",
           "required": true,
-          "item": { "type": "object", "additionalProperties": false, "fields": { "id": "string", "label": "string", "icon": "string", "badge": "string|number|null", "disabled": "boolean", "children": "same strict item[]", "actionItems": "{id,label,danger?,disabled?}[]" } },
+          "item": { "type": "object", "additionalProperties": false, "fields": { "id": "string", "label": "string", "icon": "string", "badge": "string|number|null", "disabled": "boolean", "children": "same strict item[]", "actionItems": "{id,label,icon?,danger?,disabled?,children?}[]; action-only, recursive to 3 levels" } },
           "description": "Caller-owned navigation data. Nested items reject unknown fields and preserve the variant depth limit."
         },
         "activeId": {
@@ -793,9 +811,9 @@
       "props": {
         "variant": {
           "type": "enum",
-          "values": ["default-pagination", "small-pagination", "minimal", "with-page-size", "with-jumper"],
+          "values": ["default-pagination", "small-pagination", "minimal"],
           "required": false,
-          "default": "with-jumper"
+          "default": "default-pagination"
         },
         "current": {
           "type": "number",
@@ -813,6 +831,16 @@
           "default": [4, 5, 6, 7, 8]
         },
         "showTotal": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "showPageSize": {
+          "type": "boolean",
+          "required": false,
+          "default": true
+        },
+        "showJumper": {
           "type": "boolean",
           "required": false,
           "default": true
@@ -1951,30 +1979,31 @@
       "props": {
         "variant": {
           "type": "enum",
-          "values": ["dot", "character-solid", "character-plain", "icon-status", "corner-triangle", "corner-rectangle", "corner-flag"],
+          "values": ["dot", "character", "icon", "corner"],
           "required": false,
-          "default": "character-solid"
+          "default": "dot"
         },
         "color": {
           "type": "enum",
-          "values": ["red", "gray", "green", "blue"],
+          "values": ["red", "gray", "green", "blue", "yellow", "carmine"],
           "required": false,
           "default": "red"
         },
         "size": {
           "type": "number",
           "required": false,
-          "default": 14
+          "default": 8
         },
         "text": {
           "type": "string",
           "required": false,
-          "default": "99+"
+          "default": ""
         },
         "icon": {
-          "type": "string",
+          "type": "enum",
+          "values": ["", "check", "priority_high", "chat_bubble", "tag"],
           "required": false,
-          "default": "check"
+          "default": ""
         },
         "appearance": {
           "type": "enum",
@@ -1982,10 +2011,16 @@
           "required": false,
           "default": "fill"
         },
+        "cornerShape": {
+          "type": "enum",
+          "values": ["triangle", "rectangle", "flag"],
+          "required": false,
+          "default": "triangle"
+        },
         "label": {
           "type": "string",
           "required": false,
-          "default": "99 unread items"
+          "default": "Unread"
         }
       },
       "events": [],
@@ -2327,36 +2362,30 @@
       "name": "dataTable",
       "additionalProperties": false,
       "props": {
-        "variant": {
-          "type": "enum",
-          "values": ["basic", "selection", "fixed", "tree", "grouped", "editable"],
-          "required": false,
-          "default": "basic"
-        },
-        "density": {
-          "type": "enum",
-          "values": ["compact", "standard", "comfortable"],
-          "required": false,
-          "default": "standard"
-        },
+        "variant": { "type": "enum", "values": ["default", "traditional", "tree", "grouped", "nested"], "required": false, "default": "default" },
+        "density": { "type": "enum", "values": ["compact", "standard", "comfortable"], "required": false, "default": "standard" },
+        "multiLevelHeader": { "type": "boolean", "required": false, "default": false },
         "columns": {
           "type": "array",
-          "required": false,
+          "required": true,
           "item": {
             "type": "object",
             "additionalProperties": false,
             "fields": {
               "key": { "type": "string", "required": true },
               "label": { "type": "string", "required": true },
-              "type": { "type": "enum", "values": ["text", "datetime", "status", "actions"], "required": true },
+              "type": { "type": "enum", "values": ["text", "tree", "avatar", "tag", "status", "number", "switch", "actions"], "required": true },
               "sortable": { "type": "boolean", "required": true },
-              "truncate": { "type": "boolean", "required": true }
+              "truncate": { "type": "boolean", "required": true },
+              "filterOptions": { "type": "array", "required": false, "item": { "type": "string" } },
+              "headerGroup": { "type": "string", "required": false },
+              "editable": { "type": "boolean", "required": false }
             }
           }
         },
         "rows": {
           "type": "array",
-          "required": false,
+          "required": true,
           "item": {
             "type": "object",
             "additionalProperties": false,
@@ -2364,6 +2393,10 @@
               "id": { "type": "string", "required": true },
               "label": { "type": "string", "required": false },
               "checked": { "type": "boolean", "required": true },
+              "parentId": { "type": "string", "required": false },
+              "expanded": { "type": "boolean", "required": false },
+              "group": { "type": "string", "required": false },
+              "detail": { "type": "string", "required": false },
               "cells": {
                 "type": "array",
                 "required": true,
@@ -2374,8 +2407,11 @@
                     "columnKey": { "type": "string", "required": true },
                     "text": { "type": "string", "required": false },
                     "sortValue": { "type": "string|number", "required": false },
-                    "tone": { "type": "enum", "values": ["neutral", "blue", "green", "red", "orange", "purple", "cyan", "yellow"], "required": false },
-                    "icon": { "type": "string|null", "required": false },
+                    "tone": { "type": "enum", "values": ["neutral", "gray", "blue", "green", "red", "orange", "purple", "cyan", "yellow"], "required": false },
+                    "avatarText": { "type": "string", "required": false },
+                    "avatarImage": { "type": "string", "required": false },
+                    "checked": { "type": "boolean", "required": false },
+                    "disabled": { "type": "boolean", "required": false },
                     "actions": {
                       "type": "array",
                       "required": false,
@@ -2385,7 +2421,7 @@
                         "fields": {
                           "id": { "type": "string", "required": true },
                           "label": { "type": "string", "required": true },
-                          "tone": { "type": "enum", "values": ["default", "danger"], "required": true },
+                          "tone": { "type": "enum", "values": ["default", "danger"], "required": false },
                           "disabled": { "type": "boolean", "required": true }
                         }
                       }
@@ -2399,33 +2435,50 @@
         "pagination": {
           "type": "object",
           "required": false,
-          "default": { "ownership": "external" },
+          "default": { "visible": false },
           "item": {
             "type": "object",
             "additionalProperties": false,
             "fields": {
-              "ownership": { "type": "enum", "values": ["external", "internal"], "required": true },
+              "visible": { "type": "boolean", "required": true },
               "total": { "type": "number", "required": false },
-              "current": { "type": "number", "required": false },
-              "pageSize": { "type": "number", "required": false }
+              "current": { "type": "number", "required": false }
             }
           }
         },
-        "primaryLabel": {
-          "type": "string",
-          "required": false
+        "toolbar": {
+          "type": "object",
+          "required": false,
+          "default": { "visible": false },
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "visible": { "type": "boolean", "required": true },
+              "showTitle": { "type": "boolean", "required": false },
+              "showButtonGroup": { "type": "boolean", "required": false },
+              "title": { "type": "string", "required": false },
+              "searchPlaceholder": { "type": "string", "required": false },
+              "searchLabel": { "type": "string", "required": false },
+              "actions": { "type": "array", "required": false, "item": { "type": "object", "additionalProperties": false, "fields": { "id": { "type": "string", "required": true }, "label": { "type": "string", "required": true }, "variant": { "type": "enum", "values": ["primary", "danger", "secondary-blue", "secondary-danger", "secondary-gray"], "required": true }, "disabled": { "type": "boolean", "required": true } } } }
+            }
+          }
         },
-        "secondaryLabel": {
-          "type": "string",
-          "required": false
+        "batchActions": {
+          "type": "object", "required": false, "default": { "visible": false },
+          "item": { "type": "object", "additionalProperties": false, "fields": {
+            "visible": { "type": "boolean", "required": true },
+            "actions": { "type": "array", "required": false, "item": { "type": "object", "additionalProperties": false, "fields": { "id": { "type": "string", "required": true }, "label": { "type": "string", "required": true }, "variant": { "type": "enum", "values": ["primary", "danger", "secondary-blue", "secondary-danger", "secondary-gray"], "required": true }, "disabled": { "type": "boolean", "required": true } } } }
+          } }
         },
-        "searchPlaceholder": {
-          "type": "string",
-          "required": false
-        },
-        "searchLabel": {
-          "type": "string",
-          "required": false
+        "fixedColumns": {
+          "type": "object", "required": false, "default": { "leading": false, "trailing": false, "leadingWidth": "standard", "trailingWidth": "standard" },
+          "item": { "type": "object", "additionalProperties": false, "fields": {
+            "leading": { "type": "boolean", "required": true },
+            "trailing": { "type": "boolean", "required": true },
+            "leadingWidth": { "type": "enum", "values": ["compact", "standard", "wide"], "required": true },
+            "trailingWidth": { "type": "enum", "values": ["compact", "standard", "wide"], "required": true }
+          } }
         },
         "ariaLabel": {
           "type": "string",
@@ -2439,14 +2492,23 @@
         "b2b:table-select-all",
         "b2b:table-selection-change",
         "b2b:table-row-action",
-        "b2b:table-page-change"
+        "b2b:table-toolbar-action",
+        "b2b:table-batch-action",
+        "b2b:table-switch-change",
+        "b2b:table-expand-change",
+        "b2b:table-edit-start",
+        "b2b:table-edit-commit",
+        "b2b:table-edit-cancel",
+        "b2b:table-page-change",
+        "b2b:table-page-size-change"
       ],
       "keyboard": [
         "Enter",
         "Space",
         "Escape",
         "ArrowUp",
-        "ArrowDown"
+        "ArrowDown",
+        "Tab"
       ],
       "styleSource": [
         "shared/popup-layout.css",
@@ -2458,8 +2520,10 @@
         "C-11-checkbox/styles.css",
         "C-15-pagination/styles.css",
         "C-21-input/styles.css",
+        "C-23-select/styles.css",
+        "C-27-switch/styles.css",
         "C-32-avatar/styles.css",
-        "C-36-empty-state/styles.css",
+        "C-33-badge/styles.css",
         "C-42-tag/styles.css"
       ],
       "domSource": "shared/specimen-runtime.js",
@@ -2673,32 +2737,33 @@
       "name": "dialog",
       "additionalProperties": false,
       "props": {
-        "variant": { "type": "enum", "values": ["confirmation", "form", "task", "destructive"], "default": "form" },
-        "title": {
-          "type": "string",
-          "required": false,
-          "default": "I am the title"
-        },
-        "body": {
-          "type": "string",
-          "required": false,
-          "default": "This is the title description information"
-        },
-        "size": {
-          "type": "enum",
-          "values": ["small", "medium", "large", "extra-large"],
-          "required": false,
-          "default": "small"
-        },
+        "variant": { "type": "enum", "values": ["confirmation", "notification", "success", "warning", "error", "destructive", "form", "task", "choice", "settings", "preferences", "subscription"], "default": "confirmation" },
+        "title": { "type": "string", "required": false, "default": "确认操作？" },
+        "body": { "type": "string", "required": false, "default": "完成后将立即生效。" },
         "description": { "type": "string", "default": "" },
+        "size": { "type": "enum", "values": ["small", "medium", "large", "extra-large"], "required": false, "default": "small" },
+        "placement": { "type": "enum", "values": ["center", "top"], "default": "center" },
+        "scrollable": { "type": "boolean", "default": false },
         "open": { "type": "boolean", "default": false },
         "closable": { "type": "boolean", "default": true },
         "closeOnBackdrop": { "type": "boolean", "default": true },
         "closeOnEscape": { "type": "boolean", "default": true },
         "confirmLabel": { "type": "string", "default": "确认" },
-        "cancelLabel": { "type": "string", "default": "取消" },
+        "cancelLabel": { "type": "string|null", "default": "取消" },
+        "alternativeLabel": { "type": "string|null", "default": null },
+        "confirmLoading": { "type": "boolean", "default": false },
+        "confirmDisabled": { "type": "boolean", "default": false },
         "fields": { "type": "array", "default": [], "item": { "additionalProperties": false, "fields": ["label", "value", "placeholder"] } },
-        "items": { "type": "array", "default": [], "item": { "additionalProperties": false, "fields": ["label", "checked"] } }
+        "items": { "type": "array", "default": [], "item": { "additionalProperties": false, "fields": ["label", "checked"] } },
+        "choices": { "type": "array", "default": [] },
+        "selectedChoice": { "type": "number", "default": 0 },
+        "tabs": { "type": "array", "default": [] },
+        "activeTab": { "type": "number", "default": 0 },
+        "permissions": { "type": "array", "default": [] },
+        "selectedPermission": { "type": "string", "default": "" },
+        "switches": { "type": "array", "default": [], "item": { "additionalProperties": false, "fields": ["label", "description", "checked", "disabled", "loading"] } },
+        "subscriptions": { "type": "array", "default": [], "item": { "additionalProperties": false, "fields": ["label", "detail", "initial", "subscribed", "actionLabel", "subscribedLabel"] } },
+        "searchPlaceholder": { "type": "string", "default": "搜索" }
       },
       "events": [
         "b2b:dialog-action",
@@ -2709,6 +2774,21 @@
         "Tab"
       ],
       "styleSource": [
+        "shared/base.css",
+        "shared/popup-layout.css",
+        "C-01-button-overview/styles.css",
+        "C-02-basic-button/styles.css",
+        "C-04-icon-button/styles.css",
+        "C-08-dropdown-menu/styles.css",
+        "C-11-checkbox/styles.css",
+        "C-21-input/styles.css",
+        "C-22-radio/styles.css",
+        "C-23-select/styles.css",
+        "C-27-switch/styles.css",
+        "C-32-avatar/styles.css",
+        "C-33-badge/styles.css",
+        "C-41-tabs/styles.css",
+        "C-44-tooltip/styles.css",
         "C-45-dialog/styles.css"
       ],
       "domSource": "shared/specimen-runtime.js",

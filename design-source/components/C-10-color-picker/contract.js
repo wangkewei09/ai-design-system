@@ -2,5 +2,5 @@
   "use strict";
   var D = window.B2BDesignSource;
   D.componentContractConfigs = D.componentContractConfigs || [];
-  D.componentContractConfigs.push(["C-10", "Color Picker", "从全量或简化色板中选择颜色，并支持自定义色值。", "color-picker", "色板背景容器|预设色块|色彩选择区|色相条|自定义色值输入|不透明度设定|当前选中色色块", "full|simple", "follow-trigger|compact-panel|full-panel", "default|hover|pressed|selected|expanded|error", "full 包含预设色与自定义色板，用于精确配色；simple 只保留少量高频色，用于快速设置。颜色编码、透明度与选中色必须同步；状态不只依赖颜色，选中态同时显示勾选图标。", "color-picker.*|input.*|popover.*|focus.ring|color.extended.*|space.*"]);
+  D.componentContractConfigs.push(["C-10", "Color Picker", "通过统一触发器打开完整、简单或仅调色面板，并同步颜色与透明度。", "color-picker", "颜色触发器|当前色色块|当前色值|弹层面板|预设色块|More color 入口|二维色域|色相条|透明度条|HEX 与 RGB 输入", "full|simple|value", "mini|small|medium|large", "default|hover|pressed|focus|selected|open|disabled|error|transparent", "full 提供固定色板与 More color 调色区；simple 只提供含无颜色项的预设色板；value 只提供二维色域、色相、透明度与 HEX/RGB。面板模型、触发器 swatch/swatch-value 与 mini/small/medium/large 尺寸正交组合；disabled 与 open 不得同时为 true。", "color-picker.*|input.*|popover.*|focus.ring|color.extended.*|space.*"]);
 })();

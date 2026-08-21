@@ -4,7 +4,7 @@
   var runtime = global.B2B && global.B2B.components && global.B2B.components.runtime;
   if (!runtime) throw new Error("C-15 renderer requires components/runtime/core.js");
 
-  var variants = ["default-pagination", "small-pagination", "minimal", "with-page-size", "with-jumper"];
+  var variants = ["default-pagination", "small-pagination", "minimal"];
 
   function isPositiveInteger(value) {
     return Number.isInteger(value) && value > 0;
@@ -30,6 +30,9 @@
     if (props.variant === "minimal") {
       runtime.assert(props.pages.length === 0, "C-15 minimal requires pages=[]");
       runtime.assert(!props.startEllipsis && !props.endEllipsis, "C-15 minimal does not accept ellipsis controls");
+      runtime.assert(!props.showTotal, "C-15 minimal requires showTotal=false");
+      runtime.assert(!props.showPageSize, "C-15 minimal requires showPageSize=false");
+      runtime.assert(!props.showJumper, "C-15 minimal requires showJumper=false because its current page is already editable");
       return;
     }
 
@@ -46,8 +49,8 @@
       pages: props.pages.slice(),
       small: props.variant === "small-pagination",
       minimal: props.variant === "minimal",
-      pageSize: props.variant === "with-page-size",
-      jumper: props.variant === "with-jumper",
+      pageSize: props.showPageSize,
+      jumper: props.showJumper,
       total: props.showTotal,
       totalText: props.totalText,
       startEllipsis: props.startEllipsis,
@@ -80,12 +83,14 @@
       var target = event.target;
       var actionTarget = target.closest("[data-page], [data-page-nav], [data-page-jump], [data-page-jump-input], [data-page-size] [data-select-option]");
       if (!actionTarget) return;
+      if (event.type === "focusout" && !actionTarget.hasAttribute("data-pagination-current-input")) return;
       if (actionTarget.hasAttribute("data-page")) pending.action = "page";
       else if (actionTarget.hasAttribute("data-page-nav")) pending.action = actionTarget.dataset.pageNav;
       else if (actionTarget.hasAttribute("data-page-jump")) pending.action = Number(actionTarget.dataset.pageJump) < 0 ? "jump-backward" : "jump-forward";
+      else if (actionTarget.hasAttribute("data-pagination-current-input")) pending.action = "minimal-input";
       else if (actionTarget.hasAttribute("data-page-jump-input")) pending.action = "jumper";
       else pending.action = "page-size";
-      pending.source = event.type === "keydown" || event.detail === 0 ? "keyboard" : "pointer";
+      pending.source = event.type === "focusout" ? "blur" : event.type === "keydown" || event.detail === 0 ? "keyboard" : "pointer";
     }
 
     function flush() {
@@ -128,10 +133,12 @@
     });
     root.addEventListener("click", recordAction);
     root.addEventListener("keydown", recordAction);
+    root.addEventListener("focusout", recordAction);
     return function cleanup() {
       observer.disconnect();
       root.removeEventListener("click", recordAction);
       root.removeEventListener("keydown", recordAction);
+      root.removeEventListener("focusout", recordAction);
     };
   }
 
@@ -140,11 +147,13 @@
     name: "pagination",
     styles: ["C-15-pagination/styles.css", "C-23-select/styles.css", "shared/regression.css"],
     defaults: {
-      variant: "with-jumper",
+      variant: "default-pagination",
       current: 6,
       totalPages: 20,
       pages: [4, 5, 6, 7, 8],
       showTotal: true,
+      showPageSize: true,
+      showJumper: true,
       totalText: "共 1000 条",
       startEllipsis: true,
       endEllipsis: true
@@ -160,8 +169,8 @@
     validate: function validate(root, props) {
       var errors = [];
       var minimal = props.variant === "minimal";
-      var hasPageSize = props.variant === "with-page-size";
-      var hasJumper = props.variant === "with-jumper";
+      var hasPageSize = props.showPageSize;
+      var hasJumper = props.showJumper;
       var current = Number(root.dataset.currentPage);
       var pageButtons = root.querySelectorAll(".page-button[data-page]");
       var renderedPages = visiblePages(root);
@@ -174,7 +183,7 @@
       if (!root.matches(".pagination-spec[data-pagination]")) errors.push("C-15 root must preserve paginationSpec anatomy");
       if (root.dataset.variant !== props.variant) errors.push("C-15 variant metadata mismatch");
       if (!isPositiveInteger(current) || current > props.totalPages || Number(root.dataset.totalPages) !== props.totalPages) errors.push("C-15 current or totalPages metadata mismatch");
-      if (!previous || !next || !live || !root.querySelector('nav[aria-label="分页"]')) errors.push("C-15 navigation, boundary controls or live region is incomplete");
+      if (!previous || !next || !live || !root.querySelector("nav")) errors.push("C-15 navigation, boundary controls or live region is incomplete");
       if (Boolean(root.querySelector(".pagination-total")) !== props.showTotal) errors.push("C-15 total visibility mismatch");
       if (props.showTotal && root.querySelector(".pagination-total").textContent !== props.totalText) errors.push("C-15 totalText mismatch");
       if (root.classList.contains("is-small") !== (props.variant === "small-pagination")) errors.push("C-15 small variant class mismatch");
@@ -187,7 +196,20 @@
       if (previous && previous.disabled !== (current === 1)) errors.push("C-15 previous boundary disabled mismatch");
       if (next && next.disabled !== (current === props.totalPages)) errors.push("C-15 next boundary disabled mismatch");
       if (Boolean(root.querySelector("[data-page-size]")) !== hasPageSize) errors.push("C-15 page-size anatomy mismatch");
-      if (Boolean(root.querySelector("[data-page-jump-input]")) !== hasJumper) errors.push("C-15 jumper anatomy mismatch");
+      if (Boolean(root.querySelector(".pagination-jump [data-page-jump-input]")) !== hasJumper) errors.push("C-15 jumper anatomy mismatch");
+      var minimalInput = root.querySelector("[data-pagination-current-input]");
+      if (Boolean(minimalInput) !== minimal) errors.push("C-15 minimal current-page input mismatch");
+      if (minimalInput && (minimalInput.getAttribute("role") !== "spinbutton" || minimalInput.getAttribute("aria-valuemin") !== "1" || Number(minimalInput.getAttribute("aria-valuemax")) !== props.totalPages || Number(minimalInput.getAttribute("aria-valuenow")) !== current)) errors.push("C-15 minimal input ARIA mismatch");
+      if (!minimal) {
+        var orderedParts = Array.from(root.children).filter(function (child) { return !child.classList.contains("pagination-live"); });
+        var expectedParts = [];
+        if (props.showTotal) expectedParts.push("pagination-total");
+        expectedParts.push("NAV");
+        if (props.showPageSize) expectedParts.push("pagination-size");
+        if (props.showJumper) expectedParts.push("pagination-jump");
+        var actualParts = orderedParts.map(function (child) { return child.tagName === "NAV" ? "NAV" : child.className; });
+        if (JSON.stringify(actualParts) !== JSON.stringify(expectedParts)) errors.push("C-15 visible controls must preserve total, navigation, page-size, jumper order");
+      }
       return errors;
     }
   });

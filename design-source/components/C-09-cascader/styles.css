@@ -36,10 +36,11 @@
   --cascader-font-size: 14px;
   --cascader-aux-font-size: 12px;
   --cascader-icon-size: 14px;
+  --cascader-trigger-icon-size: var(--cascader-icon-size);
   --cascader-indicator-size: 16px;
   --cascader-check-size: 16px;
   --cascader-option-gap: 8px;
-  --cascader-option-padding: 12px;
+  --cascader-option-padding: var(--b2b-space-2);
   --cascader-column-width: 160px;
   --cascader-column-max-height: 256px;
   --cascader-trigger-padding-start: 12px;
@@ -100,7 +101,10 @@
   --cascader-feedback-height: 56px;
 }
 
-.cascader-demo.is-size-medium { --cascader-trigger-height: 32px; }
+.cascader-demo.is-size-medium {
+  --cascader-trigger-height: 32px;
+  --cascader-trigger-icon-size: var(--cascader-indicator-size);
+}
 
 .cascader-demo.is-size-large {
   --cascader-trigger-height: 36px;
@@ -220,13 +224,13 @@
 
 .cascade-option {
   display: grid;
-  width: calc(100% - 8px);
+  width: 100%;
   height: var(--cascader-option-height);
   min-height: var(--cascader-option-height);
   grid-template-columns: minmax(0, 1fr) var(--cascader-indicator-size);
   align-items: center;
   gap: var(--cascader-option-gap);
-  margin: 0 4px;
+  margin: 0;
   padding: 0 var(--cascader-option-padding);
   overflow: hidden;
   border: 0;
@@ -682,7 +686,7 @@
   height: var(--cascader-trigger-action-size);
   flex: 0 0 var(--cascader-trigger-action-size);
   place-items: center;
-  font-size: var(--cascader-icon-size);
+  font-size: var(--cascader-trigger-icon-size);
 }
 
 .cascade-trigger-actions > .cascade-search-icon {

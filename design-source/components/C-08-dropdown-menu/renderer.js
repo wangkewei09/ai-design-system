@@ -6,13 +6,13 @@
   var adapter = components && components.canonicalAdapter;
   runtime.assert(adapter, "C-08 requires components/runtime/canonical-adapter.js");
 
-  var variants = ["基础下拉菜单", "级联菜单", "辅助标题", "分组", "动态菜单", "复杂信息菜单项", "上下文菜单"];
+  var variants = ["基础下拉菜单", "级联菜单", "辅助标题", "分组", "动态菜单", "创建菜单", "选择菜单", "复杂信息菜单项", "上下文菜单"];
   var sizes = ["mini", "small", "medium", "large", "xlarge"];
   var sizePixels = { mini: 24, small: 28, medium: 32, large: 36, xlarge: 40 };
   var itemHeights = { mini: 24, small: 28, medium: 32, large: 36, xlarge: 40 };
   var complexItemHeights = { mini: 40, small: 44, medium: 48, large: 52, xlarge: 56 };
   var iconSizes = { mini: 12, small: 14, medium: 16, large: 18, xlarge: 20 };
-  var itemKeys = ["label", "icon", "description", "auxiliary", "danger", "disabled", "selected", "divider", "children"];
+  var itemKeys = ["label", "icon", "description", "auxiliary", "danger", "disabled", "selected", "action", "divider", "children"];
 
   function hasOwn(object, key) {
     return Object.prototype.hasOwnProperty.call(object, key);
@@ -43,12 +43,14 @@
       ["description", "auxiliary"].forEach(function (key) {
         runtime.assert(item[key] === undefined || typeof item[key] === "string" && item[key].trim(), itemPath + "." + key + " must be a non-empty string when provided");
       });
-      ["danger", "disabled", "selected"].forEach(function (key) {
+      ["danger", "disabled", "selected", "action"].forEach(function (key) {
         runtime.assert(item[key] === undefined || typeof item[key] === "boolean", itemPath + "." + key + " must be a boolean");
       });
       runtime.assert(!item.selected || props.mode === "selection", itemPath + ".selected requires mode=selection");
       runtime.assert(!(item.selected && item.disabled), itemPath + " cannot be both selected and disabled");
       runtime.assert(item.description === undefined || props.variant === "复杂信息菜单项", itemPath + ".description requires variant=复杂信息菜单项");
+      runtime.assert(!item.action || props.variant === "创建菜单", itemPath + ".action requires variant=创建菜单");
+      runtime.assert(!(item.action && item.selected), itemPath + " action cannot also be selected");
       if (props.variant === "复杂信息菜单项") {
         runtime.assert(typeof item.description === "string" && item.description.trim(), itemPath + ".description is required by the complex-information anatomy");
       }
@@ -68,7 +70,7 @@
     runtime.assert(typeof props.triggerLabel === "string" && props.triggerLabel.trim(), "C-08 triggerLabel cannot be empty");
     assertIcon(props.triggerIcon, "C-08 triggerIcon", true);
     runtime.assert(typeof props.open === "boolean" && typeof props.loading === "boolean" && typeof props.title === "string", "C-08 state props have invalid types");
-    runtime.assert(props.mode !== "selection" || props.variant === "基础下拉菜单", "C-08 mode=selection is limited to 基础下拉菜单");
+    runtime.assert((props.variant === "选择菜单") === (props.mode === "selection"), "C-08 选择菜单 requires mode=selection; other variants require mode=action");
     runtime.assert(props.variant !== "上下文菜单" || props.triggerMode === "click", "C-08 上下文菜单 does not support hover triggerMode");
     runtime.assert(props.variant !== "上下文菜单" || props.mode === "action", "C-08 上下文菜单 is an action menu");
     runtime.assert(props.variant !== "上下文菜单" || props.triggerIcon === null, "C-08 上下文菜单 does not render a triggerIcon");
@@ -78,6 +80,13 @@
     validateItems(props.items, props, "C-08.items", 1);
     if (props.variant === "级联菜单") runtime.assert(props.items.some(function (item) { return Array.isArray(item.children) && item.children.length; }), "C-08 级联菜单 requires children");
     if (props.variant === "分组") runtime.assert(props.items.some(function (item) { return item.divider; }), "C-08 分组 requires a divider");
+    if (props.variant === "创建菜单") {
+      var createActions = props.items.filter(function (item) { return item.action; });
+      runtime.assert(createActions.length === 1, "C-08 创建菜单 requires exactly one action item");
+      runtime.assert(props.items[props.items.length - 1] === createActions[0], "C-08 创建菜单 action must be the final item");
+      runtime.assert(createActions[0].icon === "add", "C-08 创建菜单 action requires the canonical add icon");
+    }
+    if (props.variant === "选择菜单") runtime.assert(props.items.filter(function (item) { return item.selected; }).length === 1, "C-08 选择菜单 requires exactly one selected item");
     if (props.variant === "复杂信息菜单项") runtime.assert(props.items.every(function (item) { return item.divider || item.description; }), "C-08 复杂信息菜单项 requires description on every action item");
   }
 
@@ -125,6 +134,7 @@
       var renderedDisabled = Boolean(node.disabled || node.getAttribute("aria-disabled") === "true");
       if (renderedDisabled !== Boolean(item.disabled)) errors.push(itemPath + " disabled state is out of sync");
       if (node.classList.contains("is-danger") !== Boolean(item.danger)) errors.push(itemPath + " danger state is out of sync");
+      if (node.classList.contains("is-action") !== Boolean(item.action)) errors.push(itemPath + " action state is out of sync");
       if (mode === "selection" && node.getAttribute("aria-selected") !== String(Boolean(item.selected))) errors.push(itemPath + " selected state is out of sync");
       if (item.children) {
         var submenu = node.querySelector(":scope > [data-submenu-panel]");
@@ -144,6 +154,13 @@
     var menuPanel = contextPanel || root.querySelector("[data-popup-panel]");
     var trigger = root.querySelector("[data-popup-trigger]");
     var contextRestoreTarget = null;
+    var loadMoreRequested = false;
+    var loadMoreScrollTimer = 0;
+    var dynamicLayoutFrame = 0;
+    var dynamicLayoutCommitFrame = 0;
+    var dynamicPanelSnapshot = null;
+    var stableDynamicWidth = 0;
+    var restoringDynamicScroll = false;
 
     function detail(source) {
       return { variant: props.variant, mode: props.mode, open: root.classList.contains("is-open"), selected: selectedLabels(root), source: source };
@@ -177,6 +194,86 @@
           label: item.getAttribute("data-menu-label") || ""
         }));
       });
+    }
+    function requestLoadMore(triggerSource) {
+      if (props.variant !== "动态菜单" || props.loading || loadMoreRequested) return;
+      loadMoreRequested = true;
+      runtime.emit(root, "b2b:menu-load-more", Object.assign(detail("canonical-interaction"), {
+        trigger: triggerSource,
+        itemCount: props.items.filter(function (item) { return !item.divider; }).length
+      }));
+    }
+    function lockDynamicWidth(panel) {
+      if (!panel) return;
+      if (!stableDynamicWidth) {
+        stableDynamicWidth = Math.max(56, Math.min(420, Math.ceil(panel.getBoundingClientRect().width / 4) * 4));
+      }
+      panel.style.width = stableDynamicWidth + "px";
+    }
+    function prepareDynamicLoadingRow(panel) {
+      var loadingRow = panel && panel.querySelector(":scope > .menu-loading-row");
+      if (!loadingRow) return;
+      loadingRow.setAttribute("role", "status");
+      loadingRow.setAttribute("aria-label", "正在加载");
+      var loadingText = loadingRow.querySelector(":scope > span:not(.b2b-icon)");
+      if (loadingText) loadingText.setAttribute("aria-hidden", "true");
+    }
+    function captureDynamicPanel(panel) {
+      if (!panel) return;
+      lockDynamicWidth(panel);
+      var loadingRow = panel.querySelector(":scope > .menu-loading-row");
+      dynamicPanelSnapshot = {
+        scrollTop: panel.scrollTop,
+        atBottom: panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 4,
+        actionableCount: panel.querySelectorAll(":scope > .demo-menu-item").length,
+        hasLoading: Boolean(loadingRow),
+        loadingAnchorOffset: loadingRow ? loadingRow.offsetTop - panel.scrollTop : null
+      };
+    }
+    function restoreDynamicPanel(panel) {
+      if (!panel) return;
+      lockDynamicWidth(panel);
+      restoringDynamicScroll = true;
+      var snapshot = dynamicPanelSnapshot;
+      var nextItems = panel.querySelectorAll(":scope > .demo-menu-item");
+      if (snapshot && snapshot.hasLoading && !panel.querySelector(":scope > .menu-loading-row") && nextItems[snapshot.actionableCount]) {
+        panel.scrollTop = Math.max(0, nextItems[snapshot.actionableCount].offsetTop - snapshot.loadingAnchorOffset);
+      } else if (snapshot && snapshot.atBottom) {
+        panel.scrollTop = Math.max(0, panel.scrollHeight - panel.clientHeight);
+      } else if (snapshot) {
+        panel.scrollTop = Math.min(snapshot.scrollTop, Math.max(0, panel.scrollHeight - panel.clientHeight));
+      }
+      captureDynamicPanel(panel);
+      global.cancelAnimationFrame(dynamicLayoutCommitFrame);
+      dynamicLayoutCommitFrame = global.requestAnimationFrame(function () {
+        dynamicLayoutCommitFrame = 0;
+        restoringDynamicScroll = false;
+      });
+    }
+    function replaceDynamicPanel(nextPanel) {
+      if (menuPanel) menuPanel.removeEventListener("scroll", onDynamicScroll);
+      menuPanel = nextPanel;
+      if (!menuPanel) return;
+      prepareDynamicLoadingRow(menuPanel);
+      menuPanel.addEventListener("scroll", onDynamicScroll, { passive: true });
+      restoreDynamicPanel(menuPanel);
+      if (!props.loading) loadMoreRequested = false;
+    }
+    function onDynamicScroll() {
+      if (!menuPanel || restoringDynamicScroll || props.loading || loadMoreRequested) return;
+      captureDynamicPanel(menuPanel);
+      var remaining = menuPanel.scrollHeight - menuPanel.scrollTop - menuPanel.clientHeight;
+      if (remaining > 4) {
+        global.clearTimeout(loadMoreScrollTimer);
+        loadMoreScrollTimer = 0;
+        return;
+      }
+      global.clearTimeout(loadMoreScrollTimer);
+      loadMoreScrollTimer = global.setTimeout(function () {
+        loadMoreScrollTimer = 0;
+        captureDynamicPanel(menuPanel);
+        requestLoadMore("scroll");
+      }, 80);
     }
     function onSubmenuState(event) {
       var state = event.detail || {};
@@ -227,17 +324,36 @@
         });
       });
     }
+    var contentObserver = new MutationObserver(function (records) {
+      if (props.variant !== "动态菜单" || !records.some(function (record) { return record.type === "childList"; })) return;
+      replaceDynamicPanel(root.querySelector("[data-popup-panel][data-c08-dynamic]"));
+    });
+    contentObserver.observe(root, { childList: true });
     root.addEventListener("click", onClick);
     root.addEventListener("b2b:c08-submenu-state", onSubmenuState);
     if (contextPanel) root.addEventListener("contextmenu", onContextMenu);
+    if (props.variant === "动态菜单" && menuPanel) {
+      prepareDynamicLoadingRow(menuPanel);
+      menuPanel.addEventListener("scroll", onDynamicScroll, { passive: true });
+      dynamicLayoutFrame = global.requestAnimationFrame(function () {
+        dynamicLayoutFrame = 0;
+        captureDynamicPanel(menuPanel);
+      });
+    }
 
     return function cleanup() {
       global.cancelAnimationFrame(contextMotionFrame);
       global.cancelAnimationFrame(contextMotionCommitFrame);
+      global.cancelAnimationFrame(dynamicLayoutFrame);
+      global.cancelAnimationFrame(dynamicLayoutCommitFrame);
+      global.clearTimeout(loadMoreScrollTimer);
+      root.dispatchEvent(new CustomEvent("b2b:c08-dispose", { bubbles: true }));
       observer.disconnect();
+      contentObserver.disconnect();
       root.removeEventListener("click", onClick);
       root.removeEventListener("b2b:c08-submenu-state", onSubmenuState);
       if (contextPanel) root.removeEventListener("contextmenu", onContextMenu);
+      if (props.variant === "动态菜单" && menuPanel) menuPanel.removeEventListener("scroll", onDynamicScroll);
     };
   }
 
@@ -261,7 +377,10 @@
     render: function render(props, H) {
       assertProps(props);
       var items = sourceItems(props.items, props.mode);
-      if (props.loading) items.push({ loading: "加载更多" });
+      if (props.loading) {
+        var firstBottomAction = items.findIndex(function (item) { return item.action; });
+        items.splice(firstBottomAction < 0 ? items.length : firstBottomAction, 0, { loading: "加载中" });
+      }
       return H.sourceDropdownMenu({
         variant: props.variant,
         static: false,
@@ -275,13 +394,11 @@
         title: props.title,
         items: items,
         open: props.open,
-        panelAttrs: props.variant === "上下文菜单" ? "" : 'data-popup-panel aria-hidden="' + String(!props.open) + '"'
+        panelAttrs: props.variant === "上下文菜单" ? "" : 'data-popup-panel' + (props.variant === "动态菜单" ? ' data-c08-dynamic' : '') + ' aria-hidden="' + String(!props.open) + '" aria-busy="' + String(props.loading) + '"'
       });
     },
     bind: bindEventBridge,
-    update: function update() {
-      runtime.assert(false, "C-08 does not support update(); destroy and recreate the instance");
-    },
+    update: "rerender",
     validate: function validate(root, props) {
       var errors = [];
       var panel = root.querySelector("[data-popup-panel], [data-context-menu-panel], .context-menu-panel");
@@ -310,22 +427,26 @@
           return !submenu || owner.getAttribute("aria-haspopup") !== "menu" || owner.getAttribute("aria-expanded") !== String(submenu.getAttribute("aria-hidden") === "false") || owner.getAttribute("aria-disabled") === "true" && owner.getAttribute("tabindex") !== "-1";
         })) errors.push("C-08 cascade anatomy or submenu ARIA is incomplete");
       }
-      if (props.variant === "辅助标题" && (!panel || !panel.querySelector(":scope > .menu-group-title"))) errors.push("C-08 title anatomy is incomplete");
-      if (props.variant === "分组" && (!panel || !panel.querySelector(":scope > .menu-divider"))) errors.push("C-08 grouped anatomy is incomplete");
-      if (props.variant === "动态菜单" && props.loading && (!panel || !panel.querySelector(":scope > .menu-loading-row"))) errors.push("C-08 loading anatomy is incomplete");
+      if (props.variant === "辅助标题" && (!panel || !panel.querySelector(":scope > .menu-group-title[data-menu-auxiliary-title]"))) errors.push("C-08 title anatomy is incomplete");
+      if (props.variant === "分组" && (!panel || !panel.querySelector(":scope > .menu-divider") || panel.querySelector(":scope > .menu-group-title[data-menu-structural-title]"))) errors.push("C-08 grouped anatomy must use dividers without titles");
+      if (props.variant === "动态菜单" && (panel && panel.getAttribute("aria-busy") !== String(props.loading) || props.loading && (!panel || !panel.querySelector(":scope > .menu-loading-row[role='status'][aria-label='正在加载']")))) errors.push("C-08 loading anatomy is incomplete");
       if (props.variant === "复杂信息菜单项" && (!panel || !panel.querySelector(".menu-item-main small"))) errors.push("C-08 complex information anatomy is incomplete");
       if (root.isConnected && panel) {
         var style = getComputedStyle(panel);
-        if (style.padding !== "4px") errors.push("C-08 panel padding must remain 4px");
+        if (style.paddingTop !== "8px" || style.paddingBottom !== "8px" || style.paddingLeft !== "4px" || style.paddingRight !== "4px") errors.push("C-08 panel padding must be 8px block / 4px inline");
         if (style.backgroundColor === "transparent" || style.backgroundColor === "rgba(0, 0, 0, 0)") errors.push("C-08 canonical surface background is missing");
         if (parseFloat(style.borderTopWidth) < 1) errors.push("C-08 canonical surface border is missing");
+        if (style.borderRadius !== "6px") errors.push("C-08 surface must use Radius-S (6px)");
         if (style.boxShadow === "none") errors.push("C-08 canonical float shadow is missing");
+        var maxWidthIsSafe = props.variant === "上下文菜单" ? panel.getBoundingClientRect().width <= 420.6 : style.maxWidth === "420px";
+        if (style.minWidth !== "55px" || !maxWidthIsSafe || style.maxHeight !== "480px") errors.push("C-08 surface bounds must remain 55px / 420px / 480px");
         if (style.clipPath !== "none" || style.transitionProperty.indexOf("clip-path") >= 0) errors.push("C-08 menu motion must not clip the float shadow");
         var firstRenderedItem = panel.querySelector(":scope > .demo-menu-item");
         if (firstRenderedItem) {
           var firstItemStyle = getComputedStyle(firstRenderedItem);
           var expectedItemHeight = props.variant === "复杂信息菜单项" ? complexItemHeights[props.size] : itemHeights[props.size];
           if (parseFloat(firstItemStyle.minHeight) !== expectedItemHeight) errors.push("C-08 item height geometry is out of sync");
+          if (firstItemStyle.paddingLeft !== "12px" || firstItemStyle.paddingRight !== "12px") errors.push("C-08 item inline padding must remain 12px");
           var firstItemIcon = firstRenderedItem.querySelector(":scope > .menu-item-main > .b2b-icon:first-child, :scope > .b2b-icon:last-child");
           if (firstItemIcon && parseFloat(getComputedStyle(firstItemIcon).fontSize) !== iconSizes[props.size]) errors.push("C-08 item icon geometry is out of sync");
         }

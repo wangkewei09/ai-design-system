@@ -5,7 +5,7 @@
   var runtimeBase = new URL("./", scriptUrl);
   var componentBase = new URL("../", runtimeBase);
   var pending = Object.create(null);
-  var sourceVersion = "3.3.38-c12-action-footer-layout";
+  var sourceVersion = "3.3.62-c19-date-picker";
 
   function loadScript(url) {
     var resolved = new URL(url, runtimeBase);
@@ -46,7 +46,29 @@
   var directRendererDependencies = {
     "C-12": ["C-12-navigation-menu/source.js"],
     "C-18": ["C-18-data-visualization/source.js"],
-    "C-45": ["C-02-basic-button/renderer.js", "C-04-icon-button/renderer.js", "C-11-checkbox/renderer.js", "C-21-input/renderer.js"]
+    "C-40": [
+      "C-02-basic-button/renderer.js",
+      "C-03-text-button/renderer.js",
+      "C-04-icon-button/renderer.js",
+      "C-11-checkbox/renderer.js",
+      "C-15-pagination/renderer.js",
+      "C-21-input/renderer.js",
+      "C-27-switch/renderer.js",
+      "C-32-avatar/renderer.js",
+      "C-33-badge/renderer.js",
+      "C-42-tag/renderer.js"
+    ],
+    "C-45": [
+      "C-02-basic-button/renderer.js",
+      "C-04-icon-button/renderer.js",
+      "C-11-checkbox/renderer.js",
+      "C-21-input/renderer.js",
+      "C-22-radio/renderer.js",
+      "C-23-select/renderer.js",
+      "C-27-switch/renderer.js",
+      "C-32-avatar/renderer.js",
+      "C-41-tabs/renderer.js"
+    ]
   };
 
   var componentFamilies = Object.freeze({

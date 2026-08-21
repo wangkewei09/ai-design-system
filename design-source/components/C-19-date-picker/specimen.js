@@ -10,7 +10,7 @@
     var datePickerSpec = H.datePickerSpec;
         return row("使用规则", [
           cell("适用", '<ul class="date-rule-list"><li>选择明确的日期或范围</li><li>需要月历上下文</li><li>需要禁用日期或快捷项</li></ul>'),
-          cell("注意", '<ul class="date-rule-list is-note"><li>今天不等于已选择</li><li>范围必须区分起点、经过和终点</li><li>时间选择仅在业务需要精确到时分时出现</li></ul>')
+          cell("注意", '<ul class="date-rule-list is-note"><li>今天不等于已选择</li><li>范围必须区分起点、经过和终点</li><li>时间选择仅在业务需要精确到时分秒时出现</li></ul>')
         ], "输入值和日历状态必须保持同步") + row("使用场景", [
           cell("表单单日", datePickerSpec({ open: false })),
           cell("查询日期范围", datePickerSpec({ range: true, open: false })),

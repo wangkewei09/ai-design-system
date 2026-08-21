@@ -44,11 +44,10 @@
 
   var docsApi = D.componentApiDocs;
   var docsRevision = 0;
-  var parameterKeys = ["variant", "dropdown", "open"];
+  var parameterKeys = ["variant", "trigger", "size", "value", "alpha", "open", "disabled"];
 
   function invalidSelectionReason(selection) {
-    if (selection.variant === "full" && selection.presentation === "dropdown") return "Full 使用内置 More 打开 Custom，不使用 dropdown";
-    if (selection.variant === "simple" && selection.presentation === "inline" && selection.panel === "open") return "Simple inline 没有可展开面板";
+    if (selection.disabled && selection.panel === "open") return "禁用状态不能同时打开面板";
     return "";
   }
 
@@ -59,28 +58,22 @@
   function resolveSelection(selection) {
     var error = invalidSelectionReason(selection);
     if (error) throw new Error(error);
-    var full = selection.variant === "full";
-    var dropdown = !full && selection.presentation === "dropdown";
     var open = selection.panel === "open";
-    var label = full
-      ? "Full · " + (open ? "Custom open" : "Preset closed")
-      : (dropdown ? "Simple dropdown · " + (open ? "Open" : "Closed") : "Simple inline");
-    var description = full
-      ? "Full 同时拥有完整预设色与内置 Custom 面板；More 只改变展开状态，不创建第二套色板。"
-      : (dropdown
-        ? "Simple dropdown 由触发器控制紧凑色板，提交颜色后关闭并恢复触发器焦点。"
-        : "Simple inline 直接展示 12 个高频颜色，不包含触发器或弹层状态。");
-    var interaction = full
-      ? "点击预设色提交；More 或 Enter/Space 打开 Custom；HEX/RGB、色相、透明度与二维色彩区实时同步；无效 HEX 进入 Error；Escape 关闭并恢复焦点。"
-      : (dropdown
-        ? "点击或 Enter/Space 打开；Tab 到色块后 Enter/Space 选择；Escape 或外部点击关闭，并同步 expanded / hidden 与 b2b:* 事件次数。"
-        : "点击色块或聚焦后按 Enter/Space 选择；Hover、Pressed、Focus 与 Selected 均由真实交互产生。");
+    var modelLabels = { full: "完整 / More color", simple: "简单", value: "仅调色" };
+    var triggerLabels = { swatch: "仅颜色框", "swatch-value": "颜色框 + 色值" };
+    var label = modelLabels[selection.variant] + " · " + triggerLabels[selection.trigger] + " · " + selection.size;
+    var description = selection.variant === "full"
+      ? "完整面板先显示固定色板，More color 展开同一 canonical 调色区。"
+      : selection.variant === "simple"
+        ? "简单面板只显示含无颜色项的固定色格，不包含滑杆与数值编辑。"
+        : "仅调色面板只显示二维色域、Hue、透明度与 HEX/RGB 输入。";
+    var interaction = "点击或 Enter/Space 打开；Escape/外部点击关闭并恢复焦点。色板支持方向键，调色控件与 HEX/RGB 保持同步。";
     return {
-      category: full ? "精确配色" : "快速配色",
+      category: selection.variant === "simple" ? "快速配色" : "精确配色",
       label: label,
       description: description,
       interaction: interaction,
-      props: { variant: selection.variant, dropdown: dropdown, open: open },
+      props: { variant: selection.variant, trigger: selection.trigger, size: selection.size, value: selection.value || "#004CFF", alpha: Number.isFinite(selection.alpha) ? selection.alpha : 100, open: open, disabled: Boolean(selection.disabled) },
       parameterKeys: parameterKeys.slice()
     };
   }
@@ -88,30 +81,36 @@
   var docsConfig = {
     id: "C-10",
     title: "Color Picker 颜色选择器",
-    introduction: "用于从完整或紧凑色板中选择颜色。Renderer 负责源码 anatomy、Custom 面板、颜色同步、键鼠、焦点、ARIA 与 b2b:* 事件；调用方只选择公开形态并监听结果。Hover、Pressed、Focus、Selected 与 Error 必须通过下方真实组件操作产生，不是额外 props。",
+    introduction: "通过统一 Color Picker Renderer 组合触发器、四档尺寸与三种面板模型。Renderer 负责 canonical anatomy、弹层定位、颜色同步、键鼠、焦点、ARIA 与 b2b:* 事件；Hover、Pressed、Focus、Selected 与 Error 均由真实交互产生。",
     categories: [
-      { name: "精确配色", description: "Full 提供 36 个预设色与 More / Custom，适合 HEX、RGB、色相和透明度精确调整。" },
-      { name: "快速配色", description: "Simple 提供 12 个高频色；可 inline 直接展示，也可由 dropdown 触发器打开。" }
+      { name: "精确配色", description: "完整面板组合预设色与 More color；仅调色面板直接进入二维色域、Hue、透明度和 HEX/RGB。" },
+      { name: "快速配色", description: "简单面板只提供含无颜色项的 12 个固定色格。" }
     ],
     variants: [
-      { key: "full", label: "Full", category: "精确配色" },
-      { key: "simple", label: "Simple", category: "快速配色" }
+      { key: "full", label: "完整 / More color", category: "精确配色" },
+      { key: "simple", label: "简单", category: "快速配色" },
+      { key: "value", label: "仅调色", category: "精确配色" }
     ],
     controlsEyebrow: "全部源码形态与真实交互",
     controlsHeading: "选择合法组合，操作真实 Color Picker",
     controlGroups: [
-      { key: "variant", label: "类型", options: [{ value: "full", label: "Full" }, { value: "simple", label: "Simple" }] },
-      { key: "presentation", label: "展示", options: [{ value: "inline", label: "Inline / Full" }, { value: "dropdown", label: "Dropdown" }] },
-      { key: "panel", label: "面板", note: "非法组合会禁用；Hover / Pressed / Focus / Selected / Error 请操作组件", options: [{ value: "closed", label: "Closed" }, { value: "open", label: "Open" }] }
+      { key: "trigger", label: "触发器", options: [{ value: "swatch", label: "仅颜色框" }, { value: "swatch-value", label: "颜色框 + 色值" }] },
+      { key: "size", label: "尺寸", options: [{ value: "mini", label: "mini · 24px" }, { value: "small", label: "small · 28px" }, { value: "medium", label: "default / medium · 32px" }, { value: "large", label: "large · 36px" }] },
+      { key: "variant", label: "面板模型", options: [{ value: "full", label: "完整 / More color" }, { value: "simple", label: "简单" }, { value: "value", label: "仅调色" }] },
+      { key: "panel", label: "面板状态", note: "每次切换都 destroy/recreate 并校验真实 Renderer；瞬时状态请直接操作组件", options: [{ value: "closed", label: "关闭" }, { value: "open", label: "打开" }] }
     ],
-    initialSelection: { variant: "full", presentation: "inline", panel: "closed" },
-    variantCoverage: ["full", "simple"],
+    initialSelection: { variant: "full", trigger: "swatch-value", size: "medium", value: "#004CFF", alpha: 100, panel: "closed", disabled: false },
+    variantCoverage: ["full", "simple", "value"],
     isSelectionAllowed: isSelectionAllowed,
     invalidSelectionReason: invalidSelectionReason,
     resolveSelection: resolveSelection,
     syncSelectionFromEvent: function syncSelectionFromEvent(name, event, selection, context) {
       if (name === "b2b:color-picker-open") selection.panel = "open";
       if (name === "b2b:color-picker-close" && !context.preserveControlledOpen) selection.panel = "closed";
+      if (name === "b2b:color-change" && event.detail) {
+        selection.value = event.detail.value;
+        selection.alpha = event.detail.alpha;
+      }
       return selection;
     },
     events: ["b2b:color-change", "b2b:color-picker-open", "b2b:color-picker-close"],

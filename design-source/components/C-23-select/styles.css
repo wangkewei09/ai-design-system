@@ -39,6 +39,7 @@
 }
 
 .source-select-trigger:hover,
+.source-select-control:hover .source-select-trigger,
 .source-select.is-hover .source-select-trigger { border-color: var(--b2b-color-action-primary); }
 
 .source-select.is-open .source-select-trigger,
@@ -126,11 +127,30 @@
 }
 
 .source-select-tag > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.source-select-tag > i { display: grid; flex: none; cursor: pointer; place-items: center; color: var(--b2b-color-text-tertiary); font-style: normal; }
+.source-select.is-multiple .source-select-trigger { padding-left: 3px; }
+.source-select-tag > i {
+  display: grid;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  cursor: pointer;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--b2b-color-text-tertiary);
+  font-style: normal;
+  transition: background-color var(--b2b-motion-fast) var(--b2b-ease-standard), color var(--b2b-motion-fast) var(--b2b-ease-standard);
+}
+.source-select-tag > i:hover {
+  background: color-mix(in srgb, var(--b2b-color-text-primary) 12%, transparent);
+  color: var(--b2b-color-text-primary);
+}
 .source-select-tag .b2b-icon { font-size: 14px; }
 
 .source-select-panel {
+  position: absolute;
   z-index: var(--b2b-layer-popover);
+  top: calc(100% + var(--b2b-space-1));
+  left: 0;
   display: grid;
   width: 100%;
   min-width: 120px;
@@ -273,6 +293,7 @@
 
 .source-select.is-borderless .source-select-trigger { border-color: transparent; background: transparent; }
 .source-select.is-borderless .source-select-trigger:hover,
+.source-select.is-borderless .source-select-control:hover .source-select-trigger,
 .source-select.is-borderless.is-hover .source-select-trigger { background: var(--b2b-color-bg-subtle); }
 .source-select.is-borderless.is-open .source-select-trigger { background: var(--b2b-color-bg-subtle); box-shadow: none; }
 .source-select.is-underline .source-select-trigger {
@@ -285,6 +306,7 @@
 }
 .source-select.is-underline .source-select-clear { right: 0; }
 .source-select.is-underline:not(.is-readonly) .source-select-trigger:not(:disabled):hover,
+.source-select.is-underline:not(.is-disabled):not(.is-readonly) .source-select-control:hover .source-select-trigger,
 .source-select.is-underline:not(.is-disabled):not(.is-readonly).is-hover .source-select-trigger,
 .source-select.is-underline.is-open .source-select-trigger,
 .source-select.is-underline .source-select-trigger:focus-visible {
@@ -294,10 +316,9 @@
   box-shadow: none;
 }
 
-.source-select.is-position-top { flex-direction: column-reverse; }
-.source-select.is-position-top .source-select-panel { transform-origin: bottom center; }
-.source-select.is-position-right .source-select-panel { width: 300px; align-self: flex-start; }
-.source-select.is-position-left .source-select-panel { width: 300px; align-self: flex-end; }
+.source-select.is-position-top .source-select-panel { top: auto; bottom: calc(100% + var(--b2b-space-1)); transform-origin: bottom center; }
+.source-select.is-position-right .source-select-panel { width: 300px; }
+.source-select.is-position-left .source-select-panel { right: 0; left: auto; width: 300px; }
 .select-wide-panel .source-select-panel { width: 360px; }
 
 .select-anatomy { display: grid; gap: var(--b2b-space-3); }

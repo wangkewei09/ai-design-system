@@ -9,12 +9,12 @@
 }
 
 @media (max-width: 600px) {
-  .component-api-docs[data-component-api-docs-id="C-10"] .component-api-docs-preview:has(.color-picker-spec.is-custom-open) {
-    min-height: 570px;
+  .component-api-docs[data-component-api-docs-id="C-10"] .component-api-docs-preview:has(.color-picker-control.is-open) {
+    min-height: 620px;
     align-items: start;
   }
 
-  .component-api-docs[data-component-api-docs-id="C-10"] [data-component-docs-mount]:has(.color-picker-spec.is-custom-open) {
+  .component-api-docs[data-component-api-docs-id="C-10"] [data-component-docs-mount]:has(.color-picker-control.is-open) {
     align-self: start;
     padding-top: 8px;
   }

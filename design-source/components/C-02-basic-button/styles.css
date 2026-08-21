@@ -23,7 +23,7 @@
 
 .b2b-button[data-source-basic-button].is-h32 {
   height: 32px;
-  min-width: 64px;
+  min-width: 32px;
   gap: 8px;
   padding-inline: 12px;
   font-size: var(--b2b-font-size-14);
@@ -42,7 +42,7 @@
   min-width: 40px;
   gap: 8px;
   padding-inline: 16px;
-  font-size: var(--b2b-font-size-14);
+  font-size: var(--b2b-font-size-16);
 }
 
 .b2b-button[data-source-basic-button].is-state-loading {

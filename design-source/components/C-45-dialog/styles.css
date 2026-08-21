@@ -155,21 +155,6 @@
   border-top: 1px solid var(--b2b-color-border-surface);
 }
 
-.dialog-button-stack {
-  display: flex;
-  width: min(100%, 360px);
-  max-width: 100%;
-  flex-direction: column-reverse;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.dialog-button-stack .b2b-button {
-  width: 100%;
-  max-width: 100%;
-  white-space: nowrap;
-}
-
 .dialog-demo-list {
   display: grid;
   overflow: hidden;
@@ -250,6 +235,20 @@
 }
 
 .dialog-settings-content .source-tabs-scroll {
+  min-width: 0;
+}
+
+.dialog-task-frame {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: var(--b2b-border-width) solid var(--b2b-color-border-surface);
+  border-radius: var(--b2b-radius-control);
+  background: var(--b2b-color-bg-surface);
+}
+
+.dialog-task-frame > [data-component-reference="C-11"] {
+  width: 100%;
   min-width: 0;
 }
 
@@ -557,6 +556,7 @@
 
 .source-native-dialog {
   width: min(420px, calc(100vw - 64px));
+  max-width: calc(100vw - 64px);
   max-height: calc(100vh - 64px);
   padding: 0;
   overflow: visible;
@@ -578,7 +578,8 @@
 
 .source-native-dialog > section {
   display: grid;
-  grid-template-rows: auto auto auto;
+  max-height: inherit;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
   border-radius: var(--b2b-radius-md);
   background: var(--b2b-color-bg-surface);
@@ -598,28 +599,42 @@
 .source-native-dialog > section > header > span {
   display: flex;
   min-width: 0;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
 }
 
-.source-native-dialog > section > header strong {
-  font: var(--b2b-type-auxiliary-title);
+.source-native-dialog > section > header > span > span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
 }
 
-.source-native-dialog > section > p {
-  margin: 0;
-  padding: 8px 20px 0 48px;
+.source-native-dialog > section > header strong {
+  font: var(--b2b-type-heading-4);
+  overflow-wrap: anywhere;
+}
+
+.source-native-dialog > section > header small {
   color: var(--b2b-color-text-secondary);
   font: var(--b2b-type-body-auxiliary);
+  font-weight: var(--b2b-font-weight-regular);
 }
+
 .source-dialog-composed.is-medium { width: min(600px, calc(100vw - 64px)); }
 .source-dialog-composed.is-large { width: min(840px, calc(100vw - 64px)); }
 .source-dialog-composed.is-extra-large { width: min(1080px, calc(100vw - 64px)); }
-.source-dialog-composed > section > header > [data-dialog-close-slot] { display: inline-flex; }
-.source-dialog-composed > section > main { display: grid; gap: 16px; padding: 8px 20px 0; overflow: auto; }
-.source-dialog-composed > section > main > p { margin: 0; color: var(--b2b-color-text-secondary); }
+.source-dialog-composed.is-top { margin-top: 32px; margin-bottom: auto; }
+.source-dialog-composed > section > header > [data-dialog-close-slot] { display: inline-flex; flex: 0 0 auto; margin: -4px -4px 0 0; }
+.source-dialog-composed > section > main { display: grid; min-width: 0; gap: 16px; padding: 8px 20px 0; overflow: visible; color: var(--b2b-color-text-secondary); font: var(--b2b-type-body-auxiliary); }
+.source-dialog-composed > section > main > p { margin: 0; line-height: 20px; overflow-wrap: anywhere; }
+.source-dialog-composed:is(.is-info, .is-success, .is-warning, .is-error) > section > main { padding-left: 48px; }
 .source-dialog-composed [data-dialog-content-slot] { display: grid; gap: 16px; }
 .source-dialog-composed.is-destructive > section { box-shadow: var(--b2b-shadow-dialog), inset 0 3px 0 var(--b2b-color-danger); }
+.source-dialog-composed.is-scroll > section > header { padding-bottom: 16px; }
+.source-dialog-composed.is-scroll > section > main { padding-top: 16px; padding-bottom: 16px; overflow: auto; overscroll-behavior: contain; }
+.source-dialog-composed.is-scroll > section > footer { padding-top: 16px; }
+.source-dialog-composed.is-scroll.is-overflowing > section > header { border-bottom: 1px solid var(--b2b-color-border-surface); }
+.source-dialog-composed.is-scroll.is-overflowing > section > footer { border-top: 1px solid var(--b2b-color-border-surface); }
 
 .source-native-dialog > section > footer {
   display: flex;
@@ -685,10 +700,6 @@ body.is-dialog-open {
     min-height: 380px;
   }
 
-  .dialog-button-stack {
-    width: 100%;
-  }
-
   .dialog-radio-group.is-horizontal {
     grid-template-columns: 1fr;
   }
@@ -723,8 +734,12 @@ body.is-dialog-open {
     min-width: 0;
   }
 
-  .source-native-dialog {
+  .source-native-dialog,
+  .source-dialog-composed.is-medium,
+  .source-dialog-composed.is-large,
+  .source-dialog-composed.is-extra-large {
     width: calc(100vw - 32px);
+    max-width: calc(100vw - 32px);
     max-height: calc(100vh - 32px);
   }
 }

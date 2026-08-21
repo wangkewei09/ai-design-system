@@ -138,7 +138,8 @@
       "anatomy": [
         "背景容器",
         "表意图标",
-        "文本标签（Tooltip）"
+        "可访问名称",
+        "可选文本标签（Tooltip）"
       ],
       "variants": [
         "Button_Icon",
@@ -161,7 +162,7 @@
         "expanded",
         "disabled"
       ],
-      "rules": "五档尺寸与数值一一对应：mini=24px、small=28px、medium=32px（默认）、large=36px、xlarge=40px；图标视觉尺寸依次为 14/16/18/20/22px，由 Renderer/CSS 派生，调用方不得覆盖。Button_Icon 与 Outlined icon button 是动作按钮，不公开 selected；icon group 的选择只属于 items[].selected；菜单开闭由真实交互与 aria-expanded 派生，不公开瞬时 expanded prop。同组图标风格统一并提供 Tooltip；菜单展开后触发按钮保持强调视觉。",
+      "rules": "五档尺寸与数值一一对应：mini=24px、small=28px、medium=32px（默认）、large=36px、xlarge=40px；图标视觉尺寸依次为 14/16/18/20/22px，由 Renderer/CSS 派生，调用方不得覆盖。Button_Icon 与 Outlined icon button 是动作按钮，不公开 selected；icon group 的选择只属于 items[].selected；菜单开闭由真实交互与 aria-expanded 派生，不公开瞬时 expanded prop。默认提供 Tooltip；只有包含组件已有清晰语境且继续保留 aria-label 时可关闭可见 Tooltip，例如 Dialog 关闭按钮。菜单展开后触发按钮保持强调视觉。",
       "tokens": [
         "button.icon.*",
         "icon.size.*",
@@ -305,8 +306,11 @@
         "触发区域",
         "菜单容器",
         "菜单项",
+        "辅助标题（可选）",
         "图标或辅助文本（可选）",
         "分组分隔线（可选）",
+        "动态加载行（可选）",
+        "独立创建动作（创建菜单）",
         "子菜单箭头（可选）"
       ],
       "variants": [
@@ -315,6 +319,8 @@
         "辅助标题",
         "分组",
         "动态菜单",
+        "创建菜单",
+        "选择菜单",
         "复杂信息菜单项",
         "上下文菜单"
       ],
@@ -335,18 +341,17 @@
         "expanded",
         "submenu-expanded"
       ],
-      "rules": "触发区与菜单间距 4px；所有菜单面板四周 padding 固定为 4px，使用与 C-06 canonical 菜单一致的背景、1px 边框、圆角和 float 投影，动画不裁切投影；mini/small/medium/large/xlarge 触发器高度严格为 24/28/32/36/40px，菜单项高度、字号、图标、辅助信息和级联箭头递归同比缩放；最小宽度 55px，宽度按内容自适应且最大不超过 420px；最大高度 480px，超出后容器内滚动；分隔线与上下选项间距各 4px；图标、禁用和辅助信息为可独立组合的 caller-owned item 能力，复杂信息变体要求 description 但不要求 icon；禁用项不可鼠标或键盘激活，键盘导航必须跳过；级联菜单 hover 使用灰色背景和黑色文字，不与 selected 语义混淆；父级与子级菜单优先向右且顶部对齐，空间不足时向左翻转或在视口 8px 安全边界内约束；Hover 触发在 pointer 进入后立即展开，不使用 300ms 延迟；Click 与 contextmenu 路径均支持选择、外部点击、Escape、焦点恢复和同步 ARIA；级联菜单使用 ArrowRight 打开并进入子菜单，ArrowLeft 关闭并把焦点退回父项。",
+      "rules": "触发区与菜单间距 4px；菜单面板上下 padding 8px、左右 padding 4px，菜单项左右 padding 12px；辅助标题与首个可操作项、分隔线与相邻选项的间距均为 4px。表面使用 1px canonical border、Radius-S 与 Shadow-M-down canonical Token，动画不裁切投影。mini/small/medium/large/xlarge 触发器和菜单项高度严格为 24/28/32/36/40px，字号与图标按语义尺寸递归调整而不整体缩放。最小宽度 55px，宽度按最长内容自适应且最大 420px，超长文本省略；最大高度 480px，超出后内部滚动。父子菜单左右间距为 0、边缘重合，父项顶部与子菜单内容顶部对齐；空间不足时向左翻转或在视口 8px 安全边界内约束。分组只使用通栏分隔线，不渲染分组标题。动态菜单不渲染 More 动作；滚动到底时派发一次 b2b:menu-load-more，调用方通过 update() 设置 loading 并追加 caller-owned items。动态更新保持 loading 行与首个新增项的滚动锚点，面板首次布局后以 4px 倍数锁定宽度，加载前、中、后不回顶、不变宽。创建菜单是独立 variant，末项复用主题色 items[].action + icon:add 的 canonical 创建动作；选择菜单是独立 variant，固定使用 mode=selection 与恰好一个 items[].selected 初始项，文字和勾选标记均使用主题色。禁用项不可激活且键盘导航跳过。Hover 触发立即展开；子菜单离场立即不可见，不执行带坐标回跳的离场过渡；所有关闭路径同步取消 C-08 计时/定位工作并一次提交全部子菜单状态。Click、Hover、contextmenu 均支持选择、外部点击、Escape、Tab、焦点恢复和同步 ARIA；ArrowRight/ArrowLeft 管理子菜单，Home/End 管理当前菜单边界。",
       "tokens": [
         "menu.*",
         "space.1",
         "space.2",
         "space.3",
         "border.surface",
-        "radius.surface",
-        "shadow.float",
+        "radius.sm",
+        "shadow.down.3",
         "layer.popover",
-        "motion.fast",
-        "motion.base"
+        "motion.fast"
       ],
       "source": "C-08-dropdown-menu/contract.js"
     },
@@ -399,35 +404,43 @@
     "C-10": {
       "id": "C-10",
       "name": "Color Picker",
-      "purpose": "从全量或简化色板中选择颜色，并支持自定义色值。",
+      "purpose": "通过统一触发器打开完整、简单或仅调色面板，并同步颜色与透明度。",
       "root": "color-picker",
       "anatomy": [
-        "色板背景容器",
+        "颜色触发器",
+        "当前色色块",
+        "当前色值",
+        "弹层面板",
         "预设色块",
-        "色彩选择区",
+        "More color 入口",
+        "二维色域",
         "色相条",
-        "自定义色值输入",
-        "不透明度设定",
-        "当前选中色色块"
+        "透明度条",
+        "HEX 与 RGB 输入"
       ],
       "variants": [
         "full",
-        "simple"
+        "simple",
+        "value"
       ],
       "sizes": [
-        "follow-trigger",
-        "compact-panel",
-        "full-panel"
+        "mini",
+        "small",
+        "medium",
+        "large"
       ],
       "states": [
         "default",
         "hover",
         "pressed",
+        "focus",
         "selected",
-        "expanded",
-        "error"
+        "open",
+        "disabled",
+        "error",
+        "transparent"
       ],
-      "rules": "全量选择器包含预设色与自定义色板，使用于精确配色；简易选择器只保留少量高频色，用于快速设置。颜色编码、透明度与选中色必须同步；状态不只依赖颜色，选中态同时显示勾选图标。",
+      "rules": "full 提供固定色板与 More color 调色区；simple 只提供含无颜色项的预设色板；value 只提供二维色域、色相、透明度与 HEX/RGB。面板模型、触发器 swatch/swatch-value 与 mini/small/medium/large 尺寸正交组合；disabled 与 open 不得同时为 true。",
       "tokens": [
         "color-picker.*",
         "input.*",
@@ -513,10 +526,10 @@
         "56-topbar",
         "240-web",
         "64-collapsed",
-        "48-web-row",
+        "40-side-row",
+        "4-row-gap",
         "220-desktop",
         "440-desktop-max",
-        "40-desktop-row",
         "host-height"
       ],
       "states": [
@@ -528,7 +541,7 @@
         "focus",
         "disabled"
       ],
-      "rules": "顶部水平导航高 56px、占满宿主可用宽度，品牌标题默认为‘项目中心’，品牌图标为 24px；只有 caller-owned 导航项真实超出中间轨道时才从尾部进入 More，宽度恢复时按原顺序回填，不接受手工伪造 More 数据。More 表面与菜单项复用 C-08 canonical factory、样式和键盘语义。右侧操作区使用带 kind 的 caller-owned actions，并分别复用 C-04 图标按钮、C-02 基础按钮、C-32 头像与 C-33 徽标 canonical factory；头像直径与按钮高度同为 32px。390px 时收紧横向 padding、隐藏品牌标题，并把完整操作区折叠为复用 C-04/C-08 的‘更多操作’菜单；导航项仍由真实测量进入 More，不产生页面横向滚动。所有竖向结构复用同一品牌头与展开/收起控制，根节点以宿主左边缘为锚点，展开宽度为 Web 240px 或 Desktop 220—440px，收起宽 64px；宿主提供明确高度时占满高度并仅滚动内容区，品牌头固定。Desktop 支持拖拽调宽，Tree 最多四级，Web 最多三级，no-background 只改变背景。所有标签保持单行；hover、focus、dragging 与 overflowIds 均为 Renderer 计算的瞬时状态，不是 props。",
+      "rules": "顶部水平导航高 56px、占满宿主可用宽度，品牌标题默认为‘项目中心’，品牌图标为 24px；只有 caller-owned 导航项真实超出中间轨道时才从尾部进入 More，宽度恢复时按原顺序回填，不接受手工伪造 More 数据。More 表面与菜单项复用 C-08 canonical factory、样式和键盘语义，并保留图标、文字、选中态和逐级菜单能力。右侧操作区使用带 kind 的 caller-owned actions，并分别复用 C-02 基础按钮、C-04 图标按钮、C-32 头像与 C-33 徽标 canonical factory；头像直径与按钮高度同为 32px。390px 时收紧横向 padding、隐藏品牌标题，并把同一完整操作区折叠为复用 C-04/C-08 的‘更多操作’菜单；导航项仍由真实测量进入 More，不产生页面横向滚动。所有竖向结构复用同一品牌头与展开/收起控制；每个菜单交互行统一为 40px，同级间距为 4px，缩进与组间距遵循 4n 体系。根节点以宿主左边缘为锚点，展开宽度为 Web 240px 或 Desktop 220—440px，收起宽 64px；宿主提供明确高度时占满高度并仅滚动内容区，品牌头固定。滚动条贴近右边缘，只在 hover、键盘焦点、滚动或拖动的瞬时周期显示。Desktop 支持拖拽调宽，Tree 最多四级，Web 最多三级，no-background 的菜单与收缩控制在所有瞬时状态均保持无块状背景。所有标签保持单行；hover、focus、pressed、dragging、scrollbar visibility 与 overflowIds 均为 Renderer 计算的瞬时状态，不是 props。",
       "tokens": [
         "navigation.top.*",
         "navigation.side.web.*",
@@ -645,19 +658,18 @@
         "页码",
         "省略号",
         "单页条数选择器",
-        "跳转输入框"
+        "跳转输入框",
+        "极简当前页输入框"
       ],
       "variants": [
         "default-pagination",
         "small-pagination",
-        "minimal",
-        "with-page-size",
-        "with-jumper"
+        "minimal"
       ],
       "sizes": [
         "28-default",
         "24-small",
-        "4-gap",
+        "8-gap",
         "28-input"
       ],
       "states": [
@@ -667,16 +679,17 @@
         "selected",
         "focus",
         "disabled",
-        "jumping"
+        "jumping",
+        "invalid"
       ],
-      "rules": "普通分页用于数据量较大且需要完整控制的场景；小型分页用于空间受限且无需强调页码控件的场景。默认页码固定 28×28px，三位数字可自适应延伸；小型页码固定 24×24px；两者当前页均使用 1px 主色描边。当前页始终可见，超过连续窗口时显示省略号；上一页/下一页到边界后禁用。省略号 Hover 显示跳转方向，Click 向前或向后跳 5 页；每页条数复用选择器组件；跳转输入框不显示数字步进按钮，直接输入页码后按 Enter 生效并自动校正到有效范围。",
+      "rules": "Default 用于数据量较大且需要完整控制的场景，默认在同一行按数据总量、分页主体、每页条数、页码跳转的顺序展示；Small 用于受限空间，页码为 24×24px 点击区且选中页只保留主色、不显示外框；Minimal 只保留上一页、可输入的当前页、总页数与下一页，左右翻页箭头默认不显示外框，当前页输入框复用 Jumper 的白色背景、1px 控件边框与 28px 高度；Minimal 不接受总量、每页条数或额外跳转器。当前页始终可见，超过连续窗口时显示省略号；上一页/下一页到边界后禁用。省略号 Hover 显示跳转方向，Click 向前或向后跳 5 页；每页条数复用选择器组件。页码输入只保留数字；Enter 提交，Minimal 移出焦点也提交；空值恢复当前页且不发事件，超出边界自动校正到 1…totalPages，只有页码真正改变时才发送一次 b2b:pagination-change。",
       "tokens": [
         "pagination.button.*",
         "pagination.selected.*",
         "pagination.small.*",
         "input.*",
         "select.*",
-        "space.1",
+        "space.2",
         "focus.ring"
       ],
       "source": "C-15-pagination/contract.js"
@@ -1548,28 +1561,28 @@
       "purpose": "表达未读、更新、待办、在线协同或有限数量。",
       "root": "badge",
       "anatomy": [
-        "宿主",
-        "点/字符/图标",
+        "点/字符/图标/角标",
         "容器背景",
+        "字符或图标",
         "1px 内描边",
         "2px 白色隔离边",
-        "相对宿主偏移"
+        "调用方宿主"
       ],
       "variants": [
         "dot",
-        "character-solid",
-        "character-plain",
-        "icon-status",
-        "corner-triangle",
-        "corner-rectangle",
-        "corner-flag"
+        "character",
+        "icon",
+        "corner"
       ],
       "sizes": [
         "6-dot",
         "8-dot",
         "10-dot",
         "14-character",
-        "14-icon"
+        "14-icon",
+        "20-triangle",
+        "8x12-rectangle",
+        "14x18-flag"
       ],
       "states": [
         "fill",
@@ -1579,13 +1592,15 @@
         "light",
         "dark"
       ],
-      "rules": "严格按 C-33 参考图使用四类徽标：红点 R500、灰点 N400、绿点 T600、蓝点 B300；协同色带 N00 2px 隔离边；字符徽标高 14px、10px Medium，超过 999 使用省略号；图标徽标不小于 14×14px、内部图标 8×8px；角徽标按三角、矩形和旗帜形独立实现。",
+      "rules": "四类型必须互斥：dot 使用 6/8/10px；character 高 14px、10px Medium，单字符为圆形、多字符左右 4px，超过 999 使用省略号；icon 容器 14×14px、内部图标 8×8px；corner 仅使用三角 20×20、矩形 8×12 和旗帜 14×18 三种原生形态。图标必须在容器内光学居中。点状徽标尾随文字间距 4px，字符徽标尾随文字间距 2px；圆形或图标宿主使用 45° 对角锚点；角标贴齐 top/right=0。fill、inner-stroke 和 fill-stroke 不得叠加；inner-stroke 仅用于灰色点状徽标，fill-stroke 仅用于协作或重叠宿主。宿主 DOM 与定位由调用方组合，不是 Badge 内部像素 prop。",
       "tokens": [
         "badge.*",
         "color.red.500",
         "color.neutral.400",
         "color.turquoise.600",
         "color.blue.300",
+        "color.yellow.500",
+        "color.carmine",
         "radius.pill",
         "typography.*"
       ],
@@ -1818,28 +1833,29 @@
       "purpose": "展示可比较记录以及排序、筛选、选择和操作。",
       "root": "table",
       "anatomy": [
+        "标题操作栏",
         "表头",
-        "行",
-        "列",
-        "选择",
+        "调用方列",
+        "内容行",
+        "选择与浮动批量操作",
         "排序筛选",
         "固定列",
-        "行操作",
-        "批量操作",
+        "树形、分组与嵌套展开",
+        "直接行操作与 More 菜单",
+        "编辑",
         "分页"
       ],
       "variants": [
-        "basic",
-        "selection",
-        "fixed",
+        "default",
+        "traditional",
         "tree",
         "grouped",
-        "editable"
+        "nested"
       ],
       "sizes": [
-        "compact-36",
-        "standard-44",
-        "comfortable-52"
+        "compact-8",
+        "standard-12",
+        "comfortable-16"
       ],
       "states": [
         "default",
@@ -1848,20 +1864,23 @@
         "sorted",
         "filtered",
         "expanded",
+        "editing",
         "loading",
         "empty",
         "error",
         "disabled"
       ],
-      "rules": "表头与行统一使用 14/22px；除选择与展开控制列外，表头、文本、时间、标签、状态、操作、金额、百分比、Quantity 与总结数值均统一左对齐；选择列 40px、展开热区 28px；排序使用紧凑上下双三角并支持默认/升序/降序；列筛选与更多操作均使用脱离滚动容器的固定定位浮层，保留表格滚动条并使用四级浮层投影；树形及嵌套表格使用实心三角展开符，箭头随层级在主列内缩进并控制真实父子行显隐；普通展开表只有存在详情的行显示箭头，详情使用结构化信息区；多级表头使用明确分组、正确 rowspan/colspan 并与正文共享 colgroup；固定列表格宽度随容器自适应，内容始终额外保留横向滚动区，固定左侧选择列与主列、固定右侧操作列，滚动阴影由视口级连续遮罩统一绘制并贯穿表头与内容区；所有表格标签直接使用 C-42 默认 24px；行操作直接使用 C-03/C-04 文字样式；业务表格的 columns/rows/cells/actions 由调用方提供严格结构化内容，不接受 HTML；分页必须显式选择 external（外部 C-15 唯一拥有）或 internal（C-40 根据 total/current/pageSize 唯一拥有）。",
+      "rules": "五种生产类型使用严格结构化调用方数据；default/tree/grouped/nested 仅横向分割线，traditional 完整边框且唯一允许 multiLevelHeader。标题工具栏、选择浮动批量、排序筛选、内容类型、编辑、分页和前后固定列为正交组合。三项及以内行操作直接显示；超过三项时显示前两项，其余由真实 C-04 More 菜单承载。选择列 40px、展开列 28px；其余列按类型与内容比例响应，固定列宽使用语义预设。内部 checkbox/button/icon button/More menu/input/switch/avatar/badge/tag/pagination 必须组合真实 C-11/C-02/C-03/C-04/C-21/C-27/C-32/C-33/C-42/C-15 Renderer。",
       "tokens": [
         "table.*",
         "checkbox.C-11",
         "button.C-02.C-03.C-04",
-        "menu.C-08",
+        "menu.C-04.C-08",
         "pagination.C-15",
         "input.C-21",
+        "switch.C-27",
         "avatar.C-32",
+        "badge.C-33",
         "tag.C-42"
       ],
       "source": "C-40-data-table/contract.js"
@@ -2048,16 +2067,25 @@
       "anatomy": [
         "遮罩",
         "容器",
-        "标题",
+        "语义图标",
+        "标题与描述",
         "C-04 关闭按钮",
         "内容组件组合",
         "C-02 操作区"
       ],
       "variants": [
         "confirmation",
+        "notification",
+        "success",
+        "warning",
+        "error",
+        "destructive",
         "form",
         "task",
-        "destructive"
+        "choice",
+        "settings",
+        "preferences",
+        "subscription"
       ],
       "sizes": [
         "small",
@@ -2072,7 +2100,7 @@
         "error",
         "destructive"
       ],
-      "rules": "圆角 8px；宽度 420/600/840/1080px；遮罩 rgba(0,0,0,.55)；对话框仅拥有外壳、层级与滚动，内容必须复用既有组件；操作区右对齐；仅内容滚动时显示头尾分割线；支持关闭按钮、取消、确认、ESC 与遮罩退出；长流程不使用 Dialog。",
+      "rules": "圆角 8px；宽度 420/600/840/1080px；遮罩 rgba(0,0,0,.55)；标题采用 heading-4 语义字号，关闭按钮采用 C-04 medium 32px/18px 图标且不显示 Tooltip，只保留 aria-label。对话框仅拥有外壳、语义状态、层级、组合布局与滚动；表单、任务、单选、标签页、选择器、开关、头像和按钮必须复用真实子 Renderer。Task 内容使用宽度自适应的内部框；操作区支持 1—3 个横排按钮；仅 body 真实溢出并滚动时显示头尾 1px 分割线；支持关闭按钮、取消、替代、确认、ESC 与遮罩退出；长流程不使用 Dialog。",
       "tokens": [
         "dialog.*",
         "mask",

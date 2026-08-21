@@ -3,7 +3,7 @@
 
   var D = global.B2BDesignSource;
   var scriptUrl = document.currentScript && document.currentScript.src ? document.currentScript.src : document.baseURI;
-  var loaderUrl = new URL("../runtime/loader.js?v=20260811-c14-canonical-v1", scriptUrl).href;
+  var loaderUrl = new URL("../runtime/loader.js?v=20260821-c09-integration-v2", scriptUrl).href;
   var loaderPromise = null;
   var mounted = Object.create(null);
   var revisions = Object.create(null);

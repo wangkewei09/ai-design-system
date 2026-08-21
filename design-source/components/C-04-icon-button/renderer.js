@@ -30,6 +30,7 @@
     runtime.assert(typeof props.icon === "string" && props.icon.trim(), "C-04 icon must be a non-empty string");
     runtime.assert(typeof props.label === "string" && props.label.trim(), "C-04 label must be a non-empty string");
     runtime.assert(typeof props.disabled === "boolean", "C-04 disabled must be boolean");
+    runtime.assert(typeof props.tooltip === "boolean", "C-04 tooltip must be boolean");
     runtime.assert(Array.isArray(props.items), "C-04 items must be an array");
     if (props.variant === "icon group") {
       runtime.assert(props.items.length > 0, "C-04 icon group requires at least one item");
@@ -99,7 +100,7 @@
     name: "iconButton",
     rawProps: true,
     styles: ["shared/base.css", "shared/popup-layout.css", "C-01-button-overview/styles.css", "C-04-icon-button/styles.css", "C-08-dropdown-menu/styles.css"],
-    defaults: { icon: "more_horiz", label: "更多操作", size: 32, variant: "Button_Icon", disabled: false, items: [] },
+    defaults: { icon: "more_horiz", label: "更多操作", size: 32, variant: "Button_Icon", disabled: false, tooltip: true, items: [] },
     render: function render(props, H) {
       assertProps(props);
       return H.sourceIconButton(props);
@@ -110,7 +111,8 @@
       var errors = [];
       var buttons = root.querySelectorAll("button[aria-label]");
       if (!root.matches(".b2b-icon-control-source") || !buttons.length) errors.push("C-04 canonical icon-button anatomy is incomplete");
-      if (root.querySelectorAll(".button-tooltip-anchor > .b2b-button + .button-tooltip").length !== buttons.length) errors.push("C-04 Tooltip anatomy is incomplete");
+      if (root.querySelectorAll(".button-tooltip-anchor > .b2b-button + .button-tooltip").length !== (props.tooltip ? buttons.length : 0)) errors.push("C-04 Tooltip anatomy does not match tooltip prop");
+      if (!props.tooltip && root.querySelector("[role='tooltip']")) errors.push("C-04 tooltip=false must not render Tooltip anatomy");
       if (props.variant === "icon group" && root.getAttribute("role") !== "group") errors.push("C-04 icon group role is missing");
       if (props.variant === "menu trigger") {
         var trigger = root.querySelector("[data-popup-trigger]");

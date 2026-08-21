@@ -61,7 +61,7 @@
   transition: opacity var(--b2b-motion-fast) var(--b2b-ease-standard), transform var(--b2b-motion-fast) var(--b2b-ease-standard);
 }
 
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch {
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch {
   display: inline-grid;
   width: 20px;
   height: 20px;
@@ -75,47 +75,47 @@
   transition: box-shadow var(--b2b-motion-fast) var(--b2b-ease-standard), transform var(--b2b-motion-fast) var(--b2b-ease-standard);
 }
 
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-none {
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-none {
   border-color: var(--b2b-color-border-control);
   background: linear-gradient(135deg, transparent 46%, var(--b2b-red-500) 47%, var(--b2b-red-500) 53%, transparent 54%), var(--b2b-neutral-0);
   color: var(--b2b-color-action-primary);
 }
 
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-blue { color: var(--b2b-blue-600); }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-cyan { color: var(--b2b-cyan-600); }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-green { color: var(--b2b-green-600); }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-yellow { color: var(--b2b-yellow-500); }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-orange { color: var(--b2b-orange-600); }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-red { color: var(--b2b-red-600); }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-purple { color: var(--b2b-purple-600); }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-neutral { color: var(--b2b-neutral-600); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-blue { color: var(--b2b-blue-600); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-cyan { color: var(--b2b-cyan-600); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-green { color: var(--b2b-green-600); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-yellow { color: var(--b2b-yellow-500); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-orange { color: var(--b2b-orange-600); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-red { color: var(--b2b-red-600); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-purple { color: var(--b2b-purple-600); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-neutral { color: var(--b2b-neutral-600); }
 
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-20 { --color-tone: 20%; }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-35 { --color-tone: 35%; }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-50 { --color-tone: 50%; }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-65 { --color-tone: 65%; }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-80 { --color-tone: 80%; }
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-100 { --color-tone: 100%; }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-20 { --color-tone: 20%; }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-35 { --color-tone: 35%; }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-50 { --color-tone: 50%; }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-65 { --color-tone: 65%; }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-80 { --color-tone: 80%; }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.tone-100 { --color-tone: 100%; }
 
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch:hover,
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-selected,
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch:hover,
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-selected,
 .color-picker-spec.is-full.is-state-hover .swatch:nth-child(20),
 .color-picker-spec.is-simple.is-state-hover .swatch:nth-child(2) {
   box-shadow: 0 0 0 1px var(--b2b-neutral-0), 0 0 0 3px var(--b2b-color-action-primary);
 }
 
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch:active { transform: scale(.9); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch:active { transform: scale(.9); }
 
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-selected {
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-selected {
   color: var(--b2b-color-action-primary);
 }
 
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-selected .b2b-icon {
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-selected .b2b-icon {
   color: var(--b2b-neutral-0);
   font-size: 14px;
 }
 
-:is(.color-picker-spec, .color-palette)[data-color-picker] .swatch.is-selected.is-light-swatch .b2b-icon { color: var(--b2b-color-action-primary); }
+:is(.color-picker-control, .color-picker-spec, .color-palette)[data-color-picker] .swatch.is-selected.is-light-swatch .b2b-icon { color: var(--b2b-color-action-primary); }
 
 .color-more-trigger {
   display: flex;
@@ -342,6 +342,218 @@
 .color-custom-fields input:focus { border-color: var(--b2b-color-action-primary); box-shadow: 0 0 0 2px var(--b2b-color-focus-ring); }
 .color-picker-spec.is-error .color-custom-fields .is-hex input { border-color: var(--b2b-color-danger); }
 .color-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Production C-10 anatomy: one canonical trigger controls one orthogonal panel model. */
+.color-picker-control {
+  --c10-trigger-height: 32px;
+  position: relative;
+  display: inline-block;
+  width: max-content;
+  max-width: 100%;
+  color: var(--b2b-color-text-primary);
+}
+
+.color-picker-control.is-size-mini { --c10-trigger-height: 24px; }
+.color-picker-control.is-size-small { --c10-trigger-height: 28px; }
+.color-picker-control.is-size-medium { --c10-trigger-height: 32px; }
+.color-picker-control.is-size-large { --c10-trigger-height: 36px; }
+
+.color-picker-control > .color-trigger {
+  display: inline-flex;
+  box-sizing: border-box;
+  width: auto;
+  min-width: var(--c10-trigger-height);
+  height: var(--c10-trigger-height);
+  min-height: var(--c10-trigger-height);
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--b2b-space-2);
+  padding: 0 var(--b2b-space-2);
+  border: var(--b2b-border-width) solid var(--b2b-color-border-control);
+  border-radius: var(--b2b-radius-control);
+  outline: 0;
+  background: var(--b2b-color-bg-surface);
+  color: var(--b2b-color-text-primary);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--b2b-motion-fast) var(--b2b-ease-standard), background-color var(--b2b-motion-fast) var(--b2b-ease-standard), box-shadow var(--b2b-motion-fast) var(--b2b-ease-standard);
+}
+
+.color-picker-control.is-trigger-swatch > .color-trigger {
+  width: var(--c10-trigger-height);
+  padding: 3px;
+  justify-content: center;
+}
+
+.color-picker-control > .color-trigger:hover:not(:disabled) {
+  border-color: var(--b2b-color-action-primary-hover);
+  background: var(--b2b-color-bg-hover);
+}
+
+.color-picker-control > .color-trigger:active:not(:disabled) {
+  border-color: var(--b2b-color-action-primary-pressed);
+  background: var(--b2b-color-bg-pressed);
+}
+
+.color-picker-control > .color-trigger:focus-visible {
+  border-color: var(--b2b-color-action-primary);
+  box-shadow: 0 0 0 2px var(--b2b-color-focus-ring);
+}
+
+.color-picker-control.is-open > .color-trigger {
+  border-color: var(--b2b-color-action-primary);
+  box-shadow: 0 0 0 2px var(--b2b-color-focus-ring);
+}
+
+.color-picker-control.is-disabled > .color-trigger {
+  border-color: var(--b2b-color-border-control);
+  background: var(--b2b-color-bg-disabled);
+  color: var(--b2b-color-text-disabled);
+  cursor: not-allowed;
+  opacity: .7;
+}
+
+.color-picker-control.is-error > .color-trigger { border-color: var(--b2b-color-danger); }
+
+.color-picker-control .color-trigger-swatch {
+  display: block;
+  box-sizing: border-box;
+  width: calc(var(--c10-trigger-height) - 10px);
+  height: calc(var(--c10-trigger-height) - 10px);
+  min-width: calc(var(--c10-trigger-height) - 10px);
+  border: var(--b2b-border-width) solid color-mix(in srgb, var(--selected-solid-color, #004cff) 28%, var(--b2b-color-border-control));
+  border-radius: var(--b2b-radius-xs);
+  background-color: var(--selected-color, #004cff);
+  background-image: linear-gradient(var(--selected-color, #004cff), var(--selected-color, #004cff)), repeating-conic-gradient(var(--b2b-neutral-200) 0 25%, var(--b2b-neutral-0) 0 50%);
+  background-position: 0 0;
+  background-size: 100% 100%, 8px 8px;
+}
+
+.color-picker-control .color-trigger-swatch.is-transparent { background-image: repeating-conic-gradient(var(--b2b-neutral-200) 0 25%, var(--b2b-neutral-0) 0 50%); background-size: 8px 8px; }
+
+.color-picker-control > .color-trigger code {
+  min-width: 7.25ch;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--b2b-font-size-12);
+  line-height: var(--b2b-line-height-20);
+  text-align: left;
+}
+
+.color-picker-control > .color-picker-panel.color-picker-spec {
+  position: absolute;
+  z-index: 1001;
+  top: calc(100% + var(--b2b-space-1));
+  left: 0;
+  display: block;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: var(--b2b-space-3);
+  border: var(--b2b-border-width) solid var(--b2b-color-border-surface);
+  border-radius: var(--b2b-radius-surface) !important;
+  background: var(--b2b-color-bg-surface);
+  box-shadow: var(--b2b-shadow-down-3);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px) scale(.98);
+  transform-origin: top left;
+  transition: opacity var(--b2b-motion-fast) var(--b2b-ease-standard), transform var(--b2b-motion-fast) var(--b2b-ease-standard), visibility 0s linear var(--b2b-motion-fast);
+}
+
+.color-picker-control > .color-picker-panel.color-picker-spec:is(.is-full, .is-simple, .is-value) { width: max-content; }
+
+.color-picker-control > .color-picker-panel[hidden] { display: none; }
+.color-picker-control.is-open > .color-picker-panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+.color-picker-control.is-placement-top > .color-picker-panel { top: auto; bottom: calc(100% + var(--b2b-space-1)); transform-origin: bottom left; }
+.color-picker-control.is-placement-end > .color-picker-panel { right: var(--b2b-space-2); left: auto; transform-origin: top right; }
+.color-picker-control.is-placement-top.is-placement-end > .color-picker-panel { transform-origin: bottom right; }
+
+.color-picker-panel-layout { display: flex; align-items: flex-start; gap: var(--b2b-space-2); }
+.color-picker-control.is-model-simple .color-picker-panel-layout,
+.color-picker-control.is-model-value .color-picker-panel-layout { display: block; }
+.color-picker-control.is-model-full:not(.is-custom-open) .color-picker-panel-layout { display: block; }
+
+.color-picker-control .color-palette-view { width: 160px; }
+.color-picker-control .color-grid.is-full-grid,
+.color-picker-control .color-grid.is-simple-grid { grid-template-columns: repeat(6, 20px); }
+
+.color-picker-control .color-custom-panel {
+  position: static;
+  z-index: auto;
+  display: grid;
+  box-sizing: border-box;
+  width: 220px;
+  max-width: 100%;
+  overflow: visible;
+  gap: var(--b2b-space-2);
+  padding: 0;
+  border-radius: 0 !important;
+  background: transparent;
+  box-shadow: none;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+/* The full picker owns two sibling surfaces: presets and custom adjustment. */
+.color-picker-control.is-model-full > .color-picker-panel.color-picker-spec {
+  max-width: min(460px, calc(100vw - 16px));
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.color-picker-control.is-model-full .color-picker-panel-layout {
+  gap: var(--b2b-space-3);
+}
+
+.color-picker-control.is-model-full .color-palette-view,
+.color-picker-control.is-model-full .color-custom-panel {
+  box-sizing: content-box;
+  padding: var(--b2b-space-3);
+  border: var(--b2b-border-width) solid var(--b2b-color-border-surface);
+  border-radius: var(--b2b-radius-surface) !important;
+  background: var(--b2b-color-bg-surface);
+  box-shadow: var(--b2b-shadow-down-3);
+}
+
+.color-picker-control .color-custom-panel[hidden] { display: none; }
+.color-picker-control.is-custom-open .color-custom-panel { display: grid; }
+.color-picker-control.is-custom-open .color-more-trigger .b2b-icon:last-child { transform: rotate(180deg); }
+
+.color-picker-control .color-custom-fields input {
+  border-radius: var(--b2b-radius-control);
+  background: var(--b2b-color-bg-surface);
+}
+
+.color-picker-control .color-grid .swatch:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 1px var(--b2b-neutral-0), 0 0 0 3px var(--b2b-color-action-primary);
+}
+
+@media (max-width: 600px) {
+  .color-picker-control > .color-picker-panel.color-picker-spec { max-width: calc(100vw - 16px); }
+  .color-picker-control.is-model-full.is-custom-open .color-picker-panel-layout { display: grid; }
+  .color-picker-control.is-model-full.is-custom-open .color-palette-view,
+  .color-picker-control.is-model-full.is-custom-open .color-custom-panel { width: min(220px, calc(100vw - 42px)); }
+  .color-picker-control.is-model-full.is-custom-open .color-grid.is-full-grid { grid-template-columns: repeat(6, minmax(0, 20px)); }
+  .color-picker-control .color-saturation { width: 100%; }
+}
 
 .color-picker-spec.is-state-hover .color-saturation i,
 .color-picker-spec.is-state-selected .color-saturation i {

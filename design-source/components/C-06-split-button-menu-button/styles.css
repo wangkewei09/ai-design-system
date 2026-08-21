@@ -214,13 +214,13 @@
  * dropdowns; keep that rule from removing the split trigger border or applying
  * a neutral selected surface here.
  */
-.b2b-menu-button-source[data-menu-appearance="secondary-blue"] .split-button > .b2b-button.is-secondary-blue.is-expanded {
+.b2b-menu-button-source[data-menu-appearance="secondary-blue"] .interactive-dropdown [data-popup-trigger].b2b-button:is(.is-expanded, [aria-expanded="true"]) {
   border-color: var(--b2b-color-action-primary-active);
   background: color-mix(in srgb, var(--b2b-color-action-primary) 12%, var(--b2b-color-bg-surface));
   color: var(--b2b-color-action-primary-active);
 }
 
-.b2b-menu-button-source[data-menu-appearance="secondary-gray"] .split-button > .b2b-button.is-expanded {
+.b2b-menu-button-source[data-menu-appearance="secondary-gray"] .interactive-dropdown [data-popup-trigger].b2b-button:is(.is-expanded, [aria-expanded="true"]) {
   border-color: var(--b2b-color-action-primary-active);
   background: var(--b2b-color-action-primary-subtle);
   color: var(--b2b-color-action-primary-active);
@@ -247,14 +247,14 @@
 }
 
 /* Open/pressed styling belongs only to the menu trigger, never the primary hit area. */
-.b2b-menu-button-source[data-menu-appearance="primary"] .split-button > .b2b-button.is-primary.is-expanded {
+.b2b-menu-button-source[data-menu-appearance="primary"] .interactive-dropdown [data-popup-trigger].b2b-button:is(.is-expanded, [aria-expanded="true"]) {
   border-color: var(--b2b-color-action-primary-active);
   background: var(--b2b-color-action-primary-active);
   color: var(--b2b-color-on-primary-active);
 }
 
 /* Preserve the visible internal divider while the right trigger owns open state. */
-.b2b-menu-button-source[data-menu-appearance="primary"] .split-button > .b2b-button.is-primary.is-expanded {
+.b2b-menu-button-source[data-menu-appearance="primary"] .split-button > [data-popup-trigger].b2b-button:is(.is-expanded, [aria-expanded="true"]) {
   border-left-color: color-mix(in srgb, var(--b2b-neutral-0) 34%, transparent);
 }
 

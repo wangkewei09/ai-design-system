@@ -85,7 +85,7 @@
           badgeSpec({ type: "character", text: "•••" }) +
           badgeSpec({ type: "dot", color: "red", size: 10 }) +
           badgeSpec({ type: "character", text: "New" }) +
-          sourceBadge({ variant: "character-plain", text: "99" }) +
+          sourceBadge({ variant: "character", text: "99", color: "gray", size: 14, appearance: "light" }) +
         '</div><strong>字符徽标</strong><small>Character logo</small></article>' +
         '<article class="is-icon-type"><div class="badge-type-samples">' +
           badgeSpec({ type: "icon", icon: "chat_bubble", color: "gray" }) +
@@ -93,8 +93,8 @@
           badgeSpec({ type: "icon", icon: "priority_high" }) +
         '</div><strong>图标徽标</strong><small>Icon logo</small></article>' +
         '<article class="is-corner-type"><div class="badge-type-samples badge-corner-samples">' +
-          sourceBadge({ variant: "corner-triangle" }) +
-          sourceBadge({ variant: "corner-rectangle" }) +
+          sourceBadge({ variant: "corner", cornerShape: "triangle" }) +
+          sourceBadge({ variant: "corner", cornerShape: "rectangle" }) +
         '</div><strong>角徽标</strong><small>Corner logo</small></article>' +
       "</div>";
     }
@@ -167,8 +167,8 @@
       return '<div class="badge-character-color-board">' +
         '<article>' + badgeSpec({ type: "character", text: "12", color: "red" }) + '<span><strong>Red background badge</strong><small>Background · R500</small></span></article>' +
         '<article>' + badgeSpec({ type: "character", text: "12", color: "gray" }) + '<span><strong>Grey background badge</strong><small>Background · N400</small></span></article>' +
-        '<article>' + sourceBadge({ variant: "character-plain", text: "142", appearance: "light" }) + '<span><strong>Grey plain character</strong><small>Font · N600 · Light mode</small></span></article>' +
-        '<article class="is-dark">' + sourceBadge({ variant: "character-plain", text: "142", appearance: "dark" }) + '<span><strong>White plain character</strong><small>Font · N00 · Dark mode</small></span></article>' +
+        '<article>' + sourceBadge({ variant: "character", text: "142", color: "gray", size: 14, appearance: "light" }) + '<span><strong>Grey plain character</strong><small>Font · N600 · Light mode</small></span></article>' +
+        '<article class="is-dark">' + sourceBadge({ variant: "character", text: "142", color: "gray", size: 14, appearance: "dark" }) + '<span><strong>White plain character</strong><small>Font · N00 · Dark mode</small></span></article>' +
       "</div>";
     }
 
@@ -178,7 +178,7 @@
         '<article><div>' + badgeSpec({ type: "character", text: "99", size: 14 }) + '</div><strong>多字符</strong><small>高 14px · 左右 4px</small></article>' +
         '<article><div>' + badgeSpec({ type: "character", text: "999", size: 14 }) + '</div><strong>三字符</strong><small>宽度随字符向左延伸</small></article>' +
         '<article><div>' + badgeSpec({ type: "character", text: "…", size: 14 }) + '</div><strong>超过 999</strong><small>使用「…」展示极限值</small></article>' +
-        '<article><div>' + sourceBadge({ variant: "character-plain", text: "142" }) + '</div><strong>纯数字</strong><small>字号不小于 12px</small></article>' +
+        '<article><div>' + sourceBadge({ variant: "character", text: "142", color: "gray", size: 14, appearance: "light" }) + '</div><strong>纯数字</strong><small>字号不小于 12px</small></article>' +
       "</div>";
     }
 
@@ -211,9 +211,9 @@
 
     function cornerScenes() {
       return '<div class="badge-corner-scenes">' +
-        '<article class="badge-chat-card"><span class="badge-chat-avatar">W</span><span><strong>Wen Ming</strong><small>Text messages · Buzzed Xiao Lv</small></span>' + sourceBadge({ variant: "corner-triangle" }) + '</article>' +
-        '<article class="badge-article-card">' + sourceBadge({ variant: "corner-rectangle" }) + '<strong>Commercialization · Strategy and Development</strong><small>Tools that support the best</small></article>' +
-        '<article class="badge-article-card is-image">' + sourceBadge({ variant: "corner-flag" }) + '<strong>UX Designers</strong><small>Tools that support the best</small></article>' +
+        '<article class="badge-chat-card"><span class="badge-chat-avatar">W</span><span><strong>Wen Ming</strong><small>Text messages · Buzzed Xiao Lv</small></span>' + sourceBadge({ variant: "corner", cornerShape: "triangle" }) + '</article>' +
+        '<article class="badge-article-card">' + sourceBadge({ variant: "corner", cornerShape: "rectangle" }) + '<strong>Commercialization · Strategy and Development</strong><small>Tools that support the best</small></article>' +
+        '<article class="badge-article-card is-image">' + sourceBadge({ variant: "corner", cornerShape: "flag" }) + '<strong>UX Designers</strong><small>Tools that support the best</small></article>' +
         '<div class="badge-list-corners"><p><span class="badge-list-logo">' + icon("menu") + '</span><span><strong>Design Documentation/Lark Main</strong><small>Zheng Ying</small></span><i class="source-corner-badge is-rectangle"></i></p><p><span class="badge-list-logo is-green">' + icon("table_view") + '</span><span><strong>Interview Duty Schedule</strong><small>Ma Zhiyuan</small></span><i class="source-corner-badge is-rectangle"></i></p></div>' +
       "</div>";
     }
@@ -273,62 +273,116 @@
 
   var docsApi = D.componentApiDocs;
   var docsRevision = 0;
-  var badgeVariants = ["dot", "character-solid", "character-plain", "icon-status", "corner-triangle", "corner-rectangle", "corner-flag"];
-  var badgeLabels = { dot: "点状", "character-solid": "带底字符", "character-plain": "纯数字", "icon-status": "图标状态", "corner-triangle": "三角角标", "corner-rectangle": "矩形角标", "corner-flag": "旗帜角标" };
+  var badgeVariants = ["dot", "character", "icon", "corner"];
+  var badgeLabels = { dot: "点状徽标", character: "字符徽标", icon: "图标徽标", corner: "角标徽标" };
+  var appearanceLabels = { fill: "仅填充", "inner-stroke": "仅内描边", "fill-stroke": "填充 + 隔离边", light: "浅色纯字符", dark: "深色纯字符" };
+  var cornerColors = { triangle: "red", rectangle: "yellow", flag: "carmine" };
+  var cornerByColor = { red: "triangle", yellow: "rectangle", carmine: "flag" };
 
   function normalizeSelection(selection, changedKey) {
-    if (changedKey !== "variant") return selection;
-    if (selection.variant === "dot") { selection.size = "8"; selection.appearance = "fill"; }
-    else if (selection.variant === "character-solid") { selection.size = "14"; selection.appearance = "fill"; selection.content = "99+"; }
-    else if (selection.variant === "character-plain") { selection.size = "14"; selection.appearance = "light"; selection.content = "8"; }
-    else if (selection.variant === "icon-status") { selection.size = "14"; selection.appearance = "fill"; }
-    else { selection.size = "14"; selection.appearance = "fill"; selection.color = "red"; }
+    if (changedKey === "variant") {
+      if (selection.variant === "dot") {
+        selection.color = "red"; selection.size = "8"; selection.appearance = "fill"; selection.content = "none"; selection.icon = "none"; selection.cornerShape = "none";
+      } else if (selection.variant === "character") {
+        selection.color = "red"; selection.size = "14"; selection.appearance = "fill"; selection.content = "99+"; selection.icon = "none"; selection.cornerShape = "none";
+      } else if (selection.variant === "icon") {
+        selection.color = "green"; selection.size = "14"; selection.appearance = "fill"; selection.content = "none"; selection.icon = "check"; selection.cornerShape = "none";
+      } else {
+        selection.color = "red"; selection.size = "native"; selection.appearance = "fill"; selection.content = "none"; selection.icon = "none"; selection.cornerShape = "triangle";
+      }
+      return selection;
+    }
+    if (changedKey === "appearance" && selection.variant === "dot" && selection.appearance === "inner-stroke") selection.color = "gray";
+    if (changedKey === "appearance" && selection.variant === "character" && ["light", "dark"].indexOf(selection.appearance) >= 0) selection.color = "gray";
+    if (changedKey === "color" && selection.variant === "dot" && selection.appearance === "inner-stroke" && selection.color !== "gray") selection.appearance = "fill";
+    if (changedKey === "color" && selection.variant === "character" && ["light", "dark"].indexOf(selection.appearance) >= 0 && selection.color !== "gray") selection.appearance = "fill";
+    if (changedKey === "color" && selection.variant === "corner" && cornerByColor[selection.color]) selection.cornerShape = cornerByColor[selection.color];
+    if (changedKey === "cornerShape" && selection.cornerShape !== "none") selection.color = cornerColors[selection.cornerShape];
     return selection;
   }
 
   function isSelectionAllowed(selection) {
-    if (selection.variant === "dot") return ["6", "8", "10"].indexOf(selection.size) >= 0 && ["fill", "inner-stroke", "fill-stroke"].indexOf(selection.appearance) >= 0;
-    if (selection.size !== "14") return false;
-    if (selection.variant === "character-solid") return ["fill", "fill-stroke"].indexOf(selection.appearance) >= 0;
-    if (selection.variant === "character-plain") return ["light", "dark"].indexOf(selection.appearance) >= 0;
-    if (selection.variant === "icon-status") return ["fill", "fill-stroke"].indexOf(selection.appearance) >= 0;
-    return selection.color === "red" && selection.appearance === "fill";
+    if (selection.variant === "dot") {
+      return ["6", "8", "10"].indexOf(selection.size) >= 0 &&
+        ["fill", "inner-stroke", "fill-stroke"].indexOf(selection.appearance) >= 0 &&
+        ["red", "gray", "green", "blue"].indexOf(selection.color) >= 0 &&
+        (selection.appearance !== "inner-stroke" || selection.color === "gray") &&
+        selection.content === "none" && selection.icon === "none" && selection.cornerShape === "none";
+    }
+    if (selection.variant === "character") {
+      return selection.size === "14" && ["fill", "fill-stroke", "light", "dark"].indexOf(selection.appearance) >= 0 &&
+        ["red", "gray"].indexOf(selection.color) >= 0 &&
+        (["light", "dark"].indexOf(selection.appearance) < 0 || selection.color === "gray") &&
+        selection.content !== "none" && selection.icon === "none" && selection.cornerShape === "none";
+    }
+    if (selection.variant === "icon") {
+      return selection.size === "14" && ["fill", "fill-stroke"].indexOf(selection.appearance) >= 0 &&
+        ["red", "gray", "green"].indexOf(selection.color) >= 0 &&
+        selection.content === "none" && selection.icon !== "none" && selection.cornerShape === "none";
+    }
+    return selection.size === "native" && selection.appearance === "fill" && selection.content === "none" && selection.icon === "none" &&
+      cornerColors[selection.cornerShape] === selection.color;
   }
 
   function resolveSelection(selection) {
-    var category = selection.variant.indexOf("corner-") === 0 ? "角标" : selection.variant === "dot" ? "状态提示" : "内容提示";
-    var text = selection.content === "ellipsis" ? "…" : selection.content;
+    var category = selection.variant === "corner" ? "角标" : selection.variant === "dot" ? "状态提示" : "内容提示";
+    var text = selection.content === "none" ? "" : (selection.content === "ellipsis" ? "…" : selection.content);
+    var size = selection.size === "native" ? 14 : Number(selection.size);
+    var cornerShape = selection.cornerShape === "none" ? "triangle" : selection.cornerShape;
+    var sizeLabel = selection.size === "native" ? ({ triangle: "20×20px", rectangle: "8×12px", flag: "14×18px" }[cornerShape]) : selection.size + "px";
+    var parameterKeys = ["variant", "color", "appearance"];
+    if (selection.variant !== "corner") parameterKeys.push("size");
+    if (selection.variant === "character") parameterKeys.push("text");
+    if (selection.variant === "icon") parameterKeys.push("icon");
+    if (selection.variant === "corner") parameterKeys.push("cornerShape");
+    parameterKeys.push("label");
     return {
       category: category,
-      label: badgeLabels[selection.variant] + " · " + selection.size + "px · " + selection.appearance,
-      description: "由 H.sourceBadge() 输出当前徽标；尺寸、颜色、描边与内容均来自公开 Contract。",
-      interaction: "静态语义组件；使用 role=img 与 aria-label 提供可访问说明。",
-      props: { variant: selection.variant, color: selection.color, size: Number(selection.size), text: text, icon: selection.icon, appearance: selection.appearance, label: "Badge: " + badgeLabels[selection.variant] },
-      parameterKeys: ["variant", "color", "size", "text", "icon", "appearance", "label"]
+      label: badgeLabels[selection.variant] + " · " + appearanceLabels[selection.appearance] + " · " + sizeLabel,
+      description: {
+        dot: "用于未读、更新与协同；尾随文字时留 4px，叠加头像或图标时徽标中心落在宿主右上/右下 45° 锚点。",
+        character: "用于有限数量或短状态；尾随文字时留 2px，叠加宿主时宽度向左延伸，不推移宿主。",
+        icon: "用于账号、话题与功能状态；容器 14×14px、图标 8×8px，叠加宿主时按右上/右下对角锚点居中。",
+        corner: "用于列表或卡片边角提醒；贴齐宿主 top/right=0，调用方必须为标题和关键操作保留不被覆盖的安全区。"
+      }[selection.variant],
+      interaction: "静态语义组件；role=img 与 aria-label 提供说明。fill-stroke 仅用于协作或重叠宿主。",
+      props: { variant: selection.variant, color: selection.color, size: size, text: text, icon: selection.icon === "none" ? "" : selection.icon, appearance: selection.appearance, cornerShape: cornerShape, label: "Badge: " + badgeLabels[selection.variant] },
+      parameterKeys: parameterKeys
     };
   }
 
   var docsConfig = {
     id: "C-33", title: "Badge 徽标",
-    introduction: "用于表达未读、更新、待办、在线协同或有限数量。生产 Renderer 只把严格 props 映射到冻结后的 H.sourceBadge()，不复制 specimen DOM。",
+    introduction: "用于表达未读、更新、待办、在线协同或有限数量。四类徽标互斥，样式和尺寸作为独立维度选择；宿主定位由调用方组合。",
     categories: [
-      { name: "状态提示", description: "点状徽标以颜色、尺寸与描边表达未读或协同状态。" },
-      { name: "内容提示", description: "字符与图标形态表达有限数量或明确状态。" },
-      { name: "角标", description: "三角、矩形与旗帜角标用于列表或卡片边角提醒。" }
+      { name: "状态提示", description: "点状徽标用于未读、更新与协同；尾随文字间距 4px，叠加圆形或图标宿主时使用 45° 对角锚点。" },
+      { name: "内容提示", description: "字符尾随文字间距 2px；图标徽标固定 14×14px 容器与 8×8px 图标，并按宿主对角锚点居中。" },
+      { name: "角标", description: "三角 20×20、矩形 8×12、旗帜 14×18；贴齐宿主 top/right=0，并避开标题和关键操作。" }
     ],
-    variants: badgeVariants.map(function (variant) { return { key: variant, label: badgeLabels[variant], category: variant.indexOf("corner-") === 0 ? "角标" : variant === "dot" ? "状态提示" : "内容提示" }; }),
-    controlsEyebrow: "全部合法变体", controlsHeading: "组合类型、色彩、尺寸、外观与内容",
+    variants: badgeVariants.map(function (variant) { return { key: variant, label: badgeLabels[variant], category: variant === "corner" ? "角标" : variant === "dot" ? "状态提示" : "内容提示" }; }),
+    controlsEyebrow: "四类互斥徽标", controlsHeading: "先选类型，再分别比较样式与尺寸",
     controlGroups: [
-      { key: "variant", label: "类型", options: badgeVariants.map(function (variant) { return { value: variant, label: badgeLabels[variant] }; }) },
-      { key: "color", label: "颜色", options: ["red", "gray", "green", "blue"].map(function (value) { return { value: value, label: value }; }) },
-      { key: "size", label: "尺寸", options: ["6", "8", "10", "14"].map(function (value) { return { value: value, label: value + "px" }; }) },
-      { key: "appearance", label: "外观", options: ["fill", "inner-stroke", "fill-stroke", "light", "dark"].map(function (value) { return { value: value, label: value }; }) },
-      { key: "content", label: "字符", options: [{ value: "8", label: "8" }, { value: "99+", label: "99+" }, { value: "ellipsis", label: "…" }] },
-      { key: "icon", label: "图标", options: [{ value: "check", label: "check" }, { value: "priority_high", label: "priority" }] }
+      { key: "variant", label: "类型", apiLabel: "variant", options: badgeVariants.map(function (variant) { return { value: variant, label: badgeLabels[variant], api: [{ name: "variant", value: variant }], description: { dot: "无内容状态点", character: "数量或最多 3 字符", icon: "14px 状态图标", corner: "卡片/列表边角标记" }[variant] }; }) },
+      { key: "appearance", label: "样式", apiLabel: "appearance", options: [
+        { value: "fill", label: "仅填充", api: [{ name: "appearance", value: "fill" }], description: "默认状态" },
+        { value: "inner-stroke", label: "仅内描边", api: [{ name: "appearance", value: "inner-stroke" }], description: "仅灰色点状徽标" },
+        { value: "fill-stroke", label: "填充 + 隔离边", api: [{ name: "appearance", value: "fill-stroke" }], description: "仅协作/重叠宿主" },
+        { value: "light", label: "浅色纯字符", api: [{ name: "appearance", value: "light" }], description: "无背景弱层级" },
+        { value: "dark", label: "深色纯字符", api: [{ name: "appearance", value: "dark" }], description: "深色背景上使用" }
+      ] },
+      { key: "size", label: "尺寸", apiLabel: "size", options: [
+        { value: "6", label: "6 × 6px", description: "窄文字/小图标" }, { value: "8", label: "8 × 8px", description: "列表与通用更新" },
+        { value: "10", label: "10 × 10px", description: "头像场景" }, { value: "14", label: "14 × 14px", description: "字符/图标容器" },
+        { value: "native", label: "角标原生尺寸", description: "20×20 / 8×12 / 14×18" }
+      ] },
+      { key: "color", label: "颜色", options: ["red", "gray", "green", "blue", "yellow", "carmine"].map(function (value) { return { value: value, label: value }; }) },
+      { key: "content", label: "字符", options: [{ value: "none", label: "无" }, { value: "8", label: "单字符 8" }, { value: "99+", label: "多字符 99+" }, { value: "999", label: "极限 999" }, { value: "ellipsis", label: "超限 …" }, { value: "New", label: "文字 New" }] },
+      { key: "icon", label: "图标", options: [{ value: "none", label: "无" }, { value: "check", label: "check" }, { value: "priority_high", label: "priority" }, { value: "chat_bubble", label: "chat" }, { value: "tag", label: "tag" }] },
+      { key: "cornerShape", label: "角标形态", options: [{ value: "none", label: "无" }, { value: "triangle", label: "三角 · 20×20" }, { value: "rectangle", label: "矩形 · 8×12" }, { value: "flag", label: "旗帜 · 14×18" }] }
     ],
-    initialSelection: { variant: "dot", color: "red", size: "8", appearance: "fill", content: "99+", icon: "check" },
+    initialSelection: { variant: "dot", appearance: "fill", size: "8", color: "red", content: "none", icon: "none", cornerShape: "none" },
     variantCoverage: badgeVariants.slice(), normalizeSelection: normalizeSelection, isSelectionAllowed: isSelectionAllowed,
-    invalidSelectionReason: function () { return "该尺寸、外观或颜色不属于当前徽标类型的冻结 Contract"; },
+    invalidSelectionReason: function () { return "该类型、样式、尺寸、颜色或内容组合没有 canonical source 证据"; },
     resolveSelection: resolveSelection, events: [], slotSelector: "#badge-slot"
   };
 
