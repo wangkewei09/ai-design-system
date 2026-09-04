@@ -22,9 +22,9 @@
   D.registerLayout = function registerLayout(id, module) { return register("layouts", id, module); };
   D.registerTemplate = function registerTemplate(id, module) { return register("templates", id, module); };
 
-  D.version = "1.0.4";
+  D.version = "1.0.5";
   D.theme = "lark-enterprise";
-  D.generatedAt = "2026-08-21";
+  D.generatedAt = "2026-09-04";
   D.workspaceRoot = workspaceRoot;
   D.assetUrl = function assetUrl(path) {
     return new URL(path.split("/").map(encodeURIComponent).join("/"), workspaceRoot).href;

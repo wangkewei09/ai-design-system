@@ -75,11 +75,11 @@
   var descriptions = ["填写项目基本信息", "设置成员与角色", "检查配置并提交", "流程处理完成"];
   var parameterKeys = ["variant", "current", "labels", "descriptions", "clickable", "error"];
   var variantMeta = {
-    "basic-horizontal": ["基础步骤", "Basic horizontal", "水平节点、标题、说明与连接线完整呈现。"],
-    "basic-vertical": ["基础步骤", "Basic vertical", "纵向展开内容，连接线随步骤内容高度延伸。"],
-    "simple-horizontal": ["简单步骤", "Simple horizontal", "弱化节点，用文字和箭头表达线性关系。"],
-    "simple-vertical": ["简单步骤", "Simple vertical", "窄宽容器中使用轻量纵向节点与连接线。"],
-    "tab-step": ["操作项切换", "Tab step", "只切换当前操作项，不改写完成/等待进度语义。"]
+    "basic-horizontal": ["Basic steps 基础步骤", "Basic horizontal 基础横向", "水平节点、标题、说明与连接线完整呈现。"],
+    "basic-vertical": ["Basic steps 基础步骤", "Basic vertical 基础纵向", "纵向展开内容，连接线随步骤内容高度延伸。"],
+    "simple-horizontal": ["Simple steps 简单步骤", "Simple horizontal 简单横向", "弱化节点，用文字和箭头表达线性关系。"],
+    "simple-vertical": ["Simple steps 简单步骤", "Simple vertical 简单纵向", "窄宽容器中使用轻量纵向节点与连接线。"],
+    "tab-step": ["Tab step 标签步骤", "Tab step 标签步骤", "只切换当前操作项，不改写完成/等待进度语义。"]
   };
 
   function invalidSelectionReason(selection) {
@@ -92,16 +92,19 @@
     var error = invalidSelectionReason(selection);
     if (error) throw new Error(error);
     var meta = variantMeta[selection.variant];
+    var descriptionLabel = selection.description === "with" ? "With description 带说明" : "Without description 不带说明";
+    var interactionLabel = selection.clickable === "false" ? "Static 静态" : "Clickable 可点击";
+    var stateLabel = selection.state === "error" ? "Error 错误" : "Normal 正常";
     return {
       category: meta[0],
-      label: meta[1] + " · Step " + (Number(selection.current) + 1) + (selection.state === "error" ? " · Error" : selection.clickable === "false" ? " · Static" : ""),
+      label: meta[1] + " · Step " + (Number(selection.current) + 1) + " 步骤 " + (Number(selection.current) + 1) + " · " + descriptionLabel + " · " + interactionLabel + " · " + stateLabel,
       description: meta[2],
       interaction: selection.clickable === "false" ? "静态展示不提交事件。" : (selection.variant === "tab-step" ? "点击或 Enter/Space 提交当前 Tab；方向键/Home/End 移动焦点，再提交时只触发一次 b2b:steps-tab-change。" : "点击或 Enter/Space 提交当前步骤；方向键/Home/End 移动焦点，每次提交只触发一次 b2b:steps-change。"),
       props: {
         variant: selection.variant,
         current: Number(selection.current),
         labels: labels.slice(),
-        descriptions: selection.variant.indexOf("simple-") === 0 ? [] : descriptions.slice(),
+        descriptions: selection.description === "with" ? descriptions.slice() : [],
         clickable: selection.clickable === "true",
         error: selection.state === "error"
       },
@@ -114,20 +117,21 @@
     title: "Steps 步骤条",
     introduction: "展示有明确先后关系的任务进度。Renderer 只校验数据并将 variant 映射到 H.stepsSpec；DOM、样式、点击、键盘、焦点、ARIA 和两类公开事件均由 canonical source 所有。",
     categories: [
-      { name: "基础步骤", description: "完整节点与连接线，可水平或纵向排列。" },
-      { name: "简单步骤", description: "空间受限时弱化节点，保留有序任务语义。" },
-      { name: "操作项切换", description: "Tab step 只表达当前操作项，不改变步骤进度。" }
+      { name: "Basic steps 基础步骤", description: "完整节点与连接线，可水平或纵向排列。" },
+      { name: "Simple steps 简单步骤", description: "空间受限时弱化节点，保留有序任务语义。" },
+      { name: "Tab step 标签步骤", description: "Tab step 标签步骤只表达当前操作项，不改变步骤进度。" }
     ],
     variants: Object.keys(variantMeta).map(function (key) { return { key: key, label: variantMeta[key][1], category: variantMeta[key][0] }; }),
     controlsEyebrow: "五种 contract 变体与真实状态",
     controlsHeading: "选择合法组合，操作真实 Steps",
     controlGroups: [
       { key: "variant", label: "变体", options: Object.keys(variantMeta).map(function (value) { return { value: value, label: variantMeta[value][1] }; }) },
-      { key: "current", label: "当前步骤", options: [0, 1, 2, 3].map(function (value) { return { value: String(value), label: "Step " + (value + 1) }; }) },
-      { key: "clickable", label: "交互", options: [{ value: "true", label: "Clickable" }, { value: "false", label: "Static" }] },
-      { key: "state", label: "状态", note: "Hover / Focus 请直接操作组件；非法组合会禁用", options: [{ value: "normal", label: "Normal" }, { value: "error", label: "Error" }] }
+      { key: "current", label: "当前步骤", options: [0, 1, 2, 3].map(function (value) { return { value: String(value), label: "Step " + (value + 1) + " 步骤 " + (value + 1) }; }) },
+      { key: "description", label: "说明", options: [{ value: "with", label: "With description 带说明" }, { value: "without", label: "Without description 不带说明" }] },
+      { key: "clickable", label: "交互", options: [{ value: "true", label: "Clickable 可点击" }, { value: "false", label: "Static 静态" }] },
+      { key: "state", label: "状态", note: "Hover 悬停 / Focus 焦点请直接操作组件；非法组合会禁用", options: [{ value: "normal", label: "Normal 正常" }, { value: "error", label: "Error 错误" }] }
     ],
-    initialSelection: { variant: "basic-horizontal", current: "1", clickable: "true", state: "normal" },
+    initialSelection: { variant: "basic-horizontal", current: "1", description: "with", clickable: "true", state: "normal" },
     variantCoverage: Object.keys(variantMeta),
     normalizeSelection: function (selection, changedKey) {
       if (changedKey === "variant" && selection.variant === "tab-step") { selection.clickable = "true"; selection.state = "normal"; }

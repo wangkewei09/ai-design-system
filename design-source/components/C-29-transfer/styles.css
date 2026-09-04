@@ -4,8 +4,8 @@
 .component-spec-board[data-component-id="C-29"] .specimen-matrix:has(> .specimen-cell:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .component-spec-board[data-component-id="C-29"] .specimen-stage { min-width: 0; align-items: flex-start; }
 
-.source-transfer { display: grid; width: min(544px, 100%); min-height: 320px; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--b2b-color-border-surface); border-radius: var(--b2b-radius-sm); background: var(--b2b-color-bg-surface); }
-.source-transfer > section { display: grid; min-width: 0; align-content: stretch; }
+.source-transfer { display: grid; width: min(544px, 100%); min-height: 0; height: 320px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); overflow: hidden; border: 1px solid var(--b2b-color-border-surface); border-radius: var(--b2b-radius-sm); background: var(--b2b-color-bg-surface); }
+.source-transfer > section { display: grid; min-width: 0; min-height: 0; align-content: stretch; }
 .source-transfer > section + section { border-left: 1px solid var(--b2b-color-border-surface); }
 .transfer-source { grid-template-rows: 64px 40px minmax(0, 1fr); }
 .transfer-target { grid-template-rows: 64px minmax(0, 1fr); }
@@ -20,7 +20,7 @@
 .source-transfer header .checkbox-spec { min-width: 0; }
 .source-transfer header .checkbox-copy { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .source-transfer header .b2b-button { flex: none; }
-.transfer-scroll { min-height: 0; max-height: 260px; overflow-y: auto; padding: 4px var(--b2b-space-2) var(--b2b-space-4); }
+.transfer-scroll { min-height: 0; overflow-y: auto; padding: 4px var(--b2b-space-2) var(--b2b-space-4); }
 .transfer-choice.checkbox-spec { display: flex; width: 100%; min-height: 32px; align-items: center; gap: var(--b2b-space-2); padding: 5px var(--b2b-space-2); border-radius: var(--b2b-radius-xs); transition: background-color var(--b2b-motion-fast) var(--b2b-ease-standard); }
 .transfer-choice.checkbox-spec.is-align-top { min-height: 48px; align-items: flex-start; gap: var(--b2b-space-4); padding-block: 4px; }
 .transfer-choice:hover,
@@ -73,7 +73,7 @@
 .transfer-title-states label,
 .transfer-choice-states { padding: var(--b2b-space-3); background: var(--b2b-color-bg-surface); }
 .transfer-target-title { display: flex; width: min(360px, 100%); min-height: 40px; align-items: center; justify-content: space-between; padding: 0 var(--b2b-space-4); background: var(--b2b-color-bg-surface); }
-.source-transfer.is-compact { min-height: 240px; }
+.source-transfer.is-compact { height: 240px; }
 
 .component-api-docs[data-component-api-docs-id="C-29"] [data-component-docs-mount] { width: min(100%, 640px); }
 

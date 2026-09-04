@@ -164,41 +164,55 @@
   var docsApi = D.componentApiDocs;
   var docsRevision = 0;
   var variantLabels = { button: "选择上传", drag: "拖拽上传", "picture-card": "图片墙上传", "file-list": "文件列表" };
-  function normalizeSelection(selection) {
-    if (selection.variant === "button" || selection.variant === "drag") selection.size = "standard";
-    if ((selection.variant === "drag" || selection.variant === "picture-card") && selection.state === "disabled") selection.state = "default";
+  var fileTypeValues = ["auto", "default", "multimedia", "music", "img", "folder", "text", "ppt", "video", "pdf", "link", "excel", "word", "zip", "visio", "code"];
+  var fileTypeLabels = {
+    auto: "Auto", default: "Default", multimedia: "Multimedia", music: "Music",
+    img: "Image", folder: "Folder", text: "Text", ppt: "PPT", video: "Video",
+    pdf: "PDF", link: "Link", excel: "Excel", word: "Word", zip: "ZIP", visio: "Visio", code: "Code"
+  };
+  var fileTypeNames = {
+    auto: "attachment.dat", default: "attachment.dat", multimedia: "media.mix", music: "audio.mp3",
+    img: "product-cover.png", folder: "documents.folder", text: "notes.md", ppt: "presentation.pptx",
+    video: "demo.mp4", pdf: "attachment.pdf", link: "reference.webloc", excel: "report.xlsx",
+    word: "document.docx", zip: "design-system.zip", visio: "flow.vsdx", code: "snippet.ts"
+  };
+  var fileTypeOptions = fileTypeValues.map(function (value) { return { value: value, label: fileTypeLabels[value] }; });
+  function normalizeSelection(selection, changedKey) {
+    if (selection.variant !== "file-list") selection.size = "standard";
     if (selection.variant === "file-list") {
       if (["uploading", "success", "error"].indexOf(selection.state) < 0) selection.state = "success";
       selection.interactive = "false";
     }
     if (selection.state === "disabled") {
-      selection.variant = "button";
       selection.size = "standard";
       selection.interactive = "false";
     }
     return selection;
   }
   function isSelectionAllowed(selection) {
-    if ((selection.variant === "button" || selection.variant === "drag") && selection.size !== "standard") return false;
-    if ((selection.variant === "drag" || selection.variant === "picture-card") && selection.state === "disabled") return false;
+    if (selection.variant !== "file-list" && selection.size !== "standard") return false;
     if (selection.variant === "file-list" && (["uploading", "success", "error"].indexOf(selection.state) < 0 || selection.interactive !== "false")) return false;
-    if (selection.state === "disabled" && (selection.variant !== "button" || selection.interactive !== "false")) return false;
+    if (selection.state === "disabled" && (selection.variant === "file-list" || selection.interactive !== "false")) return false;
     return true;
   }
   function invalidSelectionReason(selection) {
-    if ((selection.variant === "button" || selection.variant === "drag") && selection.size !== "standard") return "按钮与拖拽源码只提供 Standard 尺寸";
+    if (selection.variant !== "file-list" && selection.size !== "standard") return "按钮、拖拽与图片墙均只有固定的源码几何；Compact 仅适用于文件列表";
     if (selection.variant === "file-list") return "文件列表只展示 uploading / success / error，且不作为上传触发器";
-    if (selection.state === "disabled") return "Disabled 仅有非交互按钮上传的源码证据";
+    if (selection.state === "disabled") return "Disabled 仅适用于 Button、Drag 与 Picture card，且会关闭本地选择入口";
     return "该组合不在公开 Contract 中";
   }
   function resolveSelection(selection) {
     var progress = selection.state === "success" ? 100 : selection.state === "uploading" ? 64 : 0;
-    var name = selection.fileType === "img" ? "product-cover.png" : selection.fileType === "zip" ? "design-system.zip" : selection.fileType === "pdf" ? "attachment.pdf" : "attachment.dat";
+    var name = fileTypeNames[selection.fileType] || fileTypeNames.auto;
+    var sizeLabel = selection.variant === "file-list" ? selection.size : selection.variant === "picture-card" ? "80px" : "standard";
+    var fileDescription = selection.state === "default"
+      ? "待选择文件（" + (fileTypeLabels[selection.fileType] || "Auto") + "）；本地选择后显示真实名称、大小与状态。"
+      : "当前文件 " + name + "（" + (fileTypeLabels[selection.fileType] || "Auto") + "），进度 " + progress + "% 。";
     return {
       category: selection.variant === "file-list" ? "上传结果" : selection.variant === "picture-card" ? "图片上传" : "上传入口",
-      label: variantLabels[selection.variant] + " · " + selection.state + " · " + selection.size,
-      description: "当前文件 " + name + "，进度 " + progress + "% 。四种变体均由 H.sourceUpload() 输出，文件列表只渲染调用方提供的一个文件，不注入演示内容。",
-      interaction: selection.interactive === "false" ? "当前是受控展示或禁用入口；文件操作按钮仍按源码状态提供。" : "点击、Enter / Space 或拖放进入共享上传流程；取消、重试、删除、预览、下载事件各转发一次。",
+      label: variantLabels[selection.variant] + " · " + selection.state + " · " + sizeLabel,
+      description: fileDescription + (selection.variant === "picture-card" ? "图片墙 tile 固定为 80px，辅助说明不是尺寸变体。" : selection.variant === "file-list" ? "文件列表支持 Standard 与 Compact 两种行高。" : "该上传入口只提供 Standard 几何。") + "四种变体均由 H.sourceUpload() 输出；受控初始展示只渲染调用方文件，本地选择可追加多个文件。",
+      interaction: selection.state === "disabled" ? "Disabled 阻止点击、Enter / Space 与拖放新增文件；Drag 从 Tab 顺序移除，且不会派发 upload-start。" : selection.interactive === "false" ? "Controlled 仅展示调用方文件与状态，不提供本地文件选择入口。" : "点击、Enter / Space 打开本地文件选择器，拖拽文件直接加入列表；移除与其它文件操作事件各转发一次。",
       props: {
         variant: selection.variant, size: selection.size, state: selection.state,
         label: variantLabels[selection.variant],
@@ -212,11 +226,11 @@
   }
   var docsConfig = {
     id: "C-31", title: "Upload 上传",
-    introduction: "通过按钮、拖拽或图片墙提交文件，并以文件列表反馈上传结果。Renderer 严格校验公开数据后只调用 H.sourceUpload()；共享 interaction 负责真实上传模拟与文件操作。",
+    introduction: "通过按钮、拖拽或图片墙提交文件，并以文件列表反馈上传结果。Renderer 严格校验公开数据后只调用 H.sourceUpload()；生产预览使用本地 FileList，展示样例继续由共享 interaction 驱动。",
     categories: [
-      { name: "上传入口", description: "按钮和拖拽入口用于选择文件，Hover / Drag / Focus 通过真实操作到达。" },
-      { name: "图片上传", description: "图片墙复用冻结后的触发器和图片 tile anatomy。" },
-      { name: "上传结果", description: "文件列表展示单个调用方文件的上传中、成功或失败状态。" }
+      { name: "上传入口", description: "按钮和拖拽入口用于选择文件，Hover / Drag / Focus 通过真实操作到达；Disabled 会阻止新增文件。" },
+      { name: "图片上传", description: "图片墙复用冻结后的触发器和图片 tile anatomy；Disabled 会禁用选择入口。" },
+      { name: "上传结果", description: "文件列表展示调用方文件或本地选择文件的名称、大小与状态。" }
     ],
     variants: [
       { key: "button", label: "Button", category: "上传入口" }, { key: "drag", label: "Drag", category: "上传入口" },
@@ -225,15 +239,16 @@
     controlsEyebrow: "全部合法变体与交互", controlsHeading: "组合类型、尺寸、状态、文件类型和交互能力",
     controlGroups: [
       { key: "variant", label: "类型", options: [{ value: "button", label: "Button" }, { value: "drag", label: "Drag" }, { value: "picture-card", label: "Picture card" }, { value: "file-list", label: "File list" }] },
-      { key: "size", label: "尺寸", options: [{ value: "standard", label: "Standard" }, { value: "compact", label: "Compact" }] },
+      { key: "size", label: "文件行尺寸", note: "仅 File list 支持 Standard 与 Compact；图片墙 tile 固定为 80px，辅助说明不是尺寸变体。", visibleWhen: function (selection) { return selection.variant === "file-list"; }, options: [{ value: "standard", label: "Standard" }, { value: "compact", label: "Compact" }] },
       { key: "state", label: "状态", note: "Hover / Dragging / Focus 请操作组件", options: [{ value: "default", label: "Default" }, { value: "uploading", label: "Uploading" }, { value: "success", label: "Success" }, { value: "error", label: "Error" }, { value: "disabled", label: "Disabled" }] },
-      { key: "fileType", label: "文件类型", options: [{ value: "auto", label: "Auto" }, { value: "pdf", label: "PDF" }, { value: "img", label: "Image" }, { value: "zip", label: "ZIP" }] },
+      { key: "fileType", label: "文件类型", options: fileTypeOptions },
       { key: "interactive", label: "交互", options: [{ value: "true", label: "Interactive" }, { value: "false", label: "Controlled" }] }
     ],
-    initialSelection: { variant: "file-list", size: "standard", state: "success", fileType: "zip", interactive: "false" },
+    initialSelection: { variant: "button", size: "standard", state: "default", fileType: "auto", interactive: "true" },
     variantCoverage: ["button", "drag", "picture-card", "file-list"], normalizeSelection: normalizeSelection, isSelectionAllowed: isSelectionAllowed, invalidSelectionReason: invalidSelectionReason, resolveSelection: resolveSelection,
     syncSelectionFromEvent: function (name, event, selection) {
-      if (name === "b2b:upload-start") selection.state = "uploading";
+      if (event && event.detail && event.detail.source === "local-file") return null;
+      if (name === "b2b:upload-start" && !(event && event.detail && event.detail.source === "local-file")) selection.state = "uploading";
       if (name === "b2b:upload-retry") selection.state = "uploading";
       if (name === "b2b:upload-cancel" || name === "b2b:upload-remove") selection.state = "default";
       return normalizeSelection(selection);

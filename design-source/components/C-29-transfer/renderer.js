@@ -165,7 +165,7 @@
   global.B2B.components.canonicalAdapter.define({
     id: "C-29",
     name: "transfer",
-    styles: ["C-29-transfer/styles.css", "C-11-checkbox/styles.css", "C-21-input/styles.css"],
+    styles: ["C-29-transfer/styles.css", "C-11-checkbox/styles.css", "C-21-input/styles.css", "C-42-tag/styles.css"],
     defaults: {
       variant: "列表",
       items: ["选项 1", "选项 2", "选项 3"],

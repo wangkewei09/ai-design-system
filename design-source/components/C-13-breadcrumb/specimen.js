@@ -55,6 +55,7 @@
     { value: "collapsed-history", label: "折叠历史", category: "超长路径" },
     { value: "component-context", label: "组件内路径", category: "组件内导航" }
   ];
+  var typeOptions = variantOptions.filter(function (item) { return item.value !== "component-context"; });
   var baseItems = {
     "single-level": ["工作台"],
     "two-level": ["工作台", "项目管理"],
@@ -64,9 +65,14 @@
     "component-context": ["组件库", "导航组件", "面包屑"]
   };
 
+  function selectedVariant(selection) {
+    return selection.scene === "component" ? "component-context" : selection.type;
+  }
+
   function invalidSelectionReason(selection) {
-    if (selection.open === "open" && selection.variant !== "collapsed-history") return "只有折叠历史变体具有可展开的历史层级";
-    if (selection.content === "long" && ["single-level", "two-level", "collapsed-history"].indexOf(selection.variant) >= 0) return "长字段 Tooltip 需要至少一个非根、非末级的可点击层级";
+    var variant = selectedVariant(selection);
+    if (selection.open === "open" && variant !== "collapsed-history") return "只有折叠历史类型具有可展开的历史层级";
+    if (selection.content === "long" && ["single-level", "two-level", "collapsed-history"].indexOf(variant) >= 0) return "长字段 Tooltip 需要至少一个非根、非末级的可点击层级";
     return "";
   }
 
@@ -74,31 +80,42 @@
     return !invalidSelectionReason(selection);
   }
 
+  function normalizeSelection(selection, changedKey) {
+    if (["type", "scene", "content"].indexOf(changedKey) >= 0) {
+      delete selection.overrideVariant;
+      delete selection.itemsOverride;
+    }
+    if (changedKey === "scene" && selection.scene === "component") selection.type = "three-level";
+    if (changedKey === "type" && selection.type !== "three-level") selection.scene = "page";
+    return selection;
+  }
+
   function resolveSelection(selection) {
     var reason = invalidSelectionReason(selection);
     if (reason) throw new Error(reason);
-    var items = baseItems[selection.variant].slice();
-    if (selection.overrideVariant === selection.variant && Array.isArray(selection.itemsOverride)) items = selection.itemsOverride.slice();
+    var variant = selectedVariant(selection);
+    var items = baseItems[variant].slice();
+    if (selection.overrideVariant === variant && Array.isArray(selection.itemsOverride)) items = selection.itemsOverride.slice();
     var longLabelIndex = null;
     if (selection.content === "long") {
       items[1] = "企业级设计系统与组件规范文档";
       longLabelIndex = 1;
     }
-    var option = variantOptions.find(function (item) { return item.value === selection.variant; });
-    var open = selection.variant === "collapsed-history" && selection.open === "open";
+    var option = variantOptions.find(function (item) { return item.value === variant; });
+    var open = variant === "collapsed-history" && selection.open === "open";
     return {
       category: option.category,
-      label: option.label + (open ? " · 已展开" : "") + (longLabelIndex !== null ? " · 长字段" : ""),
-      description: selection.variant === "collapsed-history"
+      label: (variant === "component-context" ? "组件内路径 · 三层场景" : option.label) + (open ? " · 已展开" : "") + (longLabelIndex !== null ? " · 长字段" : ""),
+      description: variant === "collapsed-history"
         ? "保留根级、靠近当前页的层级与当前页，中间层通过源码历史菜单展示。"
-        : selection.variant === "component-context"
-          ? "用于穿梭框等组件内部的层级定位，仍复用同一个 Breadcrumb Renderer。"
+        : variant === "component-context"
+          ? "组件内路径是使用场景而非独立视觉类型；保留 component-context 仅用于既有 API 兼容和源码场景标记。"
           : "按真实层级数量呈现祖先链接、16px 分隔符与不可点击的当前页。",
-      interaction: selection.variant === "collapsed-history"
+      interaction: variant === "collapsed-history"
         ? "点击省略符或按 ArrowDown 打开历史；方向键、Home / End 移动，Escape 关闭并恢复焦点。"
         : "点击祖先层级触发一次 b2b:breadcrumb-navigate；Hover / Press / Focus 请直接操作真实链接。",
       props: {
-        variant: selection.variant,
+        variant: variant,
         items: items,
         open: open,
         longLabelIndex: longLabelIndex
@@ -113,7 +130,8 @@
       return selection;
     }
     if (name === "b2b:breadcrumb-navigate" && event.detail && Array.isArray(event.detail.items)) {
-      selection.variant = event.detail.variant;
+      selection.type = event.detail.variant === "component-context" ? "three-level" : event.detail.variant;
+      selection.scene = event.detail.variant === "component-context" ? "component" : "page";
       selection.open = "closed";
       selection.content = "standard";
       selection.overrideVariant = event.detail.variant;
@@ -126,11 +144,11 @@
   var docsConfig = {
     id: "C-13",
     title: "Breadcrumb 面包屑",
-    introduction: "显示当前页面或组件内部位置并支持向上返回。Renderer 复用 canonical breadcrumbSpec 的 DOM、样式与 delegated interaction，页面只提供层级文案并监听公开导航结果。",
+    introduction: "显示当前位置并支持向上返回。层级数量与折叠历史是可见类型；组件内路径是复用同一视觉和交互的使用场景，component-context 继续作为兼容 API 标记保留。",
     categories: [
       { name: "基础层级", description: "单层至四层路径；末级始终是不可点击的当前页。" },
       { name: "超长路径", description: "中间层折叠到历史菜单，长字段使用源码 Tooltip 保留完整内容。" },
-      { name: "组件内导航", description: "穿梭框等组件内部沿用同一面包屑规则，不复制页面导航。" }
+      { name: "组件内导航", description: "穿梭框等组件内部沿用同一面包屑规则；这是场景示例，不是额外视觉类型。" }
     ],
     variants: variantOptions.map(function (item) {
       return { key: item.value, label: item.label, category: item.category };
@@ -138,14 +156,19 @@
     controlsEyebrow: "全部变体与真实交互",
     controlsHeading: "按维度选择，操作真实 Breadcrumb",
     controlGroups: [
-      { key: "variant", label: "类型", options: variantOptions.map(function (item) { return { value: item.value, label: item.label }; }) },
+      { key: "type", label: "类型", options: typeOptions.map(function (item) { return { value: item.value, label: item.label }; }) },
+      { key: "scene", label: "使用场景", options: [
+        { value: "page", label: "页面路径", description: "按所选层级类型渲染页面位置" },
+        { value: "component", label: "组件内路径", description: "三层场景示例；视觉与交互不新增分支" }
+      ] },
       { key: "open", label: "历史菜单", options: [{ value: "closed", label: "收起" }, { value: "open", label: "展开" }] },
       { key: "content", label: "字段长度", note: "Hover / Focus 长字段以查看完整 Tooltip", options: [{ value: "standard", label: "标准字段" }, { value: "long", label: "长字段" }] }
     ],
-    initialSelection: { variant: "three-level", open: "closed", content: "standard" },
+    initialSelection: { type: "three-level", scene: "page", open: "closed", content: "standard" },
     variantCoverage: variantOptions.map(function (item) { return item.value; }),
     isSelectionAllowed: isSelectionAllowed,
     invalidSelectionReason: invalidSelectionReason,
+    normalizeSelection: normalizeSelection,
     resolveSelection: resolveSelection,
     syncSelectionFromEvent: syncSelectionFromEvent,
     events: ["b2b:breadcrumb-navigate", "b2b:breadcrumb-history-toggle"],

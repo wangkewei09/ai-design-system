@@ -61,11 +61,11 @@
     "cross-axis": "双轴滚动"
   };
   var variantOptions = [
-    { key: "vertical-light", label: "Vertical light" },
-    { key: "horizontal-light", label: "Horizontal light" },
-    { key: "vertical-dark", label: "Vertical dark" },
-    { key: "horizontal-dark", label: "Horizontal dark" },
-    { key: "cross-axis", label: "Cross axis" }
+    { value: "vertical-light", label: "Vertical light 浅色纵向" },
+    { value: "horizontal-light", label: "Horizontal light 浅色横向" },
+    { value: "vertical-dark", label: "Vertical dark 深色纵向" },
+    { value: "horizontal-dark", label: "Horizontal dark 深色横向" },
+    { value: "cross-axis", label: "Cross axis 双轴滚动" }
   ];
   var verticalBusinessItems = ["待分配工单", "处理中工单", "等待客户回复", "待发布变更", "本周巡检任务", "安全复核记录", "服务质量回访", "已完成归档"];
   var horizontalBusinessItems = ["客户名称", "服务等级", "负责人", "当前状态", "最后更新时间", "下次跟进时间", "风险等级", "合同到期日"];
@@ -74,26 +74,51 @@
     return (variant === "horizontal-light" || variant === "horizontal-dark" ? horizontalBusinessItems : verticalBusinessItems).slice();
   }
 
+  function resolveSelection(selection) {
+    var variantOption = variantOptions.find(function (item) { return item.value === selection.variant; });
+    var appearanceLabel = selection.appearance === "thin" ? "Thin 细滚动条" : "Default 标准滚动条";
+    var visibilityLabel = selection.visibility === "hover-reveal" ? "Hover reveal 悬停显示" : "Always visible 始终显示";
+    return {
+      category: variantCategories[selection.variant],
+      label: variantOption.label + " · " + appearanceLabel + " · " + visibilityLabel,
+      description: variantDescriptions[selection.variant] + (selection.appearance === "thin" ? " 细外观只收窄可见轨道与滑块，11px 命中热区和内容几何保持不变，可见线条紧贴右侧/底部。" : " 使用标准 9px 轨道与 7px 滑块。") + (selection.visibility === "hover-reveal" ? " 静止时视觉隐藏，容器 hover、focus-within、滚动或拖动时显示。" : " 滑块保持可见，轨道在交互时增强。"),
+      interaction: "滚轮/触控板保留原生行为；点击轨道、拖拽滑块或聚焦滑块后使用 Arrow、PageUp/PageDown、Home/End，滚动结果触发一次 b2b:scrollbar-scroll。Hover reveal 不添加抓手、grip 或额外手柄；轨道与滑块始终使用普通箭头光标。",
+      props: {
+        variant: selection.variant,
+        appearance: selection.appearance,
+        visibility: selection.visibility,
+        items: businessItemsForVariant(selection.variant)
+      },
+      parameterKeys: ["variant", "appearance", "visibility", "items"]
+    };
+  }
+
   var docsConfig = {
     id: "C-16",
     title: "Scrollbar 滚动条",
-    introduction: "用于内容超出固定容器时表达可滚动范围和当前位置。页面必须通过 items:string[] 提供真实业务文本；Renderer 复用 H.scrollbarSpec() 与原 data-scrollbar-* interaction，负责转义文本、轨道、滑块、键盘、ARIA 和 b2b:scrollbar-scroll，不接受 HTML、DOM、class 或瞬时状态。",
+    introduction: "用于内容超出固定容器时表达可滚动范围和当前位置。页面必须通过 items:string[] 提供真实业务文本；轴向/明暗 variant、appearance 和 visibility 是独立合法维度。Renderer 复用 H.scrollbarSpec() 与原 data-scrollbar-* interaction，负责转义文本、轨道、滑块、键盘、ARIA、Hover reveal 瞬时状态和 b2b:scrollbar-scroll，不接受 HTML、DOM、class 或瞬时状态 props。",
     categories: [
       { name: "浅色单轴", description: "适合浅色列表或横向数据区域，按实际溢出方向选择纵向或横向。" },
       { name: "深色单轴", description: "适合深色工作区，行为与浅色形态一致，仅使用源码既有的深色对比。" },
       { name: "双轴滚动", description: "适合同时横纵溢出的画布，并保留右下角交叉安全区。" }
     ],
-    variants: variantOptions.map(function (item) {
-      return {
-        key: item.key,
-        label: item.label,
-        category: variantCategories[item.key],
-        description: variantDescriptions[item.key],
-        interaction: "滚轮/触控板保留原生行为；点击轨道、拖拽滑块或聚焦滑块后使用 Arrow、PageUp/PageDown、Home/End，滚动结果触发一次 b2b:scrollbar-scroll。",
-        props: { variant: item.key, items: businessItemsForVariant(item.key) },
-        parameterKeys: ["variant", "items"]
-      };
-    }),
+    variants: variantOptions.map(function (item) { return { key: item.value, label: item.label, category: variantCategories[item.value] }; }),
+    controlsEyebrow: "全部变体、外观与真实交互",
+    controlsHeading: "按独立维度组合，操作真实 Scrollbar",
+    controlGroups: [
+      { key: "variant", label: "轴向与明暗", options: variantOptions },
+      { key: "appearance", label: "外观", options: [
+        { value: "default", label: "Default 标准滚动条" },
+        { value: "thin", label: "Thin 细滚动条", description: "可见线条贴边，保留 11px 命中热区" }
+      ] },
+      { key: "visibility", label: "显示方式", note: "Hover / Focus / Scroll / Drag 请直接操作组件", options: [
+        { value: "always", label: "Always visible 始终显示" },
+        { value: "hover-reveal", label: "Hover reveal 悬停显示", description: "静止时视觉隐藏，交互时平稳显示" }
+      ] }
+    ],
+    initialSelection: { variant: "vertical-light", appearance: "default", visibility: "always" },
+    variantCoverage: variantOptions.map(function (item) { return item.value; }),
+    resolveSelection: resolveSelection,
     events: ["b2b:scrollbar-scroll"],
     slotSelector: "#scrollbar-slot"
   };

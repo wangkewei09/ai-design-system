@@ -717,18 +717,23 @@
         "11-hot",
         "9-track",
         "7-thumb",
+        "5-thin-track",
+        "3-thin-thumb",
         "24-vertical-min",
         "22-horizontal-min"
       ],
       "states": [
         "idle",
         "hover",
+        "focus-within",
         "pressed",
         "dragging",
         "scrolling",
+        "revealed",
+        "visual-hidden",
         "disabled"
       ],
-      "rules": "默认优先遵循系统滚动行为；Windows Web 场景使用可见滚动条，macOS 自动隐藏时仍需保证内容可滚动。命中热区 11px、轨道 9px、滑块 7px；纵向最小滑块 24px、横向最小滑块 22px。滚动条紧贴容器右侧/底部，不遮挡内容；横纵同时出现时保留 11×11px 交叉区。Hover 只增强颜色，拖拽时保持位置连续，不产生布局位移。",
+      "rules": "默认优先遵循系统滚动行为；Windows Web 场景使用可见滚动条，macOS 自动隐藏时仍需保证内容可滚动。variant 只表达轴向与明暗；appearance=default|thin 和 visibility=always|hover-reveal 是可与全部 variant 组合的独立维度。默认命中热区 11px、轨道 9px、滑块 7px；thin 仅把可见轨道/滑块收窄为 5px/3px，保持 11px 命中热区、内容内边距和容器几何不变。纵向最小滑块 24px、横向最小滑块 22px。hover-reveal 只用 opacity 隐藏视觉，在容器 hover、focus-within、滚动或拖动时显示正常轨道/滑块；不使用 display:none，不添加抓手、grip 或额外手柄，移出/失焦/滚动结束后按 motion.fast 平稳隐藏。滚动条紧贴容器右侧/底部，不遮挡内容；横纵同时出现时保留 11×11px 交叉区。拖拽时保持位置连续，不产生布局位移。",
       "tokens": [
         "scrollbar.hot-area.*",
         "scrollbar.track.*",
@@ -788,32 +793,37 @@
     "C-18": {
       "id": "C-18",
       "name": "数据可视化",
-      "purpose": "以准确、清晰、可比较的方式呈现数据关系，并帮助用户发现结构、趋势与异常。",
+      "purpose": "以准确、清晰、可比较的方式呈现比较、趋势、流程、占比、分布、排名与关系数据。",
       "root": "chart",
       "anatomy": [
-        "标题与说明",
-        "绘图区",
-        "坐标轴",
-        "数据标记",
+        "图表标题",
+        "辅助说明",
+        "轴",
+        "刻度",
+        "可选 X/Y 轴标题",
         "图例",
+        "标准工具栏",
+        "图形框架",
+        "数据标记",
         "Tooltip",
-        "辅助线",
+        "圆形标签",
+        "可选总和",
         "状态反馈"
       ],
       "variants": [
-        "comparison-bar",
-        "trend-line",
-        "composition-donut",
-        "distribution-scatter",
-        "relationship-flow",
-        "funnel",
-        "map"
+        "basic-column", "grouped-column", "stacked-column", "percent-stacked-column",
+        "basic-bar", "grouped-bar", "stacked-bar",
+        "rose", "pie", "donut", "nested-donut",
+        "basic-line", "smooth-line", "step-line",
+        "basic-area", "smooth-area", "step-area", "stacked-area", "percent-stacked-area",
+        "radar", "sankey", "basic-funnel", "conversion-funnel",
+        "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo"
       ],
       "sizes": [
         "responsive-plot",
-        "12-label",
-        "1-axis",
-        "8-legend-gap"
+        "desktop-bottom-legend",
+        "mobile-top-legend",
+        "marks-first-adaptation"
       ],
       "states": [
         "default",
@@ -825,7 +835,7 @@
         "partial-data",
         "disabled"
       ],
-      "rules": "先根据比较、趋势、构成、分布、关系、流程或地理位置选择图形，不因为版面空缺添加图表。分类色按确认顺序使用，连续数据使用同色明度序列；同一图中控制系列数量并确保文本/形状辅助识别。坐标轴从可解释的基线开始，图例顺序与绘图顺序一致；Tooltip 显示当前数据点与单位。禁止装饰性 3D、无业务含义渐变和伪造 KPI。加载、空、错误和部分数据状态必须可区分。",
+      "rules": "按飞书七类展示意图选择图形。默认使用统一的亮色图表色 Token；需要突出数值深浅时可切换同色阶，切换图表类型不改变当前配色。桌面图例默认底部居中，移动端优先置顶；单系列可自动隐藏。饼/环外部标签使用中性文字和系列色连接线，环图总和可选。桌面 Tooltip 由 hover/focus 触发，移动端固定于图表上方并由触摸触发。响应式保留顺序为图形、图例、轴、网格。折线不超过 5 系列、饼环少于 9 类、漏斗不超过 12 阶段、雷达至少 4 维、基础面积不超过 3 系列。禁止 3D、无业务含义渐变和伪造数据。",
       "tokens": [
         "chart.color.*",
         "chart.axis.*",
@@ -1021,7 +1031,8 @@
       "anatomy": [
         "单选框",
         "选项描述",
-        "按钮容器（按钮型）"
+        "按钮容器（按钮型）",
+        "长文案 Tooltip"
       ],
       "variants": [
         "基础单选",
@@ -1047,7 +1058,7 @@
         "error",
         "active"
       ],
-      "rules": "用于不超过约 6 个、需要直接比较的互斥选项；整块标签可点击，独立使用时热区仍至少 22px。基础单选框固定 16×16px，描述文字 14px、控件与文字 8px；优先纵向排列且选项间距 8px，空间不足或文本较短时可横排，间距 24px。多行描述时控件与首行文字上下居中；列表场景与段落整体上下居中。按钮型单选突出选项本身，提供 small/medium/large 三种尺寸，并完整区分未选/已选的 Normal、Hover、Active、Disabled。长文案超出时使用省略号与 Tooltip，不折行突破容器。",
+      "rules": "用于不超过约 6 个、需要直接比较的互斥选项；整块标签可点击，独立使用时热区仍至少 22px。基础单选框固定 16×16px，描述文字 14px、控件与文字 8px；纵向排列的选项间距 8px，横向排列的选项间距 24px。基础单选长文案在纵向和列表排列中自然换行，控件与首行对齐；横向排列保持单行，空间不足时显示省略号并提供完整文本 Tooltip。按钮型单选突出选项本身，提供 small/medium/large 三种尺寸，并完整区分未选/已选的 Normal、Hover、Active、Disabled。按钮长文案保持单行，超出时显示省略号并通过 Hover、Focus 和可访问描述提供完整内容。",
       "tokens": [
         "radio.*",
         "radio-button.*",
@@ -1421,6 +1432,7 @@
         "button.*",
         "search.*",
         "scrollbar.*",
+        "tag.*",
         "motion.fast",
         "focus.ring"
       ],
@@ -1437,7 +1449,7 @@
         "滚动选项",
         "日期面板",
         "快捷项",
-        "操作区"
+        "日期时间操作区"
       ],
       "variants": [
         "time",
@@ -1460,7 +1472,7 @@
         "disabled",
         "error"
       ],
-      "rules": "视觉严格还原时间选择器源截图：145px 基准输入、72px 独立列、蓝色文本选中态、合并列表勾选、仅当前悬停或聚焦列显示滚动条且选项左右保留 4px 热区间距。交互参照 Arco TimePicker：有值时清空按钮仅在触发器悬停或聚焦后出现；点击或方向键展开，列内滚动选择，当前时间、清除、确认、取消、外部点击和 Escape 均管理草稿与已确认值；日期＋时间支持分别调用与合并面板，禁用项可见但不可选。",
+      "rules": "视觉严格还原时间选择器源截图：145px 基准输入、72px 独立列、蓝色文本选中态、合并列表勾选、仅当前悬停或聚焦列显示滚动条且选项左右保留 4px 热区间距。交互参照 Arco TimePicker：有值时清空按钮仅在触发器悬停时出现；点击或方向键展开，列内以鼠标滚轮、可拖动滚动条或键盘选择，并同步选中值和可见位置；范围分隔符与两端触发器垂直居中。操作区只属于同时包含日期与时间的 with-date；启用后同时渲染 Current Time、Cancel 和 Done，关闭后不渲染底部操作栏；纯时间、12/24 小时制和时间范围不渲染也不接受操作区配置。外部点击和 Escape 管理草稿与已确认值；日期＋时间支持分别调用与合并面板，禁用项可见但不可选。",
       "tokens": [
         "time-picker.*",
         "date-picker.*",
@@ -1522,14 +1534,19 @@
         "图片/文字/图标",
         "形状容器",
         "状态点",
-        "群组计数"
+        "群组计数",
+        "信息文本",
+        "右上角徽标"
       ],
       "variants": [
         "image",
         "text",
         "icon",
         "group",
-        "with-status"
+        "with-status",
+        "with-text",
+        "with-secondary-text",
+        "with-top-badge"
       ],
       "sizes": [
         "24",
@@ -1546,11 +1563,12 @@
         "offline",
         "online"
       ],
-      "rules": "图片加载失败回退文字或图标；群组重叠保留边界并在末尾显示剩余数。",
+      "rules": "图片加载失败回退文字或图标；群组重叠保留边界并在末尾显示剩余数；信息头像用主信息或主/次信息横向排列；右上角徽标组合 C-33 的红/灰字符数量（最多三字符或 …）或状态点，以头像右上 45° 对角锚定。",
       "tokens": [
         "avatar.*",
         "color.avatar.*",
         "border.surface",
+        "badge.*",
         "typography.*"
       ],
       "source": "C-32-avatar/contract.js"
@@ -1609,38 +1627,42 @@
     "C-34": {
       "id": "C-34",
       "name": "Card",
-      "purpose": "承载独立对象、摘要或入口，不作为默认容器。",
+      "purpose": "承载独立对象、摘要、组合内容或单一入口，不作为默认页面容器。",
       "root": "card",
       "anatomy": [
-        "标题区",
-        "内容区",
-        "操作区",
-        "封面（可选）",
-        "选中标记"
+        "卡片表面",
+        "标题与额外操作区（可选）",
+        "正文区",
+        "媒体与 Meta 区（可选）",
+        "C-32 头像（可选）",
+        "C-03/C-04 操作区（可选）",
+        "C-41 Tabs（可选）",
+        "C-47 骨架区（加载时）",
+        "C-34 子卡片（网格/嵌套时）"
       ],
       "variants": [
-        "basic",
-        "interactive",
-        "selected",
-        "with-cover"
+        "basic", "compact", "cover", "meta", "external-grid", "content-grid", "nested", "tabs", "actions", "interactive"
       ],
       "sizes": [
-        "fluid"
+        "default", "small"
       ],
       "states": [
         "default",
         "hover",
         "focus",
+        "pressed",
         "selected",
-        "disabled",
         "loading"
       ],
-      "rules": "卡片仅承载自包含对象或入口；避免卡片嵌套和用等大卡片填满页面。",
+      "rules": "所有视觉使用本库 Token。bordered/borderless 与 hoverable 是独立维度；loading 由 C-47 拥有；头像、文字操作、图标操作和 Tabs 分别由 C-32/C-03/C-04/C-41 拥有；网格和嵌套只组合同一 C-34 Renderer。content-grid 相邻分隔与内角属于组合结构，只有外轮廓跟随全局圆角。interactive 固定 bordered/hoverable，selected 仅属于 interactive。禁止 HTML/Node/class/style 参数。",
       "tokens": [
         "card.*",
         "border.surface",
-        "radius.panel",
-        "shadow.*"
+        "radius.surface",
+        "shadow.*",
+        "typography.*",
+        "space.*",
+        "loading.skeleton"
       ],
       "source": "C-34-card/contract.js"
     },

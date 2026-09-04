@@ -119,7 +119,7 @@
           cell("避免 · 折行超出容器", '<div class="radio-button-group is-medium is-invalid-wrap"><label class="radio-button"><input type="radio"><span>Business Team</span></label><label class="radio-button"><input type="radio"><span>Project Members with a very long name</span></label></div>')
         ], "按钮内保持单行，超出显示省略号并通过 title/Tooltip 提供完整内容") + row("系统状态与响应式", [
           cell("键盘方向键切换", radioGroupSpec({ horizontal: true })),
-          cell("窄屏横排可转纵排", '<div class="radio-mobile-rule">横向 24px → 窄屏纵向 8px · 不删除选项</div>')
+          cell("窄屏横排保持单行", '<div class="radio-mobile-rule">横向 24px · 空间不足显示省略号 · 不删除选项</div>')
         ], "原生 Radio 保留 Tab 与方向键语义；焦点必须清晰可见");
   }
 
@@ -136,9 +136,7 @@
   function invalidSelectionReason(selection) {
     if (selection.variant === "基础单选" && selection.size !== "medium") return "基础单选固定使用 16px 源控件，不支持按钮尺寸";
     if (selection.variant === "基础单选" && selection.disabled === "disabled") return "基础单选完整 factory 未公开受控 disabled 组合";
-    if (selection.variant === "基础单选" && selection.content === "button-long") return "按钮长文案省略只适用于按钮型单选";
     if (selection.variant === "按钮型单选" && selection.layout !== "vertical") return "按钮型单选不使用基础单选的横向 / 列表排列参数";
-    if (selection.variant === "按钮型单选" && selection.content === "multiline") return "按钮型单选保持单行省略，不使用多行对齐";
     return "";
   }
 
@@ -152,7 +150,7 @@
 
   function contentData(variant, content) {
     if (variant === "按钮型单选") {
-      if (content === "button-long") {
+      if (content === "long") {
         return {
           labels: ["Business Team", "Project Members with a very long name", "External Partners"],
           values: ["business", "project-members", "external"]
@@ -160,12 +158,12 @@
       }
       return { labels: ["日", "周", "月"], values: ["day", "week", "month"] };
     }
-    if (content === "multiline") {
+    if (content === "long") {
       return {
         labels: [
-          "仅工作日接收提醒",
-          "工作日与节假日均接收提醒，并保留完整的业务说明",
-          "不接收提醒"
+          "This is the option description content.",
+          "This is the option description content, this is the option description content.",
+          "This is the option description content, this is the option description content, this is the option description content."
         ],
         values: []
       };
@@ -194,7 +192,7 @@
           labels: data.labels,
           selected: index,
           layout: selection.layout,
-          long: selection.content === "multiline",
+          long: selection.content === "long",
           groupLabel: groupLabel
         };
     var layoutLabel = { vertical: "纵向 8px", horizontal: "横向 24px", list: "列表段落" }[selection.layout];
@@ -204,8 +202,8 @@
       category: variantCategories[selection.variant],
       label: selection.variant + " · " + (selection.variant === "基础单选" ? layoutLabel : sizeLabel) + " · " + selectedLabel,
       description: selection.variant === "基础单选"
-        ? "固定 16×16px 控件与 14px 文案；可见排列在纵向、横向和列表之间切换，多行文案保持源 factory 的首行对齐。"
-        : "突出同层级选项，Small / Medium / Large 三档高度和长文案省略均由原 radioButtonGroup() 样式负责。",
+        ? "固定 16×16px 控件与 14px 文案；纵向和列表长文案自然换行并保持首行对齐，横向长文案保持单行省略。"
+        : "突出同层级选项，Small / Medium / Large 三档高度和长文案省略、Tooltip 均由 canonical radioButtonGroup() 负责。",
       interaction: selection.disabled === "disabled"
         ? "禁用态保留选中语义但不提交变更；通过切换状态恢复真实指针和键盘操作。"
         : "点击标签或使用方向键切换；按钮型额外支持 Home / End。每次提交只派发一次 b2b:radio-change。",
@@ -243,7 +241,7 @@
       { key: "size", label: "尺寸", options: [{ value: "small", label: "Small" }, { value: "medium", label: "Medium" }, { value: "large", label: "Large" }] },
       { key: "disabled", label: "状态", note: "Hover / Focus / Pressed 请直接操作组件", options: [{ value: "enabled", label: "Enabled" }, { value: "disabled", label: "Disabled" }] },
       { key: "selected", label: "选择", options: [{ value: "none", label: "未选择" }, { value: "first", label: "第一项" }, { value: "second", label: "第二项" }, { value: "third", label: "第三项" }] },
-      { key: "content", label: "内容", options: [{ value: "standard", label: "标准文案" }, { value: "multiline", label: "多行说明" }, { value: "button-long", label: "按钮长文案" }] }
+      { key: "content", label: "内容", options: [{ value: "standard", label: "标准文案" }, { value: "long", label: "长文案" }] }
     ],
     initialSelection: { variant: "基础单选", layout: "vertical", size: "medium", disabled: "enabled", selected: "first", content: "standard" },
     variantCoverage: ["基础单选", "按钮型单选"],

@@ -34,9 +34,14 @@
 .steps-spec.is-vertical .step-copy { max-width: none; box-sizing: border-box; padding-top: 4px; }
 .steps-spec.is-compact > li { min-height: 48px; padding-bottom: 8px; }
 .steps-spec.is-simple > li { min-height: 44px; grid-template-rows: auto; padding: 0 24px 0 0; }
+.steps-spec.is-simple:not(.is-vertical) { align-items: flex-start; gap: 24px; }
+.steps-spec.is-simple:not(.is-vertical) > li { box-sizing: border-box; min-height: 20px; align-content: start; align-items: start; padding: 0; }
+.steps-spec.is-simple:not(.is-vertical) .step-copy { max-width: none; }
+.steps-spec.is-simple:not(.is-vertical) .step-copy small:empty { display: none; }
 .steps-spec.is-simple > li.is-current .step-copy strong { color: var(--b2b-color-action-primary); font-weight: 500; }
 .steps-spec.is-simple > li.is-error .step-copy strong { color: var(--b2b-color-danger); font-weight: 500; }
 .steps-spec.is-simple > li:not(:last-child)::after { content: "chevron_right"; top: 4px; right: 4px; left: auto; width: 16px; height: 16px; background: transparent; color: var(--b2b-color-text-placeholder); font-family: "Material Symbols Outlined"; font-size: 18px; }
+.steps-spec.is-simple:not(.is-vertical) > li:not(:last-child)::after { display: grid; top: 0; right: -21px; width: 18px; height: 20px; place-items: center; font-size: 18px; line-height: 20px; }
 .steps-spec.is-simple:not(.is-vertical) > li.is-finished::after { background: transparent; }
 .steps-spec.is-simple.is-vertical { gap: 0; }
 .steps-spec.is-simple.is-vertical > li { position: relative; min-height: 52px; grid-template-columns: 8px minmax(0, 1fr); gap: 8px; padding: 0 0 12px; }
@@ -49,6 +54,7 @@
 .steps-spec.is-simple.is-vertical > li.is-finished::after { background: var(--b2b-color-action-primary); }
 .steps-spec.is-simple.is-vertical > li.is-finished:has(+ li.is-error)::after { background: var(--b2b-color-danger); }
 .steps-spec.is-tab-steps { width: min(100%, 760px); }
+.steps-spec.is-tab-steps .step-copy small:empty { display: none; }
 .steps-spec.is-tab-steps > li { min-width: 200px; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto; align-items: center; justify-items: start; gap: 8px; padding: 0 28px 12px 0; border-bottom: 2px solid transparent; text-align: left; }
 .steps-spec.is-tab-steps > li:not(:last-child)::after { content: "chevron_right"; top: 10px; right: 4px; left: auto; width: 20px; height: 20px; background: transparent; color: var(--b2b-color-text-placeholder); font-family: "Material Symbols Outlined"; font-size: 24px; line-height: 20px; }
 .steps-spec.is-tab-steps > li.is-tab-selected { background-image: linear-gradient(var(--b2b-color-action-primary), var(--b2b-color-action-primary)); background-position: left bottom; background-size: calc(100% - 28px) 2px; background-repeat: no-repeat; }
@@ -94,4 +100,18 @@
 @media (max-width: 900px) {
   .steps-vertical-pair { grid-template-columns: 280px; gap: 32px; }
   .steps-state-vertical { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+
+.component-api-docs[data-component-api-docs-id="C-14"] .component-api-docs-preview {
+  min-height: 180px;
+  align-items: start;
+  overflow-x: auto;
+}
+.component-api-docs[data-component-api-docs-id="C-14"] .component-api-docs-preview:has(.steps-spec.is-simple:not(.is-vertical)) { min-height: 140px; }
+.component-api-docs[data-component-api-docs-id="C-14"] .component-api-docs-preview:has(.steps-spec.is-simple:not(.is-vertical) .step-copy small:empty) { min-height: 120px; }
+.component-api-docs[data-component-api-docs-id="C-14"] [data-component-docs-mount] { width: 100%; min-width: 0; }
+
+@media (max-width: 600px) {
+  .component-api-docs[data-component-api-docs-id="C-14"] .component-api-docs-preview { min-height: 180px; }
+  .component-api-docs[data-component-api-docs-id="C-14"] [data-component-docs-mount] > .steps-spec:not(.is-vertical) { min-width: 620px; }
 }

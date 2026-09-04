@@ -60,11 +60,31 @@
     runtime.assert(values.indexOf(addon.value) >= 0, "C-21 " + position + "Addon.value must match an option");
   }
 
+  function assertCompositeSelect(select) {
+    if (select === null || select === undefined) return;
+    exactKeys(select, ["id", "value", "options", "ariaLabel"], "composite.select");
+    nonEmptyString(select.id, "composite.select.id");
+    nonEmptyString(select.value, "composite.select.value");
+    nonEmptyString(select.ariaLabel, "composite.select.ariaLabel");
+    runtime.assert(Array.isArray(select.options) && select.options.length > 0, "C-21 composite.select.options must be a non-empty array");
+    select.options.forEach(function (option, index) {
+      exactKeys(option, ["value", "label"], "composite.select.options[" + index + "]");
+      nonEmptyString(option.value, "composite.select.options[" + index + "].value");
+      nonEmptyString(option.label, "composite.select.options[" + index + "].label");
+    });
+    var values = select.options.map(function (option) { return option.value; });
+    runtime.assert(new Set(values).size === values.length, "C-21 composite.select option values must be unique");
+    runtime.assert(values.indexOf(select.value) >= 0, "C-21 composite.select.value must match an option");
+  }
+
   function assertComposite(composite) {
     if (composite === null) return;
-    exactKeys(composite, ["appearance", "segments"], "composite");
+    exactKeys(composite, ["appearance", "segments", "select"], "composite");
     runtime.assertEnum(composite.appearance, ["filled", "borderless"], "C-21 composite.appearance");
-    runtime.assert(Array.isArray(composite.segments) && composite.segments.length === 2, "C-21 composite.segments must contain exactly two segments");
+    assertCompositeSelect(composite.select);
+    var expectedSegments = composite.select ? 1 : 2;
+    runtime.assert(Array.isArray(composite.segments) && composite.segments.length === expectedSegments, "C-21 composite.segments must contain exactly " + expectedSegments + " segment" + (expectedSegments === 1 ? "" : "s"));
+    runtime.assert(!composite.select || composite.appearance === "filled", "C-21 composite select-input supports filled appearance only");
     composite.segments.forEach(function (segment, index) {
       exactKeys(segment, ["id", "label", "value", "placeholder"], "composite.segments[" + index + "]");
       nonEmptyString(segment.id, "composite.segments[" + index + "].id");
@@ -80,7 +100,7 @@
   }
 
   function sourceRoot(root, props) {
-    var selector = selectorByVariant[props.variant];
+    var selector = props.variant === "带属性输入框" && props.tag !== null ? "[data-source-input]" : selectorByVariant[props.variant];
     return root.matches(selector) ? root : root.querySelector(selector);
   }
 
@@ -93,6 +113,7 @@
     runtime.assert(props.prefixIcon === null && props.suffixIcon === null && props.infoTooltip === null, "C-21 " + label + " does not support icon props");
     runtime.assert(props.prefixAddon === null && props.suffixAddon === null, "C-21 " + label + " does not support addon props");
     runtime.assert(props.composite === null, "C-21 " + label + " does not support composite props");
+    runtime.assert(props.tag === null, "C-21 " + label + " does not support tag");
   }
 
   function assertProps(props) {
@@ -109,12 +130,14 @@
     assertAddon(props.prefixAddon, "prefix");
     assertAddon(props.suffixAddon, "suffix");
     assertComposite(props.composite);
+    if (props.tag !== null) nonEmptyString(props.tag, "tag");
     if (props.prefixAddon && props.suffixAddon) runtime.assert(props.prefixAddon.id !== props.suffixAddon.id, "C-21 addon ids must be unique");
 
     if (props.variant === "基础输入框") {
       runtime.assert(typeof props.value === "string", "C-21 基础输入框 value must be a string");
       runtime.assert(props.prefixIcon === null && props.suffixIcon === null && props.infoTooltip === null, "C-21 基础输入框 does not accept icon props; use 带图标输入框");
       runtime.assert(props.prefixAddon === null && props.suffixAddon === null && props.composite === null, "C-21 基础输入框 received another variant's configuration");
+      runtime.assert(props.tag === null, "C-21 基础输入框 does not accept tag; use 带属性输入框");
       runtime.assert(!props.password || !props.borderless && !props.counter && !props.clearable, "C-21 password cannot be combined with borderless, counter, or clearable");
       runtime.assert(!props.password || !isLocked(props), "C-21 password toggle is unavailable in disabled/readonly states");
       return;
@@ -125,6 +148,7 @@
       runtime.assert(Boolean(props.prefixIcon || props.suffixIcon || props.infoTooltip), "C-21 带图标输入框 requires an icon or infoTooltip");
       runtime.assert(!props.counter && !props.borderless && !props.password, "C-21 带图标输入框 supports icons, infoTooltip, and clearable only");
       runtime.assert(props.prefixAddon === null && props.suffixAddon === null && props.composite === null, "C-21 带图标输入框 received another variant's configuration");
+      runtime.assert(props.tag === null, "C-21 带图标输入框 does not accept tag; use 带属性输入框");
       runtime.assert(!props.infoTooltip || !isLocked(props), "C-21 infoTooltip requires an editable state");
       return;
     }
@@ -136,13 +160,13 @@
     }
     if (props.variant === "带属性输入框") {
       runtime.assert(typeof props.value === "string", "C-21 带属性输入框 value must be a string");
-      runtime.assert(!props.clearable && !props.counter && !props.borderless && !props.password && props.prefixIcon === null && props.suffixIcon === null && props.infoTooltip === null && props.composite === null, "C-21 带属性输入框 accepts addon configuration only");
-      runtime.assert(Boolean(props.prefixAddon || props.suffixAddon), "C-21 带属性输入框 requires prefixAddon or suffixAddon");
+      runtime.assert(!props.clearable && !props.counter && !props.borderless && !props.password && props.prefixIcon === null && props.suffixIcon === null && props.infoTooltip === null && props.composite === null, "C-21 带属性输入框 accepts addon or tag configuration only");
+      runtime.assert(Boolean(props.prefixAddon || props.suffixAddon) !== Boolean(props.tag), "C-21 带属性输入框 requires either addon configuration or tag, but not both");
       return;
     }
     if (props.variant === "组合输入框") {
       runtime.assert(props.value === "", "C-21 组合输入框 uses composite.segments instead of value");
-      runtime.assert(!props.clearable && !props.counter && !props.borderless && !props.password && props.prefixIcon === null && props.suffixIcon === null && props.infoTooltip === null && props.prefixAddon === null && props.suffixAddon === null, "C-21 组合输入框 accepts composite configuration only");
+      runtime.assert(!props.clearable && !props.counter && !props.borderless && !props.password && props.prefixIcon === null && props.suffixIcon === null && props.infoTooltip === null && props.prefixAddon === null && props.suffixAddon === null && props.tag === null, "C-21 组合输入框 accepts composite configuration only");
       runtime.assert(props.composite !== null, "C-21 组合输入框 requires composite");
       return;
     }
@@ -154,8 +178,14 @@
 
   function renderCanonical(props, H) {
     if (props.variant === "数字输入框") return H.numberInputSpec(props);
-    if (props.variant === "带属性输入框") return H.affixInputSpec(props);
-    if (props.variant === "组合输入框") return H.combinationInputSpec({ size: props.size, state: props.state, appearance: props.composite.appearance, segments: props.composite.segments });
+    if (props.variant === "带属性输入框") {
+      if (props.tag !== null) return H.inputSpec({ size: props.size, state: props.state, value: props.value, placeholder: props.placeholder, tag: props.tag });
+      return H.affixInputSpec(props);
+    }
+    if (props.variant === "组合输入框") {
+      if (props.composite.select) return H.combinationSelectSpec({ size: props.size, state: props.state, selected: props.composite.select.value, items: props.composite.select.options, selectAriaLabel: props.composite.select.ariaLabel, segment: props.composite.segments[0] });
+      return H.combinationInputSpec({ size: props.size, state: props.state, appearance: props.composite.appearance, segments: props.composite.segments });
+    }
     if (props.variant === "长文本输入框") return H.textareaSpec({ state: props.state, value: props.value, auto: props.auto, counter: props.counter });
     return H.inputSpec({
       state: props.state,
@@ -219,11 +249,12 @@
     return { variant: props.variant, state: props.state, value: props.variant === "数字输入框" ? numericValue(field ? field.value : "") : (field ? field.value : "") };
   }
 
-  function addonState(segment) {
+  function addonState(segment, props) {
     var selected = segment.querySelector("[data-select-option][aria-selected='true']");
+    var compositeSelect = props.variant === "组合输入框" && props.composite && props.composite.select;
     return {
-      id: segment.dataset.addonId,
-      position: segment.dataset.addonPosition,
+      id: segment.dataset.addonId || compositeSelect && compositeSelect.id,
+      position: segment.dataset.addonPosition || (compositeSelect ? "composite-prefix" : ""),
       value: selected ? selected.dataset.value : "",
       label: selected ? selected.dataset.label : "",
       open: segment.classList.contains("is-open")
@@ -257,15 +288,15 @@
     root.addEventListener("click", onClick);
 
     var observers = [];
-    var addonSegments = Array.from(canonical.querySelectorAll("[data-input-addon][data-select-demo]"));
+    var addonSegments = Array.from(canonical.querySelectorAll("[data-input-addon][data-select-demo], .combination-select-segment[data-select-demo]"));
     if (addonSegments.length) {
-      var previousAddons = new Map(addonSegments.map(function (segment) { return [segment, addonState(segment)]; }));
+      var previousAddons = new Map(addonSegments.map(function (segment) { return [segment, addonState(segment, props)]; }));
       var addonScheduled = false;
       function flushAddons() {
         addonScheduled = false;
         addonSegments.forEach(function (segment) {
           var previous = previousAddons.get(segment);
-          var next = addonState(segment);
+          var next = addonState(segment, props);
           var base = { variant: props.variant, state: props.state, value: canonical.querySelector("input").value, addon: next };
           if (next.value !== previous.value) runtime.emit(root, "b2b:input-addon-change", base);
           if (next.open !== previous.open) runtime.emit(root, next.open ? "b2b:input-addon-open" : "b2b:input-addon-close", base);
@@ -337,6 +368,7 @@
       step: 1,
       prefixAddon: null,
       suffixAddon: null,
+      tag: null,
       composite: null,
       auto: false
     },
@@ -354,7 +386,8 @@
       if (!canonical) return ["C-21 canonical root anatomy is missing"];
       var fields = nativeFields(canonical);
       var expectedCount = props.variant === "组合输入框" ? props.composite.segments.length : 1;
-      if (!canonical.matches(selectorByVariant[props.variant])) errors.push("C-21 canonical root does not match variant");
+      var expectedSelector = props.variant === "带属性输入框" && props.tag !== null ? "[data-source-input]" : selectorByVariant[props.variant];
+      if (!canonical.matches(expectedSelector)) errors.push("C-21 canonical root does not match variant");
       if (fields.length !== expectedCount) errors.push("C-21 native field count mismatch");
       if (fields.some(function (field) { return !field.getAttribute("aria-label"); })) errors.push("C-21 native field lacks accessible name");
       if (props.state === "disabled" && fields.some(function (field) { return !field.disabled; })) errors.push("C-21 disabled semantics mismatch");
@@ -366,6 +399,7 @@
       if (props.counter && props.variant === "基础输入框" && (!canonical.matches(".has-counter") || !canonical.querySelector("[data-input-count]") || !canonical.querySelector("[data-input-text-count]"))) errors.push("C-21 basic counter anatomy is incomplete");
       if (props.counter && props.variant === "长文本输入框" && (!canonical.matches(".has-counter") || !canonical.querySelector("[data-text-count]"))) errors.push("C-21 textarea counter anatomy is incomplete");
       if (props.variant === "带属性输入框") {
+        if (props.tag !== null && (!canonical.matches("[data-source-input]") || !canonical.querySelector(".input-inline-tag") || canonical.querySelector(".input-inline-tag").textContent !== props.tag)) errors.push("C-21 inline tag anatomy mismatch");
         var addons = Array.from(canonical.querySelectorAll("[data-input-addon]"));
         var expectedAddons = [props.prefixAddon, props.suffixAddon].filter(Boolean);
         if (addons.length !== expectedAddons.length) errors.push("C-21 addon anatomy count mismatch");
@@ -379,6 +413,11 @@
         var parts = Array.from(canonical.querySelectorAll("[data-combination-part]"));
         if (parts.some(function (part, index) { return part.dataset.segmentId !== props.composite.segments[index].id; })) errors.push("C-21 composite segment identity mismatch");
         if (!canonical.classList.contains("is-appearance-" + props.composite.appearance)) errors.push("C-21 composite appearance mismatch");
+        if (props.composite.select) {
+          var selectRoot = canonical.querySelector(".combination-select-segment[data-select-demo]");
+          var selectedOption = selectRoot && selectRoot.querySelector("[data-select-option][aria-selected='true']");
+          if (!canonical.classList.contains("source-combination-select") || !selectRoot || !selectedOption || selectedOption.dataset.value !== props.composite.select.value) errors.push("C-21 composite select-input anatomy mismatch");
+        }
       }
       if (props.infoTooltip) {
         var tooltip = canonical.querySelector("[data-source-tooltip]");

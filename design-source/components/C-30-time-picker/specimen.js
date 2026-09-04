@@ -88,49 +88,49 @@
   function normalizeSelection(selection, changedKey) {
     if (selection.variant === "with-date") {
       selection.size = "32";
-      selection.precision = "minute";
       selection.disabledBefore = "0";
-    }
+    } else selection.footer = "false";
     if (selection.state === "disabled") selection.open = "false";
     if (changedKey !== "event") delete selection.actualValue;
     return selection;
   }
   function isSelectionAllowed(selection) {
     if (selection.state === "disabled" && selection.open !== "false") return false;
-    if (selection.variant === "with-date" && (selection.size !== "32" || selection.precision !== "minute" || selection.disabledBefore !== "0")) return false;
+    if (selection.variant === "with-date" && (selection.size !== "32" || selection.disabledBefore !== "0")) return false;
     return true;
   }
   function invalidSelectionReason(selection) {
     if (selection.state === "disabled") return "Disabled 状态必须关闭面板";
-    if (selection.variant === "with-date") return "日期＋时间的源码只提供 32px、分钟精度且不公开禁用小时";
+    if (selection.variant === "with-date") return "日期＋时间的源码只提供 32px 且不公开禁用小时";
     return "该组合不在公开 Contract 中";
   }
   function defaultValue(selection) {
-    if (selection.variant === "with-date") return "2026-07-13 14:30";
+    if (selection.variant === "with-date") return selection.precision === "second" ? "2026-07-13 14:30:00" : "2026-07-13 14:30";
     if (selection.variant === "range") return selection.precision === "second" ? "09:00:00 - 18:00:00" : "09:00 - 18:00";
     return selection.precision === "second" ? "14:30:00" : "14:30";
   }
   function resolveSelection(selection) {
     var value = selection.actualValue || defaultValue(selection);
-    var feedback = selection.state === "disabled" ? "当前禁用，不响应指针或键盘。" : "可通过触发器、时间列、方向键、Current Time、清除、确认、取消和 Escape 操作。";
+    var feedback = selection.state === "disabled" ? "当前禁用，不响应指针或键盘。" : selection.variant === "with-date" ? "可通过触发器、日期时间列、Current Time、确认、取消和 Escape 操作。" : "可通过触发器、时间列、鼠标滚轮、滚动条拖动、方向键、清除和 Escape 操作。";
+    var props = {
+      variant: selection.variant,
+      state: selection.state,
+      size: Number(selection.size),
+      value: value,
+      open: selection.open === "true",
+      seconds: selection.precision === "second",
+      clearable: selection.clearable === "true",
+      disabledBefore: Number(selection.disabledBefore),
+      label: variantLabels[selection.variant]
+    };
+    if (selection.variant === "with-date") props.footer = selection.footer === "true";
     return {
       category: selection.variant === "range" ? "时间范围" : selection.variant === "with-date" ? "日期时间组合" : "时间点",
       label: variantLabels[selection.variant] + " · " + selection.size + "px · " + selection.state,
       description: "当前值 " + value + "；" + (selection.precision === "second" ? "秒级精度" : "分钟精度") + "。Renderer 只调用 H.sourceTimePicker()，不重画触发器、列或日期面板。",
       interaction: feedback + " 公开事件在真实状态变化后同步当前代码和参数。",
-      props: {
-        variant: selection.variant,
-        state: selection.state,
-        size: Number(selection.size),
-        value: value,
-        open: selection.open === "true",
-        seconds: selection.precision === "second",
-        footer: selection.footer === "true",
-        clearable: selection.clearable === "true",
-        disabledBefore: Number(selection.disabledBefore),
-        label: variantLabels[selection.variant]
-      },
-      parameterKeys: ["variant", "state", "size", "value", "open", "seconds", "footer", "clearable", "disabledBefore", "label"]
+      props: props,
+      parameterKeys: Object.keys(props)
     };
   }
 
@@ -162,11 +162,11 @@
       { key: "size", label: "尺寸", options: [{ value: "28", label: "28px" }, { value: "32", label: "32px" }, { value: "40", label: "40px" }] },
       { key: "open", label: "面板", options: [{ value: "false", label: "Closed" }, { value: "true", label: "Open" }] },
       { key: "precision", label: "精度", options: [{ value: "minute", label: "Minute" }, { value: "second", label: "Second" }] },
-      { key: "footer", label: "操作区", options: [{ value: "true", label: "Footer" }, { value: "false", label: "No footer" }] },
+      { key: "footer", label: "操作区", visibleWhen: function (selection) { return selection.variant === "with-date"; }, options: [{ value: "true", label: "Footer" }, { value: "false", label: "No footer" }] },
       { key: "clearable", label: "清除", options: [{ value: "true", label: "Clearable" }, { value: "false", label: "Fixed" }] },
       { key: "disabledBefore", label: "禁用小时", options: [{ value: "0", label: "None" }, { value: "9", label: "Before 09:00" }] }
     ],
-    initialSelection: { variant: "range", state: "default", size: "32", open: "false", precision: "minute", footer: "true", clearable: "true", disabledBefore: "0" },
+    initialSelection: { variant: "range", state: "default", size: "32", open: "false", precision: "minute", footer: "false", clearable: "true", disabledBefore: "0" },
     variantCoverage: ["time", "range", "12-hour", "24-hour", "with-date"],
     normalizeSelection: normalizeSelection,
     isSelectionAllowed: isSelectionAllowed,

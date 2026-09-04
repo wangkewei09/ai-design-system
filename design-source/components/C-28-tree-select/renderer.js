@@ -158,11 +158,13 @@
     root.addEventListener("click", schedule);
     root.addEventListener("change", schedule);
     root.addEventListener("input", schedule);
+    root.addEventListener("tree-source-state", schedule);
     return function cleanup() {
       global.clearTimeout(timer);
       root.removeEventListener("click", schedule);
       root.removeEventListener("change", schedule);
       root.removeEventListener("input", schedule);
+      root.removeEventListener("tree-source-state", schedule);
     };
   }
 
@@ -200,9 +202,14 @@
       } else {
         var trigger = root.querySelector(":scope > [data-tree-trigger]");
         var panel = root.querySelector(":scope > [data-tree-panel]");
+        var clear = root.querySelector(":scope > [data-tree-clear]");
+        var locked = props.state === "disabled" || props.state === "readonly";
         if (!root.matches(".source-tree-select[data-tree-select]")) errors.push("C-28 picker must preserve sourceTreeSelect anatomy");
         if (!trigger || !panel || trigger.getAttribute("aria-expanded") !== String(panel.getAttribute("aria-hidden") === "false")) errors.push("C-28 trigger and panel ARIA state mismatch");
         if (trigger && !trigger.getAttribute("aria-label")) errors.push("C-28 trigger requires an accessible label");
+        if (!locked && !clear) errors.push("C-28 unlocked picker requires the canonical clear control");
+        if (locked && clear) errors.push("C-28 locked picker must not expose the clear control");
+        if (clear && clear.hidden === Boolean(selectionValues(root).length)) errors.push("C-28 clear visibility must follow committed selection");
         if (root.dataset.multiple !== String(options.multiple)) errors.push("C-28 multiple mapping mismatch");
         if (root.dataset.checkable !== String(options.checkable)) errors.push("C-28 checkable mapping mismatch");
       }

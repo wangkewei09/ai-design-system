@@ -795,12 +795,14 @@
       }
     }
 
-    function setBreadcrumbMoreOpen(more, open, focusFirst) {
+    function setBreadcrumbMoreOpen(more, open, focusFirst, reason) {
       if (!more) return;
       var trigger = more.querySelector(":scope > button");
       var history = more.querySelector(".breadcrumb-history");
       window.clearTimeout(more._b2bBreadcrumbCloseTimer);
       more.classList.toggle("is-open", open);
+      if (open && reason) more._b2bBreadcrumbOpenReason = reason;
+      if (!open) delete more._b2bBreadcrumbOpenReason;
       if (trigger) trigger.setAttribute("aria-expanded", String(open));
       if (history) history.hidden = !open;
       if (open) {
@@ -1040,6 +1042,58 @@
       });
     }
 
+    function syncAnchorMarker(anchorNavigation, anchorItem, immediate) {
+      if (!anchorNavigation) return;
+      if (!anchorItem) {
+        if (!anchorNavigation.classList.contains("has-moving-marker") && !anchorNavigation.style.getPropertyValue("--anchor-marker-offset") && !anchorNavigation.style.getPropertyValue("--anchor-marker-size")) return;
+        anchorNavigation.classList.remove("has-moving-marker");
+        anchorNavigation.style.removeProperty("--anchor-marker-offset");
+        anchorNavigation.style.removeProperty("--anchor-marker-size");
+        anchorNavigation.style.removeProperty("--anchor-marker-transition");
+        return;
+      }
+      var horizontal = anchorNavigation.classList.contains("is-horizontal");
+      var initializing = !anchorNavigation.classList.contains("has-moving-marker");
+      var markerOffset = (horizontal ? anchorItem.offsetLeft : anchorItem.offsetTop) + "px";
+      var markerSize = (horizontal ? anchorItem.offsetWidth : anchorItem.offsetHeight) + "px";
+      var offsetChanged = anchorNavigation.style.getPropertyValue("--anchor-marker-offset") !== markerOffset;
+      var sizeChanged = anchorNavigation.style.getPropertyValue("--anchor-marker-size") !== markerSize;
+      if (!initializing && !offsetChanged && !sizeChanged) return;
+      var suppressTransition = Boolean(immediate || initializing);
+      if (suppressTransition) anchorNavigation.style.setProperty("--anchor-marker-transition", "none");
+      if (offsetChanged) anchorNavigation.style.setProperty("--anchor-marker-offset", markerOffset);
+      if (sizeChanged) anchorNavigation.style.setProperty("--anchor-marker-size", markerSize);
+      if (initializing) anchorNavigation.classList.add("has-moving-marker");
+      if (suppressTransition) {
+        getComputedStyle(anchorNavigation, "::after").transform;
+        anchorNavigation.style.removeProperty("--anchor-marker-transition");
+      }
+    }
+
+    function disconnectAnchorMarker(navigation) {
+      if (!navigation) return;
+      if (navigation._b2bAnchorMarkerFrame !== null && navigation._b2bAnchorMarkerFrame !== undefined) {
+        window.cancelAnimationFrame(navigation._b2bAnchorMarkerFrame);
+      }
+      navigation._b2bAnchorMarkerFrame = null;
+      if (navigation._b2bAnchorMarkerResizeObserver) {
+        navigation._b2bAnchorMarkerResizeObserver.disconnect();
+        navigation._b2bAnchorMarkerResizeObserver = null;
+      }
+    }
+
+    function scheduleAnchorMarkerSync(navigation) {
+      if (!navigation || navigation._b2bAnchorMarkerFrame !== null && navigation._b2bAnchorMarkerFrame !== undefined) return;
+      navigation._b2bAnchorMarkerFrame = window.requestAnimationFrame(function () {
+        navigation._b2bAnchorMarkerFrame = null;
+        if (!navigation.isConnected) {
+          disconnectAnchorMarker(navigation);
+          return;
+        }
+        syncAnchorMarker(navigation, navigation.querySelector(".anchor-item.is-selected[data-anchor-target]"), true);
+      });
+    }
+
     function setAnchorSelection(anchorItem, shouldScroll) {
       if (!anchorItem) return;
       var anchorNavigation = anchorItem.closest("[data-anchor-spec]");
@@ -1049,6 +1103,7 @@
         item.classList.toggle("is-selected", selected);
         item.setAttribute("aria-current", selected ? "location" : "false");
       });
+      syncAnchorMarker(anchorNavigation, anchorItem);
       var anchorDemo = anchorNavigation.closest("[data-anchor-scroll-demo]");
       if (shouldScroll && anchorDemo) {
         var anchorContent = anchorDemo.querySelector("[data-anchor-scroll-content]");
@@ -1067,6 +1122,20 @@
 
     function initializeAnchorScroll(targetRoot) {
       var anchorScope = targetRoot || interactionRoot;
+      var anchorNavigations = Array.from(anchorScope.querySelectorAll("[data-anchor-spec]"));
+      if (anchorScope.matches && anchorScope.matches("[data-anchor-spec]")) anchorNavigations.unshift(anchorScope);
+      anchorNavigations.forEach(function (navigation) {
+        syncAnchorMarker(navigation, navigation.querySelector(".anchor-item.is-selected[data-anchor-target]"), true);
+        if (!navigation._b2bDisconnectAnchorMarker) {
+          navigation._b2bDisconnectAnchorMarker = function () { disconnectAnchorMarker(navigation); };
+        }
+        if (typeof ResizeObserver === "function" && !navigation._b2bAnchorMarkerResizeObserver) {
+          navigation._b2bAnchorMarkerResizeObserver = new ResizeObserver(function () {
+            scheduleAnchorMarkerSync(navigation);
+          });
+          navigation._b2bAnchorMarkerResizeObserver.observe(navigation);
+        }
+      });
       var anchorDemos = Array.from(anchorScope.querySelectorAll("[data-anchor-scroll-demo]"));
       if (anchorScope.matches && anchorScope.matches("[data-anchor-scroll-demo]")) anchorDemos.unshift(anchorScope);
       anchorDemos.forEach(function (demo) {
@@ -1486,7 +1555,10 @@
 
     function scrollDateTimeOptionToTop(option) {
       var scrollArea = option && option.closest('[role="listbox"]');
-      if (scrollArea && option) scrollArea.scrollTop += option.getBoundingClientRect().top - scrollArea.getBoundingClientRect().top;
+      if (!scrollArea || !option) return;
+      var scrollRange = Math.max(0, scrollArea.scrollHeight - scrollArea.clientHeight);
+      var targetTop = scrollArea.scrollTop + option.getBoundingClientRect().top - scrollArea.getBoundingClientRect().top;
+      scrollArea.scrollTop = Math.max(0, Math.min(scrollRange, targetTop));
     }
 
     function alignDatePickerTimeSelections(datePicker) {
@@ -3127,7 +3199,7 @@
       var arrow = selectRoot.querySelector(".source-select-arrow");
       if (trigger) trigger.setAttribute("aria-expanded", String(open));
       if (panel) panel.setAttribute("aria-hidden", String(!open));
-      if (arrow) arrow.textContent = selectRoot.classList.contains("source-select") ? "expand_more" : (open ? "expand_less" : "expand_more");
+      if (arrow) arrow.textContent = "expand_more";
       if (open) {
         var options = Array.from(selectRoot.querySelectorAll("[data-select-option]:not(:disabled):not([hidden])"));
         var selectedOption = options.find(function (option) { return option.getAttribute("aria-selected") === "true"; });
@@ -3428,14 +3500,35 @@
       }
     }
 
+    function positionTreeSelectPanel(treeRoot) {
+      if (!treeRoot || !treeRoot.classList.contains("is-open")) return;
+      var trigger = treeRoot.querySelector("[data-tree-trigger]");
+      var panel = treeRoot.querySelector("[data-tree-panel]");
+      if (!trigger || !panel || panel.hidden) return;
+      treeRoot.classList.remove("is-open-up");
+      var triggerRect = trigger.getBoundingClientRect();
+      var panelRect = panel.getBoundingClientRect();
+      var view = treeRoot.ownerDocument.defaultView || window;
+      var availableBelow = view.innerHeight - triggerRect.bottom - 8;
+      var availableAbove = triggerRect.top - 8;
+      treeRoot.classList.toggle("is-open-up", panelRect.height > availableBelow && availableAbove > availableBelow);
+    }
+
     function initializeTreeSelect(scope) {
-      (scope || interactionRoot).querySelectorAll("[data-tree-select]").forEach(function (treeRoot) {
+      var treeScope = scope || interactionRoot;
+      var treeRoots = treeScope.matches && treeScope.matches("[data-tree-select]") ? [treeScope] : [];
+      treeRoots = treeRoots.concat(Array.from(treeScope.querySelectorAll("[data-tree-select]")));
+      treeRoots.forEach(function (treeRoot) {
         treeRoot.querySelectorAll("[data-tree-check]").forEach(function (check) {
           if (check.hasAttribute("data-indeterminate")) check.indeterminate = true;
           updateCheckboxControl(check);
         });
         var search = treeRoot.querySelector("[data-tree-search]");
         if (search && search.value) filterTreeSelect(treeRoot);
+        positionTreeSelectPanel(treeRoot);
+        if (treeRoot.classList.contains("is-open")) window.requestAnimationFrame(function () {
+          if (treeRoot.isConnected) positionTreeSelectPanel(treeRoot);
+        });
       });
     }
 
@@ -3541,6 +3634,7 @@
 
     function setTreeSelectOpen(treeRoot, open, focusTarget, userInitiated) {
       if (!treeRoot || treeRoot.classList.contains("is-readonly")) return;
+      var wasOpen = treeRoot.classList.contains("is-open");
       if (open && userInitiated) {
         interactionRoot.querySelectorAll("[data-tree-select].is-open.is-user-open").forEach(function (other) {
           if (other !== treeRoot) setTreeSelectOpen(other, false, false, false);
@@ -3558,6 +3652,8 @@
         panel.hidden = !open;
         panel.setAttribute("aria-hidden", String(!open));
       }
+      if (open) positionTreeSelectPanel(treeRoot);
+      else treeRoot.classList.remove("is-open-up");
       if (open && focusTarget) {
         var search = treeRoot.querySelector("[data-tree-search]");
         var selected = treeRoot.querySelector('[data-tree-choice][aria-selected="true"], [data-tree-check]:checked');
@@ -3566,6 +3662,7 @@
       } else if (!open && focusTarget && trigger) {
         trigger.focus();
       }
+      if (wasOpen !== open) treeRoot.dispatchEvent(new CustomEvent("tree-source-state"));
     }
 
     function renderTreeSelection(treeRoot) {
@@ -3591,6 +3688,8 @@
       }
       var trigger = treeRoot.querySelector("[data-tree-trigger]");
       if (trigger) trigger.setAttribute("aria-label", selected.length ? "已选择 " + selected.join("、") : "请选择");
+      var clear = treeRoot.querySelector("[data-tree-clear]");
+      if (clear) clear.hidden = !selected.length;
     }
 
     function removeTreeSelection(treeRoot, value) {
@@ -3610,6 +3709,20 @@
         });
         syncTreeCheckAncestors(check);
       }
+      renderTreeSelection(treeRoot);
+    }
+
+    function clearTreeSelection(treeRoot) {
+      treeRoot.querySelectorAll("[data-tree-choice]").forEach(function (choice) {
+        choice.setAttribute("aria-selected", "false");
+        var choiceIcon = choice.querySelector(":scope > .b2b-icon");
+        if (choiceIcon) choiceIcon.remove();
+      });
+      treeRoot.querySelectorAll("[data-tree-check]").forEach(function (check) {
+        check.checked = false;
+        check.indeterminate = false;
+        updateCheckboxControl(check);
+      });
       renderTreeSelection(treeRoot);
     }
 
@@ -3685,6 +3798,56 @@
       thumb.style.transform = "translateY(" + thumbTop + "px)";
     }
 
+    function scrollTimePickerOptionToTop(column, option) {
+      var viewport = timePickerScrollArea(column);
+      if (!viewport || !option) return;
+      var scrollRange = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+      var topInset = parseFloat(window.getComputedStyle(viewport).paddingTop) || 0;
+      var targetTop = option.offsetTop - viewport.offsetTop - topInset;
+      viewport.scrollTop = Math.max(0, Math.min(scrollRange, targetTop));
+      updateTimePickerScrollThumb(column);
+    }
+
+    function dragTimePickerScrollThumb(column, track, thumb, event) {
+      var viewport = timePickerScrollArea(column);
+      if (!viewport || !track || !thumb || event.button !== 0) return;
+      var thumbRect = thumb.getBoundingClientRect();
+      var grabOffset = Math.max(0, Math.min(thumbRect.height, event.clientY - thumbRect.top));
+      function update(clientY) {
+        var trackRect = track.getBoundingClientRect();
+        var thumbHeight = thumb.getBoundingClientRect().height;
+        var travel = Math.max(0, trackRect.height - thumbHeight);
+        var scrollRange = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+        var next = Math.max(0, Math.min(travel, clientY - trackRect.top - grabOffset));
+        viewport.scrollTop = travel ? next / travel * scrollRange : 0;
+        updateTimePickerScrollThumb(column);
+      }
+      function finish(pointerEvent) {
+        track.classList.remove("is-dragging");
+        track.removeEventListener("pointermove", move);
+        track.removeEventListener("pointerup", finish);
+        track.removeEventListener("pointercancel", finish);
+        try {
+          if (track.hasPointerCapture && track.hasPointerCapture(pointerEvent.pointerId)) track.releasePointerCapture(pointerEvent.pointerId);
+        } catch (error) {}
+      }
+      function move(pointerEvent) {
+        if (pointerEvent.pointerId !== event.pointerId) return;
+        update(pointerEvent.clientY);
+        pointerEvent.preventDefault();
+      }
+      track.classList.add("is-dragging");
+      try {
+        if (track.setPointerCapture) track.setPointerCapture(event.pointerId);
+      } catch (error) {}
+      track.addEventListener("pointermove", move);
+      track.addEventListener("pointerup", finish);
+      track.addEventListener("pointercancel", finish);
+      update(event.clientY);
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
     function bindTimePickerScrollColumn(column) {
       var viewport = timePickerScrollArea(column);
       if (!viewport || viewport.dataset.timeScrollBound === "true") return;
@@ -3692,6 +3855,11 @@
       viewport.addEventListener("scroll", function () {
         updateTimePickerScrollThumb(column);
       }, { passive: true });
+      var track = column.querySelector(".time-overlay-scrollbar");
+      var thumb = track && track.querySelector(".time-overlay-scrollbar-thumb");
+      if (track && thumb) track.addEventListener("pointerdown", function (event) {
+        dragTimePickerScrollThumb(column, track, thumb, event);
+      });
       updateTimePickerScrollThumb(column);
     }
 
@@ -3826,15 +3994,14 @@
     function scrollTimePickerSelections(timeRoot) {
       window.requestAnimationFrame(function () {
         timeRoot.querySelectorAll(".time-column").forEach(function (column) {
-          var viewport = timePickerScrollArea(column);
           var selected = column.querySelector("[data-time-value].is-selected");
           if (!selected) {
+            var viewport = timePickerScrollArea(column);
             viewport.scrollTop = 0;
             updateTimePickerScrollThumb(column);
             return;
           }
-          viewport.scrollTop = selected.offsetTop;
-          updateTimePickerScrollThumb(column);
+          scrollTimePickerOptionToTop(column, selected);
         });
       });
     }
@@ -3913,7 +4080,11 @@
     }
 
     function initializeTimePickers(scope) {
-      (scope || interactionRoot).querySelectorAll("[data-time-picker]").forEach(function (timeRoot) {
+      var timePickers = [];
+      var timeScope = scope || interactionRoot;
+      if (timeScope.matches && timeScope.matches("[data-time-picker]")) timePickers.push(timeScope);
+      if (timeScope.querySelectorAll) timePickers = timePickers.concat(Array.from(timeScope.querySelectorAll("[data-time-picker]")));
+      timePickers.forEach(function (timeRoot) {
         var input = timePickerInput(timeRoot);
         var panel = timeRoot.querySelector(".source-time-panel");
         if (input && !timeRoot.dataset.confirmedValue) timeRoot.dataset.confirmedValue = input.value;
@@ -3934,7 +4105,128 @@
     function uploadActions(state) {
       if (state === "uploading") return '<button type="button" data-upload-cancel aria-label="取消上传">' + uploadIcon("close") + "</button>";
       if (state === "error") return '<span class="upload-file-danger-indicator" aria-hidden="true">' + uploadIcon("error") + '</span><button type="button" data-upload-retry aria-label="重试上传">' + uploadIcon("refresh") + '</button><button type="button" data-upload-delete aria-label="删除文件">' + uploadIcon("delete") + "</button>";
+      if (state === "local") return '<button type="button" data-upload-delete aria-label="移除文件">' + uploadIcon("delete") + "</button>";
       return '<button type="button" data-upload-preview aria-label="预览文件">' + uploadIcon("visibility") + '</button><button type="button" data-upload-download aria-label="下载文件">' + uploadIcon("download") + '</button><button type="button" data-upload-delete aria-label="删除文件">' + uploadIcon("delete") + "</button>";
+    }
+
+    function escapeUploadText(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatUploadSize(bytes) {
+      var value = Number(bytes) || 0;
+      if (value < 1024) return value + " B";
+      if (value < 1024 * 1024) return (value / 1024).toFixed(1) + " KB";
+      if (value < 1024 * 1024 * 1024) return (value / (1024 * 1024)).toFixed(1) + " MB";
+      return (value / (1024 * 1024 * 1024)).toFixed(1) + " GB";
+    }
+
+    function isProductionUploadDemo(demo) {
+      return Boolean(demo && demo.closest && demo.closest("[data-component-renderer='upload']"));
+    }
+
+    function localImagePreviewUrl(file) {
+      if (!file) return "";
+      var name = String(file.name || "");
+      var type = String(file.type || "");
+      var isImage = /^image\//i.test(type) || /\.(png|jpe?g|gif|webp|svg)$/i.test(name);
+      if (!isImage || !window.URL || typeof window.URL.createObjectURL !== "function") return "";
+      try { return window.URL.createObjectURL(file); } catch (error) { return ""; }
+    }
+
+    function releaseLocalImagePreview(tile) {
+      if (!tile) return;
+      var previewUrl = tile.getAttribute("data-upload-preview-url");
+      if (previewUrl && window.URL && typeof window.URL.revokeObjectURL === "function") window.URL.revokeObjectURL(previewUrl);
+      tile.removeAttribute("data-upload-preview-url");
+    }
+
+    function createLocalUploadRow(file) {
+      var name = file && file.name ? file.name : "未命名文件";
+      var bytes = Number(file && file.size) || 0;
+      var size = formatUploadSize(bytes);
+      var previewUrl = localImagePreviewUrl(file);
+      var row = document.createElement("article");
+      row.className = "source-upload-file is-uploading is-local";
+      row.setAttribute("data-upload-file", "");
+      row.setAttribute("data-upload-dynamic", "");
+      row.setAttribute("data-upload-local", "");
+      row.setAttribute("data-upload-file-name", name);
+      row.setAttribute("data-upload-size", String(bytes));
+      if (previewUrl) row.setAttribute("data-upload-preview-url", previewUrl);
+      row.tabIndex = 0;
+      row.setAttribute("aria-busy", "true");
+      row.setAttribute("aria-label", name + "，正在处理本地文件，" + size);
+      row.innerHTML = D.componentSpecimenHelpers.fileTypeIcon(name) +
+        '<span class="upload-file-copy"><strong>' + escapeUploadText(name) + '</strong><small>0 B / ' + escapeUploadText(size) + '</small><i class="upload-file-progress" role="progressbar" aria-label="本地文件处理进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b style="width:0%"></b></i></span>' +
+        '<span class="upload-file-actions">' + uploadActions("uploading") + "</span>";
+      return row;
+    }
+
+    function createLocalPictureTile(file) {
+      var name = file && file.name ? file.name : "未命名图片";
+      var size = formatUploadSize(file && file.size);
+      var previewUrl = localImagePreviewUrl(file);
+      var tile = document.createElement("article");
+      tile.className = "upload-picture-tile is-uploading is-local";
+      tile.setAttribute("data-upload-dynamic", "");
+      tile.setAttribute("data-upload-local", "");
+      tile.setAttribute("data-upload-file-name", name);
+      tile.setAttribute("data-upload-size", String(Number(file && file.size) || 0));
+      if (previewUrl) tile.setAttribute("data-upload-preview-url", previewUrl);
+      tile.setAttribute("aria-busy", "true");
+      tile.tabIndex = 0;
+      tile.title = name + " · 正在处理 · " + size;
+      tile.setAttribute("aria-label", name + "，正在处理本地图片，" + size);
+      tile.innerHTML = (previewUrl ? '<img class="upload-picture-image" src="' + escapeUploadText(previewUrl) + '" alt="" aria-hidden="true" decoding="async">' : '<span class="upload-picture-image" aria-hidden="true"></span>') + '<span class="upload-picture-progress"><i style="width:0%"></i></span><button class="upload-picture-remove" type="button" data-upload-picture-remove aria-label="移除 ' + escapeUploadText(name) + '">' + uploadIcon("close") + "</button>";
+      return tile;
+    }
+
+    function uploadEntryIsDisabled(target) {
+      var entry = target && target.closest && target.closest("[data-upload-drop], .upload-picture, .upload-choice button");
+      return Boolean(entry && (entry.disabled || entry.getAttribute("aria-disabled") === "true" || entry.classList.contains("is-disabled")));
+    }
+
+    function uploadDemoIsDisabled(demo) {
+      return Boolean(demo && demo.querySelector(".upload-choice button:disabled, [data-upload-drop][aria-disabled='true'], .upload-picture:disabled"));
+    }
+
+    function addLocalUploadFiles(demo, files) {
+      if (!demo || uploadDemoIsDisabled(demo) || !files || !files.length) return 0;
+      var list = demo.querySelector("[data-upload-list]");
+      if (!list) return 0;
+      var picture = Boolean(demo.querySelector(".upload-picture"));
+      var count = 0;
+      var pending = [];
+      Array.prototype.forEach.call(files, function (file) {
+        if (!file || typeof file.name !== "string") return;
+        var item = picture ? createLocalPictureTile(file) : createLocalUploadRow(file);
+        list.appendChild(item);
+        pending.push(item);
+        count += 1;
+      });
+      if (count) {
+        var live = demo.querySelector("[data-upload-status]");
+        if (live) live.textContent = "正在处理 " + count + " 个本地文件";
+        pending.forEach(function (item) {
+          if (picture) runPictureTile(item);
+          else runUploadRow(item, { local: true, totalBytes: Number(item.getAttribute("data-upload-size")) || 0 });
+        });
+      }
+      return count;
+    }
+
+    function syncLocalUploadStatus(demo) {
+      if (!demo) return;
+      var live = demo.querySelector("[data-upload-status]");
+      if (!live) return;
+      var count = demo.querySelectorAll("[data-upload-local]").length;
+      live.textContent = count ? "已选择 " + count + " 个本地文件" : "";
     }
 
     function rememberUploadDemoState(element) {
@@ -3970,20 +4262,36 @@
       var status = copy && copy.querySelector("small");
       var progress = copy && copy.querySelector(".upload-file-progress");
       var actions = row.querySelector(".upload-file-actions");
-      if (status) status.textContent = "9.5 MB";
+      var local = row.hasAttribute("data-upload-local");
+      var localSize = formatUploadSize(Number(row.getAttribute("data-upload-size")) || 0);
+      if (status) status.textContent = local ? localSize : "9.5 MB";
       if (progress) progress.remove();
       if (actions) actions.innerHTML = uploadActions("complete");
+      if (local) row.setAttribute("aria-label", (row.getAttribute("data-upload-file-name") || "本地文件") + "，已选择，本地文件，" + localSize);
       var demo = row.closest("[data-upload-demo]");
       if (demo) {
         demo.querySelectorAll("[data-upload-start]").forEach(function (trigger) { trigger.disabled = false; });
         var live = demo.querySelector("[data-upload-status]");
-        if (live) live.textContent = "Upload complete";
+        if (live) {
+          var localUploading = demo.querySelectorAll("[data-upload-local].is-uploading").length;
+          var localCount = demo.querySelectorAll("[data-upload-local]").length;
+          live.textContent = local ? (localUploading ? "正在处理本地文件" : "已选择 " + localCount + " 个本地文件") : "Upload complete";
+        }
       }
       if (!row.hasAttribute("data-upload-dynamic")) scheduleUploadDemoReset(row, 1200);
     }
 
-    function runUploadRow(row) {
+    function runUploadRow(row, options) {
       if (!row) return;
+      var opts = options || {};
+      var local = opts.local || row.hasAttribute("data-upload-local");
+      var totalBytes = Number(opts.totalBytes);
+      if (!Number.isFinite(totalBytes) || totalBytes < 0) {
+        var sizeAttribute = row.getAttribute("data-upload-size");
+        totalBytes = sizeAttribute == null ? NaN : Number(sizeAttribute);
+      }
+      if (!Number.isFinite(totalBytes) || totalBytes < 0) totalBytes = 9.5 * 1024 * 1024;
+      var totalLabel = formatUploadSize(totalBytes);
       rememberUploadDemoState(row);
       window.clearTimeout(row._b2bUploadResetTimer);
       window.clearInterval(row._b2bUploadTimer);
@@ -4011,7 +4319,9 @@
         var bar = progress && progress.querySelector("b");
         if (bar) bar.style.width = bounded + "%";
         if (progress) progress.setAttribute("aria-valuenow", String(bounded));
-        if (status) status.textContent = (9.5 * bounded / 100).toFixed(1) + " MB / 9.5 MB";
+        if (status) status.textContent = local
+          ? (bounded >= 100 ? totalLabel : formatUploadSize(Math.round(totalBytes * bounded / 100)) + " / " + totalLabel)
+          : (9.5 * bounded / 100).toFixed(1) + " MB / 9.5 MB";
       }
       renderProgress();
       row._b2bUploadTimer = window.setInterval(function () {
@@ -4021,11 +4331,21 @@
       }, 120);
     }
 
-    function startUploadSimulation(trigger) {
+    function startUploadSimulation(trigger, files) {
+      if (!trigger || uploadEntryIsDisabled(trigger)) return;
       var demo = trigger && trigger.closest("[data-upload-demo]");
-      if (!demo || demo.querySelector(".source-upload-file.is-uploading, .upload-picture-tile.is-uploading")) return;
+      if (!demo || uploadDemoIsDisabled(demo) || demo.querySelector(".source-upload-file.is-uploading, .upload-picture-tile.is-uploading")) return;
       var list = demo.querySelector("[data-upload-list]");
       if (!list) return;
+      if (files && files.length) {
+        addLocalUploadFiles(demo, files);
+        return;
+      }
+      var input = demo.querySelector("[data-upload-input]");
+      if (isProductionUploadDemo(demo) && input) {
+        input.click();
+        return;
+      }
       demo.querySelectorAll("[data-upload-start]").forEach(function (item) { item.disabled = true; });
       var live = demo.querySelector("[data-upload-status]");
       if (live) live.textContent = "Uploading";
@@ -4063,7 +4383,7 @@
         window.setTimeout(function () { row.hidden = true; }, 180);
       } else if (demo && row.hasAttribute("data-upload-dynamic")) {
         row.classList.add("is-dismissing");
-        window.setTimeout(function () { row.remove(); }, 180);
+        window.setTimeout(function () { releaseLocalImagePreview(row); row.remove(); }, 180);
       } else {
         row.classList.remove("is-uploading");
         row.classList.add("is-error");
@@ -4102,16 +4422,25 @@
       }, 1600);
     }
 
-    function openUploadPreview() {
+    function openUploadPreview(source) {
       var existing = document.querySelector("[data-upload-preview-dialog]");
       if (existing) existing.remove();
+      var localSource = source && source.closest ? source.closest("[data-upload-local]") : null;
+      var previewUrl = localSource && localSource.getAttribute("data-upload-preview-url");
+      var localName = localSource && (localSource.getAttribute("data-upload-file-name") || (localSource.querySelector("strong") && localSource.querySelector("strong").textContent.trim()));
+      var previewName = localName || uploadPreviewSourceName(source);
+      var media = previewUrl
+        ? '<img class="upload-preview-dialog-image" src="' + escapeUploadText(previewUrl) + '" alt="' + escapeUploadText(previewName || "本地图片") + '" decoding="async">'
+        : uploadPreviewIsImage(source, previewName, previewUrl)
+          ? '<span class="upload-preview-dialog-image" role="img" aria-label="' + escapeUploadText(previewName || "图片附件") + '"></span>'
+          : '<span class="upload-preview-dialog-file" aria-label="' + escapeUploadText(previewName || "文件附件") + '">' + D.componentSpecimenHelpers.fileTypeIcon(uploadPreviewFileType(source, previewName)) + '</span>';
       var dialog = document.createElement("div");
       dialog.className = "upload-preview-dialog";
       dialog.dataset.uploadPreviewDialog = "";
       dialog.setAttribute("role", "dialog");
       dialog.setAttribute("aria-modal", "true");
       dialog.setAttribute("aria-label", "附件预览");
-      dialog.innerHTML = '<button type="button" data-upload-preview-close aria-label="关闭预览">' + uploadIcon("close") + '</button><figure><span aria-hidden="true"></span><figcaption>Attachment name</figcaption></figure>';
+      dialog.innerHTML = '<button type="button" data-upload-preview-close aria-label="关闭预览">' + uploadIcon("close") + '</button><figure>' + media + '<figcaption>' + escapeUploadText(previewName || "Attachment name") + '</figcaption></figure>';
       document.body.appendChild(dialog);
       window.setTimeout(function () {
         dialog.classList.add("is-open");
@@ -4126,6 +4455,48 @@
       window.setTimeout(function () { dialog.remove(); }, 160);
     }
 
+    function uploadPreviewSourceName(source) {
+      if (!source) return "Attachment name";
+      var fileSource = source.closest && source.closest("[data-upload-local], [data-upload-file]");
+      var previewCard = source.closest && source.closest("[data-upload-preview-card]");
+      var figure = source.closest && source.closest("figure");
+      var explicit = fileSource && fileSource.getAttribute("data-upload-file-name");
+      if (explicit) return explicit;
+      var strong = fileSource && fileSource.querySelector(".upload-file-copy strong, strong");
+      if (strong && strong.textContent.trim()) return strong.textContent.trim();
+      var cardStrong = previewCard && previewCard.querySelector("footer strong");
+      if (cardStrong && cardStrong.textContent.trim()) return cardStrong.textContent.trim();
+      var caption = figure && figure.querySelector("figcaption");
+      if (caption) {
+        var text = caption.textContent.replace(/(visibility|download|delete|attach_file)/g, "").trim();
+        if (text) return text;
+      }
+      var sourceText = source.textContent && source.textContent.replace(/(visibility|download|delete|attach_file)/g, "").trim();
+      if (sourceText && !/^(预览文件|预览附件|附件预览)$/i.test(sourceText)) return sourceText;
+      var labelled = source.getAttribute && source.getAttribute("aria-label");
+      if (labelled && labelled.trim() && !/^(预览文件|预览附件|附件预览)$/i.test(labelled.trim())) return labelled.trim();
+      return "Attachment name";
+    }
+
+    function uploadPreviewIsImage(source, name, previewUrl) {
+      if (previewUrl) return true;
+      var tile = source && source.closest && source.closest(".upload-picture-tile");
+      if (tile) return true;
+      var card = source && source.closest && source.closest("[data-upload-preview-card]");
+      if (card) return card.classList.contains("has-image") || Boolean(card.querySelector(".upload-preview-image"));
+      return /\.(apng|avif|gif|jpe?g|png|svg|webp)$/i.test(String(name || ""));
+    }
+
+    function uploadPreviewFileType(source, name) {
+      var owner = source && source.closest && source.closest("[data-upload-local], [data-upload-file], [data-upload-preview-card], figure");
+      var icon = owner && owner.querySelector("[data-file-type]");
+      var explicit = icon && icon.getAttribute("data-file-type");
+      if (explicit) return explicit;
+      var markup = D.componentSpecimenHelpers.fileTypeIcon(name || "attachment.dat");
+      var match = markup.match(/data-file-type=\"([^\"]+)\"/);
+      return match ? match[1] : "default";
+    }
+
     function runPictureTile(tile) {
       if (!tile) return;
       rememberUploadDemoState(tile);
@@ -4133,6 +4504,7 @@
       window.clearTimeout(tile._b2bPictureTimer);
       tile.classList.remove("is-error", "is-complete");
       tile.classList.add("is-uploading");
+      tile.setAttribute("aria-busy", "true");
       var retry = tile.querySelector("[data-upload-picture-retry]");
       if (retry) retry.remove();
       var progress = tile.querySelector(".upload-picture-progress");
@@ -4145,14 +4517,26 @@
       tile._b2bPictureTimer = window.setTimeout(function () {
         tile.classList.remove("is-uploading");
         tile.classList.add("is-complete");
+        tile.setAttribute("aria-busy", "false");
+        if (tile.hasAttribute("data-upload-local")) {
+          var tileName = tile.getAttribute("data-upload-file-name") || "本地图片";
+          var tileSize = formatUploadSize(Number(tile.getAttribute("data-upload-size")) || 0);
+          tile.title = tileName + " · " + tileSize;
+          tile.setAttribute("aria-label", tileName + "，已选择，本地图片，" + tileSize);
+        }
         if (progress) progress.remove();
         var demo = tile.closest("[data-upload-demo]");
         if (demo) {
           demo.querySelectorAll("[data-upload-start]").forEach(function (trigger) { trigger.disabled = false; });
           var live = demo.querySelector("[data-upload-status]");
-          if (live) live.textContent = "Upload complete";
+          if (live) {
+            var local = tile.hasAttribute("data-upload-local");
+            var localUploading = demo.querySelectorAll("[data-upload-local].is-uploading").length;
+            var localCount = demo.querySelectorAll("[data-upload-local]").length;
+            live.textContent = local ? (localUploading ? "正在处理本地文件" : "已选择 " + localCount + " 个本地文件") : "Upload complete";
+          }
         }
-        showUploadFeedback("图片上传完成");
+        showUploadFeedback(tile.hasAttribute("data-upload-local") ? "本地图片已就绪" : "图片上传完成");
         if (!tile.hasAttribute("data-upload-dynamic")) scheduleUploadDemoReset(tile, 1200);
       }, 900);
     }
@@ -4359,6 +4743,17 @@
         }
       }
 
+      var treeClear = event.target.closest("[data-tree-clear]");
+      if (treeClear) {
+        event.preventDefault();
+        event.stopPropagation();
+        var treeClearRoot = treeClear.closest("[data-tree-select]");
+        clearTreeSelection(treeClearRoot);
+        var treeClearTrigger = treeClearRoot.querySelector("[data-tree-trigger]");
+        if (treeClearTrigger) treeClearTrigger.focus();
+        return;
+      }
+
       var treeRemove = event.target.closest("[data-tree-remove]");
       if (treeRemove) {
         event.preventDefault();
@@ -4556,8 +4951,14 @@
           window.clearInterval(uploadDeleteFile._b2bUploadTimer);
           rememberUploadDemoState(uploadDeleteFile);
           uploadDeleteFile.classList.add("is-dismissing");
-          if (uploadDeleteFile.hasAttribute("data-upload-dynamic")) {
-            window.setTimeout(function () { uploadDeleteFile.remove(); }, 180);
+          var uploadDeleteDemo = uploadDeleteFile.closest("[data-upload-demo]");
+          var persistentProductionRemoval = isProductionUploadDemo(uploadDeleteDemo);
+          if (uploadDeleteFile.hasAttribute("data-upload-dynamic") || persistentProductionRemoval) {
+            window.setTimeout(function () {
+              releaseLocalImagePreview(uploadDeleteFile);
+              uploadDeleteFile.remove();
+              syncLocalUploadStatus(uploadDeleteDemo);
+            }, 180);
             showUploadFeedback("文件已删除");
           } else {
             scheduleUploadDemoReset(uploadDeleteFile, 520);
@@ -4579,7 +4980,7 @@
       var uploadPreview = event.target.closest("[data-upload-preview]");
       if (uploadPreview) {
         event.preventDefault();
-        openUploadPreview();
+        openUploadPreview(uploadPreview);
         return;
       }
 
@@ -4594,9 +4995,15 @@
         var uploadPictureTile = uploadPictureRemove.closest(".upload-picture-tile");
         if (uploadPictureTile) {
           uploadPictureTile.classList.add("is-dismissing");
-          if (uploadPictureTile.hasAttribute("data-upload-dynamic")) {
+          var uploadPictureDemo = uploadPictureTile.closest("[data-upload-demo]");
+          var persistentProductionPictureRemoval = isProductionUploadDemo(uploadPictureDemo);
+          if (uploadPictureTile.hasAttribute("data-upload-dynamic") || persistentProductionPictureRemoval) {
             window.clearTimeout(uploadPictureTile._b2bPictureTimer);
-            window.setTimeout(function () { uploadPictureTile.remove(); }, 180);
+            window.setTimeout(function () {
+              releaseLocalImagePreview(uploadPictureTile);
+              uploadPictureTile.remove();
+              syncLocalUploadStatus(uploadPictureDemo);
+            }, 180);
             showUploadFeedback("图片已删除");
           } else {
             rememberUploadDemoState(uploadPictureTile);
@@ -4649,7 +5056,7 @@
 
       var uploadCardPreview = event.target.closest("[data-upload-card-preview]");
       if (uploadCardPreview) {
-        openUploadPreview();
+        openUploadPreview(uploadCardPreview);
         return;
       }
 
@@ -4709,12 +5116,12 @@
 
       var uploadPreviewSurface = event.target.closest(".upload-picture-tile.is-complete, .upload-picture-tile.is-hover, [data-upload-preview-card].is-complete, [data-upload-preview-card].is-hover");
       if (uploadPreviewSurface && !event.target.closest("button")) {
-        openUploadPreview();
+        openUploadPreview(uploadPreviewSurface);
         return;
       }
 
       var passiveUploadTrigger = event.target.closest(".component-spec-board[data-component-id=\"C-31\"] .source-upload-drop, .component-spec-board[data-component-id=\"C-31\"] .upload-picture");
-      if (passiveUploadTrigger && !passiveUploadTrigger.hasAttribute("data-upload-start")) {
+      if (passiveUploadTrigger && !uploadEntryIsDisabled(passiveUploadTrigger) && !passiveUploadTrigger.hasAttribute("data-upload-start")) {
         passiveUploadTrigger.classList.add("is-pressed");
         window.setTimeout(function () { passiveUploadTrigger.classList.remove("is-pressed"); }, 180);
         showUploadFeedback("已打开文件选择器");
@@ -4722,8 +5129,8 @@
       }
 
       var uploadCompletedRow = event.target.closest("[data-upload-file].is-complete");
-      if (uploadCompletedRow && !event.target.closest("button")) {
-        openUploadPreview();
+      if (uploadCompletedRow && !uploadCompletedRow.hasAttribute("data-upload-local") && !event.target.closest("button")) {
+        openUploadPreview(uploadCompletedRow);
         return;
       }
 
@@ -5600,7 +6007,11 @@
       if (breadcrumbMoreButton) {
         var breadcrumbMore = breadcrumbMoreButton.closest("[data-breadcrumb-more]");
         var breadcrumbOpen = breadcrumbMoreButton.getAttribute("aria-expanded") !== "true";
-        setBreadcrumbMoreOpen(breadcrumbMore, breadcrumbOpen, false);
+        if (!breadcrumbOpen && breadcrumbMore._b2bBreadcrumbOpenReason === "hover") {
+          setBreadcrumbMoreOpen(breadcrumbMore, true, false, "pointer");
+        } else {
+          setBreadcrumbMoreOpen(breadcrumbMore, breadcrumbOpen, false, "pointer");
+        }
       }
 
       var breadcrumbHistoryItem = event.target.closest(".breadcrumb-history [role='menuitem']");
@@ -5956,7 +6367,7 @@
       }
 
       var uploadTrigger = event.target.closest(".upload-drag, .upload-picture, .upload-button .b2b-button");
-      if (uploadTrigger && !uploadTrigger.closest('.component-spec-board[data-component-id="C-31"]')) {
+      if (uploadTrigger && !uploadTrigger.closest('.component-spec-board[data-component-id="C-31"]') && !uploadTrigger.closest('[data-component-renderer="upload"]')) {
         uploadTrigger.classList.add("is-uploading");
         window.setTimeout(function () {
           uploadTrigger.classList.remove("is-uploading");
@@ -6223,7 +6634,10 @@
     interactionRoot.addEventListener("mouseover", function (event) {
       var hoveredBreadcrumbMore = event.target.closest && event.target.closest("[data-breadcrumb-more]");
       if (hoveredBreadcrumbMore && !(event.relatedTarget && hoveredBreadcrumbMore.contains(event.relatedTarget))) {
-        setBreadcrumbMoreOpen(hoveredBreadcrumbMore, true, false);
+        var hoveredBreadcrumbTrigger = hoveredBreadcrumbMore.querySelector(":scope > button");
+        if (!hoveredBreadcrumbTrigger || hoveredBreadcrumbTrigger.getAttribute("aria-expanded") !== "true") {
+          setBreadcrumbMoreOpen(hoveredBreadcrumbMore, true, false, "hover");
+        }
       }
       var hoveredSelectOption = event.target.closest && event.target.closest("[data-select-option]:not(:disabled)");
       if (hoveredSelectOption && !(event.relatedTarget && hoveredSelectOption.contains(event.relatedTarget))) {
@@ -6271,7 +6685,7 @@
       }
 
       var leftBreadcrumbMore = event.target.closest && event.target.closest("[data-breadcrumb-more]");
-      if (leftBreadcrumbMore && !(event.relatedTarget && leftBreadcrumbMore.contains(event.relatedTarget))) {
+      if (leftBreadcrumbMore && leftBreadcrumbMore._b2bBreadcrumbOpenReason === "hover" && !(event.relatedTarget && leftBreadcrumbMore.contains(event.relatedTarget))) {
         window.clearTimeout(leftBreadcrumbMore._b2bBreadcrumbCloseTimer);
         leftBreadcrumbMore._b2bBreadcrumbCloseTimer = window.setTimeout(function () {
           if (!leftBreadcrumbMore.matches(":hover") && !leftBreadcrumbMore.contains(document.activeElement)) setBreadcrumbMoreOpen(leftBreadcrumbMore, false, false);
@@ -6324,6 +6738,10 @@
       var uploadDropZone = event.target.closest && event.target.closest("[data-upload-demo] [data-upload-drop]");
       if (uploadDropZone) {
         event.preventDefault();
+        if (uploadEntryIsDisabled(uploadDropZone)) {
+          uploadDropZone.classList.remove("is-dragover");
+          return;
+        }
         uploadDropZone.classList.add("is-dragover");
         if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
         return;
@@ -6342,7 +6760,8 @@
       if (uploadDropTarget) {
         event.preventDefault();
         uploadDropTarget.classList.remove("is-dragover");
-        startUploadSimulation(uploadDropTarget.matches("[data-upload-start]") ? uploadDropTarget : uploadDropTarget.querySelector("[data-upload-start]"));
+        if (uploadEntryIsDisabled(uploadDropTarget)) return;
+        startUploadSimulation(uploadDropTarget.matches("[data-upload-start]") ? uploadDropTarget : uploadDropTarget.querySelector("[data-upload-start]"), event.dataTransfer && event.dataTransfer.files);
         return;
       }
       var tableDropTarget = event.target.closest && event.target.closest("[data-table-drag-row]");
@@ -6582,6 +7001,14 @@
     });
 
     interactionRoot.addEventListener("change", function (event) {
+      var uploadInputChange = event.target.closest && event.target.closest("[data-upload-input]");
+      if (uploadInputChange) {
+        var uploadInputDemo = uploadInputChange.closest("[data-upload-demo]");
+        if (!uploadDemoIsDisabled(uploadInputDemo)) addLocalUploadFiles(uploadInputDemo, uploadInputChange.files);
+        uploadInputChange.value = "";
+        return;
+      }
+
       var timeTextChange = event.target.closest && event.target.closest("[data-time-trigger] input");
       if (timeTextChange) {
         validateTimePickerTextInput(timeTextChange);
@@ -6914,30 +7341,33 @@
 
     interactionRoot.addEventListener("pointerover", function (event) {
       var visualizationMark = event.target.closest && event.target.closest("[data-chart-mark]");
-      if (visualizationMark && !visualizationMark.classList.contains("is-series-hidden")) showVisualizationTooltip(visualizationMark, false);
+      if (visualizationMark && !visualizationMark.closest(".viz-c18") && !visualizationMark.classList.contains("is-series-hidden")) showVisualizationTooltip(visualizationMark, false);
     });
 
     interactionRoot.addEventListener("pointerout", function (event) {
       var visualizationMark = event.target.closest && event.target.closest("[data-chart-mark]");
-      if (!visualizationMark || event.relatedTarget && visualizationMark.contains(event.relatedTarget)) return;
+      if (!visualizationMark || visualizationMark.closest(".viz-c18") || event.relatedTarget && visualizationMark.contains(event.relatedTarget)) return;
       visualizationMark.classList.remove("is-hovered");
       hideVisualizationTooltip(visualizationMark, false);
     });
 
     interactionRoot.addEventListener("focusin", function (event) {
       var visualizationControl = event.target.closest && event.target.closest("[data-chart-mark]");
-      if (visualizationControl && !visualizationControl.classList.contains("is-series-hidden")) showVisualizationTooltip(visualizationControl, false);
+      if (visualizationControl && !visualizationControl.closest(".viz-c18") && !visualizationControl.classList.contains("is-series-hidden")) showVisualizationTooltip(visualizationControl, false);
     });
 
     interactionRoot.addEventListener("focusout", function (event) {
       var visualizationControl = event.target.closest && event.target.closest("[data-chart-mark]");
-      if (!visualizationControl) return;
+      if (!visualizationControl || visualizationControl.closest(".viz-c18")) return;
       visualizationControl.classList.remove("is-hovered");
       hideVisualizationTooltip(visualizationControl, false);
     });
 
     (root || document).addEventListener("keydown", function (event) {
-      var batch6NativeButton = event.target.closest && event.target.closest(".source-card.is-interactive, [data-accordion-trigger]:not(:disabled), [data-popover-trigger]:not(:disabled)");
+      /* C-34 uses a native button and therefore relies on the browser's own
+       * Enter/Space activation. Only legacy non-native-trigger branches need
+       * the synthetic click bridge here. */
+      var batch6NativeButton = event.target.closest && event.target.closest("[data-accordion-trigger]:not(:disabled), [data-popover-trigger]:not(:disabled)");
       if (batch6NativeButton && (event.key === "Enter" || event.key === " ")) {
         batch6NativeButton.click();
         event.preventDefault();
@@ -7024,13 +7454,13 @@
       }
       var uploadFileKeyTarget = event.target.closest && event.target.closest("[data-upload-file].is-complete");
       if (uploadFileKeyTarget && (event.key === "Enter" || event.key === " ")) {
-        openUploadPreview();
+        openUploadPreview(uploadFileKeyTarget);
         event.preventDefault();
         return;
       }
       var uploadDropKeyTarget = event.target.closest && event.target.closest("[data-upload-demo] [data-upload-drop]");
       if (uploadDropKeyTarget && (event.key === "Enter" || event.key === " ")) {
-        startUploadSimulation(uploadDropKeyTarget.matches("[data-upload-start]") ? uploadDropKeyTarget : uploadDropKeyTarget.querySelector("[data-upload-start]"));
+        if (!uploadEntryIsDisabled(uploadDropKeyTarget)) startUploadSimulation(uploadDropKeyTarget.matches("[data-upload-start]") ? uploadDropKeyTarget : uploadDropKeyTarget.querySelector("[data-upload-start]"));
         event.preventDefault();
         return;
       }
@@ -7162,7 +7592,14 @@
           }
         } else {
           var timeOptionNext = event.key === "Home" ? 0 : (event.key === "End" ? timeOptionItems.length - 1 : (event.key === "ArrowDown" ? (timeOptionIndex + 1) % timeOptionItems.length : (timeOptionIndex - 1 + timeOptionItems.length) % timeOptionItems.length));
-          timeOptionItems[timeOptionNext].focus();
+          var timeOptionTarget = timeOptionItems[timeOptionNext];
+          if (timeOptionTarget) {
+            setTimePickerColumnValue(timeOptionColumn, timeOptionTarget.dataset.timeValue);
+            renderTimePicker(timeOptionKeyRoot);
+            scrollTimePickerSelections(timeOptionKeyRoot);
+            if (timeOptionKeyRoot.dataset.footer !== "true") commitTimePickerState(timeOptionKeyRoot);
+            timeOptionTarget.focus();
+          }
         }
         event.preventDefault();
         return;
@@ -7171,6 +7608,13 @@
       var treeRemoveKey = event.target.closest && event.target.closest("[data-tree-remove]");
       if (treeRemoveKey && (event.key === "Enter" || event.key === " ")) {
         treeRemoveKey.click();
+        event.preventDefault();
+        return;
+      }
+
+      var treeClearKey = event.target.closest && event.target.closest("[data-tree-clear]");
+      if (treeClearKey && (event.key === "Enter" || event.key === " ")) {
+        treeClearKey.click();
         event.preventDefault();
         return;
       }
@@ -7344,7 +7788,7 @@
       if (breadcrumbKeyboardTrigger && ["ArrowDown", "Enter", " ", "Escape"].indexOf(event.key) >= 0) {
         var breadcrumbKeyboardRoot = breadcrumbKeyboardTrigger.closest("[data-breadcrumb-more]");
         if (event.key === "Escape") setBreadcrumbMoreOpen(breadcrumbKeyboardRoot, false, false);
-        else setBreadcrumbMoreOpen(breadcrumbKeyboardRoot, true, true);
+        else setBreadcrumbMoreOpen(breadcrumbKeyboardRoot, true, true, "keyboard");
         event.preventDefault();
         return;
       }

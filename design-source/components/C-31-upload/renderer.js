@@ -20,9 +20,8 @@
     runtime.assert(typeof props.interactive === "boolean", "C-31 upload.interactive must be boolean");
     if (props.variant === "drag") runtime.assert(props.size === "standard", "C-31 drag source supports only standard size");
     if (props.variant === "button") runtime.assert(props.size === "standard", "C-31 button source supports only standard size");
-    if (props.variant === "drag" || props.variant === "picture-card") runtime.assert(props.state !== "disabled", "C-31 " + props.variant + " has no disabled source state");
     if (props.variant === "file-list") runtime.assert(["uploading", "success", "error"].indexOf(props.state) >= 0 && props.interactive === false, "C-31 file-list requires uploading/success/error and interactive=false");
-    if (props.state === "disabled") runtime.assert(props.variant === "button" && props.interactive === false, "C-31 disabled is source-backed only for a non-interactive button trigger");
+    if (props.state === "disabled") runtime.assert(["button", "drag", "picture-card"].indexOf(props.variant) >= 0 && props.interactive === false, "C-31 disabled requires a non-interactive button, drag, or picture-card upload entry");
     if (props.state === "uploading") runtime.assert(props.progress < 100, "C-31 uploading progress must be below 100");
     if (props.state === "success") runtime.assert(props.progress === 100, "C-31 success progress must equal 100");
     return {
@@ -42,13 +41,18 @@
   function bindProductionBridge(root, props) {
     root.setAttribute("data-component-interaction-source", "shared");
     var queued = Object.create(null);
+    var queuedDetails = Object.create(null);
     var timer = 0;
-    function queue(action) {
+    function queue(action, detail) {
       queued[action] = true;
+      if (detail) queuedDetails[action] = detail;
       global.clearTimeout(timer);
       timer = global.setTimeout(function () {
-        Object.keys(queued).forEach(function (name) { runtime.emit(root, "b2b:upload-" + name, { variant: props.variant, action: name, name: props.name }); });
+        Object.keys(queued).forEach(function (name) {
+          runtime.emit(root, "b2b:upload-" + name, Object.assign({ variant: props.variant, action: name, name: props.name }, queuedDetails[name] || {}));
+        });
         queued = Object.create(null);
+        queuedDetails = Object.create(null);
       }, 0);
     }
     function actionFromTarget(target) {
@@ -61,13 +65,37 @@
       if (target.closest("[data-upload-download]")) return "download";
       return "";
     }
-    function activate(event) { var action = actionFromTarget(event.target); if (action) queue(action); }
+    function isNativeChooserTrigger(target) {
+      var trigger = target && target.closest && target.closest("[data-upload-start]");
+      var demo = trigger && trigger.closest("[data-upload-demo]");
+      return Boolean(trigger && demo && demo.closest("[data-component-renderer='upload']") && demo.querySelector("[data-upload-input]"));
+    }
+    function isDisabledUploadEntry(target) {
+      var entry = target && target.closest && target.closest("[data-upload-drop], .upload-picture, .upload-choice button");
+      return Boolean(entry && (entry.disabled || entry.getAttribute("aria-disabled") === "true" || entry.classList.contains("is-disabled")));
+    }
+    function activate(event) {
+      var action = actionFromTarget(event.target);
+      if (action && !(action === "start" && (isNativeChooserTrigger(event.target) || isDisabledUploadEntry(event.target)))) {
+        var localFile = event.target && event.target.closest && event.target.closest("[data-upload-local]");
+        queue(action, localFile ? { source: "local-file" } : null);
+      }
+    }
     function keydown(event) { if ((event.key === "Enter" || event.key === " ") && actionFromTarget(event.target)) activate(event); }
-    function drop(event) { if (event.target.closest && event.target.closest("[data-upload-drop]")) queue("start"); }
+    function drop(event) {
+      if (event.target.closest && event.target.closest("[data-upload-drop]")) {
+        var files = event.dataTransfer && event.dataTransfer.files;
+        if (!isDisabledUploadEntry(event.target)) queue("start", files && files.length ? { source: "local-file" } : null);
+      }
+    }
+    function change(event) {
+      if (event.target.closest && event.target.closest("[data-upload-input]") && !isDisabledUploadEntry(event.target)) queue("start", { source: "local-file" });
+    }
     root.addEventListener("click", activate);
     root.addEventListener("keydown", keydown);
     root.addEventListener("drop", drop);
-    return function cleanup() { global.clearTimeout(timer); root.removeEventListener("click", activate); root.removeEventListener("keydown", keydown); root.removeEventListener("drop", drop); };
+    root.addEventListener("change", change);
+    return function cleanup() { global.clearTimeout(timer); root.removeEventListener("click", activate); root.removeEventListener("keydown", keydown); root.removeEventListener("drop", drop); root.removeEventListener("change", change); };
   }
 
   adapter.define({
@@ -86,6 +114,15 @@
       if (props.variant === "drag" && !root.querySelector("[data-upload-drop]")) errors.push("C-31 drag anatomy missing");
       if (props.variant === "picture-card" && !root.querySelector(".upload-wall")) errors.push("C-31 picture-card anatomy missing");
       if (props.variant === "file-list" && root.querySelectorAll("[data-upload-file]").length !== 1) errors.push("C-31 file-list must render exactly one caller-owned file");
+      if (props.interactive && props.variant !== "file-list" && !root.querySelector("[data-upload-input]")) errors.push("C-31 interactive upload requires a native file input");
+      if (props.state === "disabled") {
+        if (root.querySelector("[data-upload-input], [data-upload-start]")) errors.push("C-31 disabled upload entry must not expose a native upload trigger");
+        if (props.variant === "drag") {
+          var drop = root.querySelector("[data-upload-drop]");
+          if (!drop || drop.getAttribute("aria-disabled") !== "true" || drop.tabIndex !== -1) errors.push("C-31 disabled drag requires disabled ARIA and keyboard semantics");
+        }
+        if (props.variant === "picture-card" && !root.querySelector(".upload-picture:disabled[aria-disabled='true']")) errors.push("C-31 disabled picture-card requires a disabled native trigger");
+      }
       if (root.querySelectorAll("[data-upload-status][role='status']").length !== 1) errors.push("C-31 requires one live status region");
       if (root.getAttribute("data-component-interaction-source") !== "shared") errors.push("C-31 must use the shared canonical interaction source");
       return errors;

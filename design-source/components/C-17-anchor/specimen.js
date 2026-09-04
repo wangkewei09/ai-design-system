@@ -21,8 +21,8 @@
           cell("14px · 纵向最大 200px / 400px", '<div class="anchor-measure"><span>14 / 200 / 400px</span>' + anchorSpec({ long: true }) + "</div>"),
           cell("横向单项最大 240px · 间距 24px", '<div class="anchor-measure is-horizontal"><span>240 / 24px</span>' + anchorSpec({ horizontal: true, long: true }) + "</div>")
         ], "长标题单行省略并保留完整 title") + row("状态说明", [
-          cell("Normal", anchorSpec({ selected: -1 })), cell("Hover", anchorSpec({ selected: -1, hoverIndex: 1 })), cell("Press", anchorSpec({ selected: -1, pressedIndex: 1 })), cell("Selected", anchorSpec({ selected: 1 })), cell("Loading failure", anchorSpec({ selected: 1, loadingFailure: true }))
-        ], "Hover 背景不影响布局，Press 加深；失败状态同时使用图标和文字") + row("属性规则", [
+          cell("Normal", anchorSpec({ selected: -1 })), cell("Hover", anchorSpec({ selected: -1, hoverIndex: 1 })), cell("Press", anchorSpec({ selected: -1, pressedIndex: 1 })), cell("Selected", anchorSpec({ selected: 1 }))
+        ], "Hover 背景不影响布局，Press 加深；Focus 请通过键盘实际操作") + row("属性规则", [
           cell("超长标题省略 + Tooltip", anchorSpec({ long: true })),
           cell("最多两级", anchorSpec({ nested: true, labels: ["Level 1", "Secondary title", "Third level omitted", "Level 1"] }))
         ], "纵向标题超出最大宽度省略；不继续增加第三级") + row("操作位置", [
@@ -50,7 +50,7 @@
   var variantDescriptions = {
     "standard-vertical": "适合桌面长页面右侧的一级目录，最大宽度 200px、容器最大高度 400px。",
     "standard-horizontal": "适合窄屏顶部或横向空间充足的一级目录，项目间距 24px、单项最大宽度 240px。",
-    "hierarchical-vertical": "在纵向轨道中表达最多两级的章节关系，二级项使用 28px 左缩进与 12px 字号。",
+    "hierarchical-vertical": "在纵向轨道中表达层级章节关系；文字统一为 14px，层级项按 32px / 48px 左距递进。",
     "hierarchical-horizontal": "在横向轨道中保留层级语义，但二级项取消缩进并保持 14px 字号。"
   };
   var variantOptions = [
@@ -61,12 +61,11 @@
   ];
   var activeValues = { none: -1, first: 0, second: 1, third: 2, fourth: 3 };
   var activeLabels = { none: "无选中", first: "第 1 项", second: "第 2 项", third: "第 3 项", fourth: "第 4 项" };
-  var stateLabels = { "default": "Default", "disabled-second": "第 2 项禁用", "loading-failure": "Loading failure" };
+  var stateLabels = { "default": "Default", "disabled-second": "第 2 项禁用" };
   var parameterKeys = ["variant", "sections", "active", "disabledIndex", "loadingFailure"];
 
   function invalidSelectionReason(selection) {
     if (selection.state === "disabled-second" && selection.active === "second") return "禁用项不能同时作为当前项";
-    if (selection.state === "loading-failure" && selection.active === "none") return "Loading failure 必须关联一个当前项";
     return "";
   }
 
@@ -84,12 +83,12 @@
       sections: sections,
       active: activeValues[selection.active],
       disabledIndex: selection.state === "disabled-second" ? 1 : null,
-      loadingFailure: selection.state === "loading-failure"
+      loadingFailure: false
     };
     return {
       category: variantCategories[selection.variant],
       label: selection.variant + " · " + activeLabels[selection.active] + " · " + stateLabels[selection.state],
-      description: variantDescriptions[selection.variant] + " 标题、当前项与受控失败/禁用状态来自本次真实 props。",
+      description: variantDescriptions[selection.variant] + " 标题、当前项与受控禁用状态来自本次真实 props。",
       interaction: "点击或 Enter / Space 选择时滚动到内容并触发一次 b2b:anchor-change；手动滚动内容会反向同步当前项，方向键、Home、End 只移动焦点。",
       props: props,
       parameterKeys: parameterKeys.slice()
@@ -129,11 +128,10 @@
       ] },
       { key: "state", label: "状态", note: "Hover / Press / Focus 请直接操作组件", options: [
         { value: "default", label: "Default" },
-        { value: "disabled-second", label: "Disabled item" },
-        { value: "loading-failure", label: "Loading failure" }
+        { value: "disabled-second", label: "Disabled item" }
       ] }
     ],
-    initialSelection: { variant: "hierarchical-vertical", active: "third", state: "default" },
+    initialSelection: { variant: "hierarchical-vertical", active: "first", state: "default" },
     variantCoverage: variantOptions.map(function (item) { return item.value; }),
     isSelectionAllowed: function (selection) { return !invalidSelectionReason(selection); },
     invalidSelectionReason: invalidSelectionReason,
@@ -146,7 +144,9 @@
   function mountSpecimen(scope) {
     var root = scope || document;
     if (root.closest && root.closest('[data-component-api-docs-id="C-17"]')) return Promise.resolve([]);
-    var card = root.matches && root.matches('article[data-component-card="C-17"]') ? root : root.querySelector && root.querySelector('article[data-component-card="C-17"]');
+    var card = root.matches && root.matches('article[data-component-card="C-17"]')
+      ? root
+      : root.closest && root.closest('article[data-component-card="C-17"]') || root.querySelector && root.querySelector('article[data-component-card="C-17"]');
     if (!card) return Promise.resolve([]);
     var preview = card.querySelector(":scope > .component-preview");
     if (!preview) return Promise.resolve([]);

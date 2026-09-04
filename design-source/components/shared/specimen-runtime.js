@@ -8,6 +8,11 @@
   var datePickerSequence = 0;
   var dialogSequence = 0;
   var checkboxErrorSequence = 0;
+  var uploadAssetBase = (function resolveUploadAssetBase() {
+    var script = document.currentScript;
+    if (script && script.src) return new URL("../../icons/e10-file-types/", script.src).href;
+    return new URL("icons/e10-file-types/", document.baseURI).href;
+  })();
 
   function icon(name, className) {
     return '<span class="b2b-icon ' + (className || "") + '" aria-hidden="true">' + name + "</span>";
@@ -978,13 +983,15 @@
   function scrollbarSpec(options) {
     var opts = options || {};
     var horizontal = opts.horizontal === true;
+    var appearance = opts.appearance === "thin" ? "thin" : "default";
+    var visibility = opts.visibility === "hover-reveal" ? "hover-reveal" : "always";
     var items = Array.isArray(opts.items) ? opts.items : Array.from({ length: horizontal ? 12 : 16 }, function (_, index) {
       return (horizontal ? "Column " : "List item ") + (index + 1);
     });
     var content = '<div class="' + (horizontal ? "scrollbar-wide-content" : "scrollbar-tall-content") + '">' + items.map(function (item) {
       return "<span>" + escapeScrollbarText(item) + "</span>";
     }).join("") + "</div>";
-    return '<div class="scrollbar-demo' + (horizontal ? " is-horizontal" : "") + (opts.dark ? " is-dark" : "") + (opts.hover ? " is-hover" : "") + (opts.dragging ? " is-dragging" : "") + (opts.cross ? " is-cross" : "") + '" data-scrollbar-spec><div class="scrollbar-viewport" data-scrollbar-viewport tabindex="0" aria-label="可滚动内容">' + content + '</div><div class="scrollbar-track" data-scrollbar-track data-axis="' + (horizontal ? "horizontal" : "vertical") + '"><button class="scrollbar-thumb" type="button" data-scrollbar-thumb aria-label="拖动滚动"></button></div>' + (opts.cross ? '<div class="scrollbar-track is-horizontal-track" data-scrollbar-track data-axis="horizontal"><button class="scrollbar-thumb" type="button" data-scrollbar-thumb aria-label="横向拖动滚动"></button></div><span class="scrollbar-corner" aria-hidden="true"></span>' : "") + "</div>";
+    return '<div class="scrollbar-demo' + (horizontal ? " is-horizontal" : "") + (opts.dark ? " is-dark" : "") + (opts.hover ? " is-hover" : "") + (opts.dragging ? " is-dragging" : "") + (opts.cross ? " is-cross" : "") + (appearance === "thin" ? " is-thin" : "") + (visibility === "hover-reveal" ? " is-hover-reveal" : "") + '" data-scrollbar-spec><div class="scrollbar-viewport" data-scrollbar-viewport tabindex="0" aria-label="可滚动内容">' + content + '</div><div class="scrollbar-track" data-scrollbar-track data-axis="' + (horizontal ? "horizontal" : "vertical") + '"><button class="scrollbar-thumb" type="button" data-scrollbar-thumb aria-label="拖动滚动"></button></div>' + (opts.cross ? '<div class="scrollbar-track is-horizontal-track" data-scrollbar-track data-axis="horizontal"><button class="scrollbar-thumb" type="button" data-scrollbar-thumb aria-label="横向拖动滚动"></button></div><span class="scrollbar-corner" aria-hidden="true"></span>' : "") + "</div>";
   }
 
   function escapeAnchorText(value) {
@@ -1176,12 +1183,13 @@
     var footerClass = opts.currentTime && opts.showActions === false ? ' class="is-current-time-only"' : "";
     var rangeTimes = value.match(/\d{2}:\d{2}(?::\d{2})?/g) || [];
     var rangePhase = range && opts.withTime ? '<div class="date-range-phase" role="tablist" aria-label="编辑日期时间范围"><button type="button" role="tab" data-date-range-phase="start" aria-selected="true" tabindex="0">开始</button><button type="button" role="tab" data-date-range-phase="end" aria-selected="false" tabindex="-1">结束</button></div>' : "";
-    var panel = '<div class="date-picker-panel' + (range ? " is-range" : "") + (opts.withTime ? " has-time" : "") + '" role="dialog" aria-label="日期选择"' + (open ? "" : " hidden") + '>' + rangePhase + '<div class="date-picker-body"><div class="date-calendars">' + calendars + "</div>" + (opts.withTime ? dateTimeColumns({ value: rangeTimes[0] || value, seconds: opts.timeSeconds !== false, labels: opts.timeUnitLabels, showChecks: opts.showTimeChecks }) : "") + '</div><footer' + footerClass + ">" + shortcutButtons + actionButtons + "</footer></div>";
+    var footer = opts.showFooter === false ? "" : '<footer' + footerClass + ">" + shortcutButtons + actionButtons + "</footer>";
+    var panel = '<div class="date-picker-panel' + (range ? " is-range" : "") + (opts.withTime ? " has-time" : "") + '" role="dialog" aria-label="日期选择"' + (open ? "" : " hidden") + '>' + rangePhase + '<div class="date-picker-body"><div class="date-calendars">' + calendars + "</div>" + (opts.withTime ? dateTimeColumns({ value: rangeTimes[0] || value, seconds: opts.timeSeconds !== false, labels: opts.timeUnitLabels, showChecks: opts.showTimeChecks }) : "") + "</div>" + footer + "</div>";
     if (opts.mode && opts.mode !== "date") {
       var units = opts.mode === "year" ? ["2024", "2025", "2026", "2027", "2028", "2029"] : (opts.mode === "quarter" ? ["Q1", "Q2", "Q3", "Q4"] : opts.mode === "month" ? ["1 月", "2 月", "3 月", "4 月", "5 月", "6 月", "7 月", "8 月", "9 月", "10 月", "11 月", "12 月"] : ["第 27 周", "第 28 周", "第 29 周", "第 30 周"]);
       panel = '<div class="date-picker-panel is-unit" role="dialog" aria-label="' + opts.mode + '选择"' + (open ? "" : " hidden") + '><header><button type="button">' + icon("chevron_left") + '</button><strong>2026 年</strong><button type="button">' + icon("chevron_right") + '</button></header><div class="date-unit-grid">' + units.map(function (unit, index) { return '<button type="button" class="' + (index === 2 ? "is-selected" : "") + '" data-date-unit>' + unit + "</button>"; }).join("") + "</div></div>";
     }
-    return '<div class="date-picker-spec' + (range ? " is-range" : "") + (opts.withTime ? " has-time" : "") + (opts.error ? " is-error" : "") + (opts.disabled ? " is-disabled" : "") + (empty ? " is-empty" : "") + (open ? " is-open" : "") + '" data-date-picker data-date-range="' + range + '" data-date-with-time="' + Boolean(opts.withTime) + '" data-date-range-phase="start" data-date-start-time="' + (rangeTimes[0] || "00:00:00") + '" data-date-end-time="' + (rangeTimes[1] || rangeTimes[0] || "00:00:00") + '" data-date-time-seconds="' + (opts.timeSeconds !== false) + '" data-date-time-checks="' + Boolean(opts.showTimeChecks) + '" data-date-display-time-only="' + Boolean(opts.displayTimeOnly) + '" data-date-placeholder="' + placeholder + '" data-date-value="' + value + '"><div class="date-trigger-shell"><button class="date-trigger" type="button" data-date-trigger aria-haspopup="dialog" aria-expanded="' + open + '"' + (opts.label ? ' aria-label="' + opts.label + '"' : "") + (opts.disabled ? " disabled" : "") + ">" + valueMarkup + '<span class="date-trigger-icon">' + icon(opts.triggerIcon || "calendar_today") + '</span></button>' + (opts.disabled || opts.clearable === false ? "" : '<button class="date-clear" type="button" data-date-clear aria-label="清空日期">' + icon("close") + "</button>") + "</div>" + panel + "</div>";
+    return '<div class="date-picker-spec' + (range ? " is-range" : "") + (opts.withTime ? " has-time" : "") + (opts.error ? " is-error" : "") + (opts.disabled ? " is-disabled" : "") + (empty ? " is-empty" : "") + (open ? " is-open" : "") + '" data-date-picker data-date-range="' + range + '" data-date-with-time="' + Boolean(opts.withTime) + '" data-date-clearable="' + Boolean(!opts.disabled && opts.clearable !== false) + '" data-date-range-phase="start" data-date-start-time="' + (rangeTimes[0] || "00:00:00") + '" data-date-end-time="' + (rangeTimes[1] || rangeTimes[0] || "00:00:00") + '" data-date-time-seconds="' + (opts.timeSeconds !== false) + '" data-date-time-checks="' + Boolean(opts.showTimeChecks) + '" data-date-display-time-only="' + Boolean(opts.displayTimeOnly) + '" data-date-placeholder="' + placeholder + '" data-date-value="' + value + '"><div class="date-trigger-shell"><button class="date-trigger" type="button" data-date-trigger aria-haspopup="dialog" aria-expanded="' + open + '"' + (opts.label ? ' aria-label="' + opts.label + '"' : "") + (opts.disabled ? " disabled" : "") + ">" + valueMarkup + '<span class="date-trigger-icon">' + icon(opts.triggerIcon || "calendar_today") + '</span></button>' + (opts.disabled || opts.clearable === false ? "" : '<button class="date-clear" type="button" data-date-clear aria-label="清空日期">' + icon("close") + "</button>") + "</div>" + panel + "</div>";
   }
 
   function componentReference(componentId, markup) {
@@ -1311,7 +1319,7 @@
       var isSelected = item.value === selected;
       return '<button class="source-select-option' + (isSelected ? " is-selected" : "") + '" type="button" role="option" aria-selected="' + isSelected + '" data-select-option data-value="' + item.value + '" data-label="' + item.label + '" data-index="' + index + '"' + (disabled || readonly ? " disabled" : "") + '><span class="select-option-content"><span class="select-option-copy"><span>' + item.label + "</span></span></span>" + (isSelected ? icon("check") : "") + "</button>";
     }).join("");
-    return '<div class="input-select-segment ' + (opts.className || "") + " is-" + state + (open ? " is-open" : "") + '" data-select-demo data-multiple="false" data-clearable="false"' + (opts.addonPosition ? ' data-input-addon data-addon-position="' + opts.addonPosition + '" data-addon-id="' + (opts.addonId || opts.addonPosition) + '"' : "") + '><div class="input-select-control" data-select-control><button class="input-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="' + open + '" aria-label="' + (opts.ariaLabel || "选择输入属性") + '" data-select-trigger' + (disabled || readonly ? " disabled" : "") + '><span class="input-select-selection" data-select-selection><span class="source-select-value">' + selectedItem.label + "</span></span>" + icon(open ? "expand_less" : "expand_more", "source-select-arrow") + '</button></div><div class="source-select-panel input-select-panel" role="listbox" aria-multiselectable="false" data-select-panel aria-hidden="' + (!open) + '"><div class="source-select-options" data-select-options>' + optionsMarkup + "</div></div></div>";
+    return '<div class="input-select-segment ' + (opts.className || "") + " is-" + state + (open ? " is-open" : "") + '" data-select-demo data-multiple="false" data-clearable="false"' + (opts.addonPosition ? ' data-input-addon data-addon-position="' + opts.addonPosition + '" data-addon-id="' + (opts.addonId || opts.addonPosition) + '"' : "") + '><div class="input-select-control" data-select-control><button class="input-select-trigger" type="button" aria-haspopup="listbox" aria-expanded="' + open + '" aria-label="' + (opts.ariaLabel || "选择输入属性") + '" data-select-trigger' + (disabled || readonly ? " disabled" : "") + '><span class="input-select-selection" data-select-selection><span class="source-select-value">' + selectedItem.label + "</span></span>" + icon("expand_more", "source-select-arrow") + '</button></div><div class="source-select-panel input-select-panel" role="listbox" aria-multiselectable="false" data-select-panel aria-hidden="' + (!open) + '"><div class="source-select-options" data-select-options>' + optionsMarkup + "</div></div></div>";
   }
 
   function inputAddonSpec(addon, position, state, open) {
@@ -1364,7 +1372,8 @@
     var opts = options || {};
     var state = opts.state || "default";
     var selected = opts.selected || "Option 1";
-    return '<div class="source-combination-input source-combination-select is-' + state + (opts.open ? " is-open" : "") + '" data-combination-input>' + inputSelectSegment({ className: "combination-select-segment", items: opts.items, selected: selected, open: opts.open, state: state }) + '<input value="' + (opts.value || "") + '" placeholder="' + (opts.placeholder || "Enter the text") + '" data-combination-part' + (state === "disabled" ? " disabled" : "") + (state === "readonly" ? " readonly" : "") + (state === "error" ? ' aria-invalid="true"' : "") + "></div>" + (state === "error" ? '<small class="input-error">This item cannot be empty</small>' : "");
+    var segment = opts.segment || { id: "value", label: "输入内容", value: opts.value || "", placeholder: opts.placeholder || "Enter the text" };
+    return '<div class="source-combination-input source-combination-select is-' + state + ' is-appearance-filled' + (opts.size ? " is-size-" + opts.size : "") + (opts.open ? " is-open" : "") + '" data-combination-input>' + inputSelectSegment({ className: "combination-select-segment", items: opts.items, selected: selected, open: opts.open, state: state, ariaLabel: opts.selectAriaLabel || "选择组合项" }) + '<input value="' + segment.value + '" placeholder="' + segment.placeholder + '" aria-label="' + segment.label + '" data-combination-part data-segment-id="' + segment.id + '"' + (state === "disabled" ? " disabled" : "") + (state === "readonly" ? " readonly" : "") + (state === "error" ? ' aria-invalid="true"' : "") + "></div>" + (state === "error" ? '<small class="input-error">This item cannot be empty</small>' : "");
   }
 
   function otpInputSpec(options) {
@@ -1385,14 +1394,21 @@
     var opts = options || {};
     var selected = state.indexOf("selected") === 0;
     var disabled = state.indexOf("disabled") >= 0;
-    return '<label class="radio-spec is-' + state + (opts.long ? " is-long" : "") + '"><input type="radio" name="' + (opts.name || "radio-" + Math.random().toString(36).slice(2)) + '"' + (opts.value != null ? ' value="' + opts.value + '"' : "") + (selected ? " checked" : "") + (disabled ? " disabled" : "") + (opts.dataAttrs ? " " + opts.dataAttrs : "") + '><span class="radio-control" aria-hidden="true"><i></i></span><span class="radio-copy" title="' + label + '">' + label + "</span></label>";
+    var tooltipId = "";
+    var tooltip = "";
+    if (opts.tooltip) {
+      D.radioLabelTooltipId = (D.radioLabelTooltipId || 0) + 1;
+      tooltipId = "radio-label-tooltip-" + D.radioLabelTooltipId;
+      tooltip = '<output class="radio-label-tooltip" id="' + tooltipId + '" role="tooltip">' + label + '<i aria-hidden="true"></i></output>';
+    }
+    return '<label class="radio-spec is-' + state + (opts.long ? " is-long" : "") + '"><input type="radio" name="' + (opts.name || "radio-" + Math.random().toString(36).slice(2)) + '"' + (opts.value != null ? ' value="' + opts.value + '"' : "") + (tooltipId ? ' aria-describedby="' + tooltipId + '"' : "") + (selected ? " checked" : "") + (disabled ? " disabled" : "") + (opts.dataAttrs ? " " + opts.dataAttrs : "") + '><span class="radio-control" aria-hidden="true"><i></i></span><span class="radio-copy" title="' + label + '">' + label + "</span>" + tooltip + "</label>";
   }
 
   function radioGroupSpec(options) {
     var opts = options || {};
     var labels = opts.labels || ["Option text", "Option text", "Option text", "Option text"];
     var name = "radio-group-" + Math.random().toString(36).slice(2);
-    return '<div class="radio-group-spec' + (opts.horizontal ? " is-horizontal" : "") + (opts.list ? " is-list" : "") + '" role="radiogroup">' + labels.map(function (label, index) { return radioOption(label, index === (opts.selected == null ? 0 : opts.selected) ? "selected" : "not-selected", { name: name, long: opts.long }); }).join("") + "</div>";
+    return '<div class="radio-group-spec' + (opts.horizontal ? " is-horizontal" : "") + (opts.list ? " is-list" : "") + '" role="radiogroup">' + labels.map(function (label, index) { return radioOption(label, index === (opts.selected == null ? 0 : opts.selected) ? "selected" : "not-selected", { name: name, long: opts.long, tooltip: opts.long }); }).join("") + "</div>";
   }
 
   function radioStateMatrix() {
@@ -1410,7 +1426,9 @@
     var name = "radio-buttons-" + Math.random().toString(36).slice(2);
     return '<div class="radio-button-group is-' + (opts.size || "medium") + ' is-' + state + (opts.className ? " " + opts.className : "") + '" role="radiogroup" aria-label="' + (opts.groupLabel || "按钮型单选") + '" data-radio-button-group' + (opts.dataAttrs ? " " + opts.dataAttrs : "") + '>' + labels.map(function (label, index) {
       var selected = index === selectedIndex;
-      return '<label class="radio-button' + (selected ? " is-selected" : "") + '"><input type="radio" name="' + name + '" value="' + values[index] + '" aria-label="' + label + '"' + (selected ? " checked" : "") + (state === "disabled" ? " disabled" : "") + '><span title="' + label + '">' + label + "</span></label>";
+      D.radioLabelTooltipId = (D.radioLabelTooltipId || 0) + 1;
+      var tooltipId = "radio-label-tooltip-" + D.radioLabelTooltipId;
+      return '<label class="radio-button' + (selected ? " is-selected" : "") + '"><input type="radio" name="' + name + '" value="' + values[index] + '" aria-label="' + label + '" aria-describedby="' + tooltipId + '"' + (selected ? " checked" : "") + (state === "disabled" ? " disabled" : "") + '><span title="' + label + '">' + label + '</span><output class="radio-label-tooltip" id="' + tooltipId + '" role="tooltip">' + label + '<i aria-hidden="true"></i></output></label>';
     }).join("") + "</div>";
   }
 
@@ -1613,6 +1631,7 @@
     var query = opts.query == null && state === "search" ? "2-1-2" : (opts.query || "");
     var displaySelected = opts.checkable ? treeSelectedLeafValues(tree, treeSelected) : treeSelected;
     var selection = treeSelectionMarkup(displaySelected, multiple, locked);
+    var clear = locked ? "" : '<button class="source-tree-clear" type="button" data-tree-clear aria-label="清空选择"' + (displaySelected.length ? "" : " hidden") + '>' + icon("cancel") + "</button>";
     var search = '<div class="source-tree-search">' + icon("search") + '<input type="search" value="' + query + '" placeholder="搜索节点" data-tree-search aria-label="搜索节点"><button type="button" data-tree-search-clear aria-label="清空搜索">' + icon("cancel") + "</button></div>";
     var treeMarkup = '<div class="source-tree" role="tree" aria-multiselectable="' + multiple + '">' + tree.map(function (branch) {
       return treeBranch(branch.label, branch.children, { checkable: opts.checkable, selected: treeSelected, level: 1 });
@@ -1622,7 +1641,7 @@
       : (state === "no-result"
         ? search + '<div class="source-tree-feedback is-empty" role="status">' + icon("search_off") + "<span>No relevant results found</span></div>"
         : search + treeMarkup);
-    return '<div class="source-tree-select is-' + state + (open ? " is-open" : "") + (multiple ? " is-multiple" : "") + (opts.checkable ? " is-checkable" : "") + '" data-tree-select data-multiple="' + multiple + '" data-checkable="' + Boolean(opts.checkable) + '" data-checked-strategy="' + (opts.checkable ? "child" : "all") + '"><button class="source-tree-trigger" type="button" data-tree-trigger aria-label="' + (opts.label || "层级选择") + '" aria-controls="' + id + '" aria-haspopup="tree" aria-expanded="' + open + '"' + (state === "readonly" ? ' aria-readonly="true"' : "") + (state === "disabled" ? " disabled" : "") + '><span data-tree-selection>' + selection + "</span>" + (state === "readonly" ? "" : icon("expand_more", "source-tree-arrow")) + '</button><div class="source-tree-panel" id="' + id + '" data-tree-panel aria-hidden="' + (!open) + '"' + (open ? "" : " hidden") + ">" + panel + "</div></div>";
+    return '<div class="source-tree-select is-' + state + (open ? " is-open" : "") + (multiple ? " is-multiple" : "") + (opts.checkable ? " is-checkable" : "") + '" data-tree-select data-multiple="' + multiple + '" data-checkable="' + Boolean(opts.checkable) + '" data-checked-strategy="' + (opts.checkable ? "child" : "all") + '"><button class="source-tree-trigger" type="button" data-tree-trigger aria-label="' + (opts.label || "层级选择") + '" aria-controls="' + id + '" aria-haspopup="tree" aria-expanded="' + open + '"' + (state === "readonly" ? ' aria-readonly="true"' : "") + (state === "disabled" ? " disabled" : "") + '><span data-tree-selection>' + selection + "</span>" + (state === "readonly" ? "" : icon("expand_more", "source-tree-arrow")) + "</button>" + clear + '<div class="source-tree-panel" id="' + id + '" data-tree-panel aria-hidden="' + (!open) + '"' + (open ? "" : " hidden") + ">" + panel + "</div></div>";
   }
 
   function transferSpec(options) {
@@ -1635,7 +1654,7 @@
     var draggable = Boolean(opts.draggable);
     function richTransferContent(item, index, className, includeExtra) {
       var label = item.label;
-      var richMain = '<span class="transfer-rich-main"><span class="transfer-choice-title">' + label + '</span><span class="transfer-inline-meta">辅助信息</span>' + tagSpec({ text: "标签", color: "blue" }) + "</span>";
+      var richMain = '<span class="transfer-rich-main"><span class="transfer-choice-title">' + label + '</span><span class="transfer-inline-meta">辅助信息</span>' + tagSpec({ text: "标签", color: "blue", size: "small" }) + "</span>";
       return '<span class="' + className + ' is-rich">' +
         avatarSpec({ text: String.fromCharCode(65 + (index % 26)), size: 28, label: label, as: "span" }) +
         '<span class="transfer-rich-copy">' + richMain + '<small>辅助信息文字</small></span>' +
@@ -1765,10 +1784,11 @@
     var opts = options || {};
     var variant = opts.variant || "time";
     if (variant === "with-date") {
+      var showFooter = Boolean(opts.footer);
       return '<div class="time-calendar-combo" data-time-with-date>' + datePickerSpec({
         withTime: true,
-        timeSeconds: false,
-        currentTime: true,
+        timeSeconds: Boolean(opts.seconds),
+        currentTime: showFooter,
         cancelLabel: "Cancel",
         confirmLabel: "Done",
         triggerIcon: "calendar_today",
@@ -1777,37 +1797,38 @@
         value: opts.value || "2026-07-13 14:30",
         year: Number(String(opts.value || "2026-07-13").slice(0, 4)) || 2026,
         month: Number(String(opts.value || "2026-07-13").slice(5, 7)) || 7,
-        timeUnitLabels: { hour: "hr", minute: "min" },
+        timeUnitLabels: { hour: "hr", minute: "min", second: "sec" },
         showTimeChecks: true,
         open: opts.open !== false,
         error: opts.state === "error",
         disabled: opts.state === "disabled",
         clearable: opts.clearable,
-        showActions: opts.footer === undefined ? true : Boolean(opts.footer),
+        showFooter: showFooter,
+        showActions: showFooter,
         label: opts.label
       }) + "</div>";
     }
     if (variant === "range") {
       var values = String(opts.value || "09:00 - 18:00").split(/\s*-\s*/);
+      var initialRangeOpen = opts.open !== false;
       var shared = {
         separate: true,
         seconds: Boolean(opts.seconds),
-        footer: Boolean(opts.footer),
-        open: opts.open !== false,
+        footer: false,
         state: opts.state,
         size: opts.size,
         clearable: opts.clearable,
         disabledBefore: opts.disabledBefore,
         label: opts.label
       };
-      return '<div class="time-range-demo" data-time-range aria-label="' + (opts.label || "时间范围") + '">' + timePickerSpec(Object.assign({}, shared, { value: values[0] || "09:00", label: (opts.label || "时间范围") + "开始" })) + '<span aria-hidden="true">—</span>' + timePickerSpec(Object.assign({}, shared, { value: values[1] || "18:00", label: (opts.label || "时间范围") + "结束" })) + "</div>";
+      return '<div class="time-range-demo" data-time-range aria-label="' + (opts.label || "时间范围") + '">' + timePickerSpec(Object.assign({}, shared, { value: values[0] || "09:00", open: initialRangeOpen, label: (opts.label || "时间范围") + "开始" })) + '<span class="time-range-separator" aria-hidden="true">—</span>' + timePickerSpec(Object.assign({}, shared, { value: values[1] || "18:00", open: false, label: (opts.label || "时间范围") + "结束" })) + "</div>";
     }
     return timePickerSpec({
       separate: true,
       twelve: variant === "12-hour",
       value: opts.value,
       seconds: Boolean(opts.seconds),
-      footer: Boolean(opts.footer),
+      footer: false,
       open: opts.open,
       state: opts.state,
       size: opts.size,
@@ -1859,9 +1880,7 @@
     var normalized = aliases[typeOrName] || typeOrName;
     var knownTypes = ["default", "multimedia", "music", "img", "folder", "text", "ppt", "video", "pdf", "link", "excel", "word", "zip", "visio", "code"];
     var type = knownTypes.indexOf(normalized) >= 0 ? normalized : fileTypeFromName(typeOrName);
-    var graphic = type === "folder"
-      ? '<svg class="upload-file-svg" viewBox="0 0 1024 1024" focusable="false"><path class="upload-file-folder-body" d="M884.48 925.44H139.52c-70.4 0-128-57.6-128-128V229.12h872.96c70.4 0 128 57.6 128 128v440.32c0 70.4-57.6 128-128 128z"/><path class="upload-file-folder-tab" d="M599.04 229.12H11.52v-30.56c0-55.04 44.96-100 100-100h377.44c14.08 0 28.16 7.68 35.84 19.2l74.24 111.36z"/></svg>'
-      : '<svg class="upload-file-svg" viewBox="0 0 1024 1024" focusable="false"><path class="upload-file-sheet" d="' + uploadFileSheetPath + '"/><path class="upload-file-fold" d="' + uploadFileFoldPath + '"' + (type === "zip" ? ' opacity=".1"' : ' opacity=".16"') + '/>' + uploadFileTypeMarks[type] + "</svg>";
+    var graphic = '<img class="upload-file-svg" src="' + uploadAssetBase + type + '.svg" alt="" aria-hidden="true" decoding="async">';
     return '<span class="upload-file-icon is-' + type + '" data-file-type="' + type + '" aria-hidden="true">' + graphic + "</span>";
   }
 
@@ -1889,14 +1908,15 @@
         '<span class="upload-reading-progress" role="progressbar" aria-label="文件读取进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><i style="width:' + progress + '%"></i></span>' +
       "</article>";
     }
-    return '<article class="source-upload-file is-' + state + (opts.small ? " is-small" : "") + (preview ? " has-preview" : "") + '" data-upload-file tabindex="0" aria-label="' + name + '">' +
+    return '<article class="source-upload-file is-' + state + (opts.small ? " is-small" : "") + (preview ? " has-preview" : "") + '" data-upload-file' + (opts.initial ? ' data-upload-initial-file' : '') + ' tabindex="0" aria-label="' + name + '">' +
       fileTypeIcon(preview ? "img" : fileType) + '<span class="upload-file-copy"><strong>' + name + '</strong><small>' + status + '</small>' + (state === "uploading" ? '<i class="upload-file-progress" role="progressbar" aria-label="上传进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progress + '"><b style="width:' + progress + '%"></b></i>' : "") + '</span><span class="upload-file-actions">' + actions + "</span></article>";
   }
 
   function uploadDropSpec(options) {
     var opts = options || {};
     var state = opts.state || "default";
-    return '<div class="source-upload-drop is-' + state + '" data-upload-drop' + (opts.interactive ? " data-upload-start" : "") + ' tabindex="0" role="button" aria-label="拖拽或选择文件上传">' +
+    var disabled = Boolean(opts.disabled || state === "disabled");
+    return '<div class="source-upload-drop is-' + state + '" data-upload-drop' + (opts.interactive && !disabled ? " data-upload-start" : "") + ' tabindex="' + (disabled ? "-1" : "0") + '" role="button" aria-disabled="' + String(disabled) + '" aria-label="拖拽或选择文件上传">' +
       uploadDropIcon() + '<strong>Drag the file here or <span class="upload-drop-action">Click to upload</span></strong><small>Only pictures can be uploaded, support format: JPG, PNG, JPEG</small>' + (state === "error" ? '<em>Error message</em>' : "") +
     "</div>";
   }
@@ -1917,7 +1937,7 @@
     var current = opts.state || "default";
     var disabled = Boolean(opts.disabled);
     return '<div class="upload-picture-field is-' + current + (opts.compact ? " is-compact" : "") + '">' +
-      '<button class="upload-picture" type="button"' + (opts.interactive && !disabled ? " data-upload-start" : "") + (disabled ? " disabled" : "") + ' aria-label="' + (opts.label || "选择图片") + '">' + icon("add") + "</button>" +
+      '<button class="upload-picture" type="button"' + (opts.interactive && !disabled ? " data-upload-start" : "") + (disabled ? ' disabled aria-disabled="true"' : "") + ' aria-label="' + (opts.label || "选择图片") + '">' + icon("add") + "</button>" +
       (opts.compact ? "" : "<small>" + (opts.description || "The max file size is 10MB") + "</small>") +
       (current === "error" ? "<em>Error message</em>" : "") +
     "</div>";
@@ -1931,33 +1951,40 @@
       : current === "error"
         ? '<button class="upload-picture-retry" type="button" data-upload-picture-retry aria-label="重试上传">' + icon("refresh") + "</button>"
         : "";
-    return '<article class="upload-picture-tile is-' + current + '" aria-label="' + (opts.label || opts.name || "上传图片") + '">' +
+    return '<article class="upload-picture-tile is-' + current + '"' + (opts.initial ? ' data-upload-initial-file' : '') + ' aria-label="' + (opts.label || opts.name || "上传图片") + '">' +
       '<span class="upload-picture-image" aria-hidden="true"></span>' + status +
       '<button class="upload-picture-remove" type="button" data-upload-picture-remove aria-label="删除图片">' + icon("close") + "</button>" +
     "</article>";
+  }
+
+  function uploadInput(options) {
+    var opts = options || {};
+    var accept = opts.accept ? ' accept="' + opts.accept + '"' : "";
+    return '<input class="upload-file-input" data-upload-input type="file" multiple tabindex="-1" aria-hidden="true"' + accept + '>';
   }
 
   function sourceUpload(options) {
     var opts = options || {};
     var variant = opts.variant || "drag";
     var state = opts.state || "default";
+    var disabled = state === "disabled";
     var fileState = state === "success" ? "complete" : state;
     var status = '<span class="upload-demo-status" data-upload-status role="status" aria-live="polite"></span>';
     var list = '<div class="upload-demo-list" data-upload-list></div>';
-    var file = uploadFileSpec({ state: fileState, name: opts.name, type: opts.fileType, loaded: opts.loaded, progress: opts.progress, small: opts.size === "compact", preview: variant === "picture-card" });
+    var file = uploadFileSpec({ state: fileState, name: opts.name, type: opts.fileType, loaded: opts.loaded, progress: opts.progress, small: opts.size === "compact", preview: variant === "picture-card", initial: true });
     if (variant === "file-list") return '<div class="upload-demo upload-file-stack" data-upload-demo>' + file + status + "</div>";
     if (variant === "picture-card") {
       var wallContent = state === "uploading" || state === "success" || state === "error"
-        ? uploadPictureTile({ state: fileState, progress: opts.progress, name: opts.name, label: opts.label })
+        ? uploadPictureTile({ state: fileState, progress: opts.progress, name: opts.name, label: opts.label, initial: true })
         : "";
-      var trigger = uploadPictureTrigger({ state: state === "success" || state === "uploading" ? "default" : state, interactive: opts.interactive, compact: opts.size === "compact", label: opts.label, description: opts.description });
-      return '<div class="upload-demo" data-upload-demo><div class="upload-wall"><div class="upload-demo-list upload-wall-list" data-upload-list>' + wallContent + "</div>" + trigger + "</div>" + status + "</div>";
+      var trigger = uploadPictureTrigger({ state: state === "success" || state === "uploading" ? "default" : state, interactive: opts.interactive && !disabled, disabled: disabled, compact: opts.size === "compact", label: opts.label, description: opts.description });
+      return '<div class="upload-demo" data-upload-demo><div class="upload-wall"><div class="upload-demo-list upload-wall-list" data-upload-list>' + wallContent + "</div>" + trigger + "</div>" + (opts.interactive && !disabled ? uploadInput({ accept: "image/*" }) : "") + status + "</div>";
     }
     var triggerMarkup = variant === "button"
-      ? uploadChoice({ interactive: opts.interactive, disabled: state === "disabled", error: state === "error", label: opts.label, description: opts.description })
-      : uploadDropSpec({ interactive: opts.interactive, state: state });
-    var controlledFile = state === "uploading" || state === "success" ? '<div class="upload-file-stack">' + file + "</div>" : "";
-    return '<div class="upload-demo" data-upload-demo>' + triggerMarkup + controlledFile + list + status + "</div>";
+      ? uploadChoice({ interactive: opts.interactive && !disabled, disabled: disabled, error: state === "error", label: opts.label, description: opts.description })
+      : uploadDropSpec({ interactive: opts.interactive && !disabled, disabled: disabled, state: state });
+    var controlledFile = state === "uploading" || state === "success" ? '<div class="upload-file-stack" data-upload-initial-list>' + file + "</div>" : "";
+    return '<div class="upload-demo" data-upload-demo>' + triggerMarkup + controlledFile + list + (opts.interactive && !disabled ? uploadInput({}) : "") + status + "</div>";
   }
 
   function avatarSpec(options) {
@@ -1977,32 +2004,95 @@
     var opts = options || {};
     var variant = opts.variant || "text";
     var fallback = opts.fallback || opts.text || "?";
+    function safeText(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+    function memberData(item) {
+      return typeof item === "string" ? { text: item } : item || {};
+    }
+    function memberLabel(member, index) {
+      return member.label || member.text || member.fallback || "成员 " + (index + 1);
+    }
+    function overflowMember(member, index) {
+      var label = memberLabel(member, index);
+      return '<span class="avatar-overflow-item" role="listitem">' + avatarSpec({
+        text: member.text || member.fallback || "?",
+        icon: member.icon,
+        image: member.image,
+        size: 20,
+        label: label,
+        as: "span",
+        attrs: ' title="' + safeText(label) + '"'
+      }) + '<span class="avatar-overflow-label">' + safeText(label) + "</span></span>";
+    }
+    function memberTooltip(member, index) {
+      var label = memberLabel(member, index);
+      return tooltipSpec({
+        position: "top",
+        trigger: avatarSpec({
+          text: member.text || member.fallback || "?",
+          icon: member.icon,
+          image: member.image,
+          size: opts.size,
+          label: label
+        }),
+        text: label
+      });
+    }
+    var isTopBadge = variant === "with-top-badge";
     var base = {
-      text: variant === "icon" ? "" : fallback,
-      icon: variant === "icon" ? (opts.icon || "person") : "",
-      image: variant === "image" ? opts.image : "",
+      text: variant === "icon" || (isTopBadge && opts.icon) ? "" : fallback,
+      icon: variant === "icon" || (isTopBadge && opts.icon) ? (opts.icon || "person") : "",
+      image: variant === "image" || (isTopBadge && opts.image) ? opts.image : "",
       size: opts.size,
       label: opts.label,
       shape: opts.shape,
       loading: opts.loading,
       as: variant === "group" ? "span" : opts.as
     };
-    if (variant === "image" && opts.image) {
+    if ((variant === "image" || isTopBadge) && opts.image) {
       base.attrs = 'data-avatar-fallback-text="' + fallback + '"';
     }
     if (variant === "group") {
       var items = Array.isArray(opts.items) ? opts.items : [];
+      var groupSize = Number(opts.size || 32);
       var visible = items.slice(0, Number(opts.maxVisible || 5));
       var hidden = items.slice(visible.length);
       var group = visible.map(function (item, index) {
-        var member = typeof item === "string" ? { text: item } : item;
-        return avatarSpec({ text: member.text || member.fallback || "?", icon: member.icon, image: member.image, size: opts.size, label: member.label || "成员 " + (index + 1), as: "span" });
+        return memberTooltip(memberData(item), index);
       }).join("");
-      var overflow = hidden.length ? '<button type="button" class="source-avatar is-round is-overflow" style="--avatar-size:' + Number(opts.size || 32) + 'px" data-avatar-overflow aria-expanded="false" aria-label="展开另外 ' + hidden.length + ' 人">+' + hidden.length + '</button><div class="avatar-overflow-panel" role="list" hidden>' + hidden.map(function (item) { var member = typeof item === "string" ? { text: item } : item; return '<span role="listitem">' + (member.label || member.text || member.fallback || "成员") + "</span>"; }).join("") + "</div>" : "";
-      return '<span class="avatar-runtime-group source-avatar-group" role="group" aria-label="' + (opts.label || "成员头像组") + '">' + group + overflow + "</span>";
+      var overflow = hidden.length ? tooltipSpec({
+        position: "top",
+        trigger: '<button type="button" class="source-avatar is-round is-overflow" style="--avatar-size:' + Number(opts.size || 32) + 'px" data-avatar-overflow aria-expanded="false" aria-label="展开另外 ' + hidden.length + ' 人">+' + hidden.length + "</button>",
+        text: "展开另外 " + hidden.length + " 人"
+      }) + '<div class="avatar-overflow-panel" role="list" aria-label="另外 ' + hidden.length + ' 位成员" hidden>' + hidden.map(function (item, index) { return overflowMember(memberData(item), visible.length + index); }).join("") + "</div>" : "";
+      return '<span class="avatar-runtime-group source-avatar-group" style="--avatar-size:' + groupSize + 'px" role="group" aria-label="' + (opts.label || "成员头像组") + '">' + group + overflow + "</span>";
     }
     var avatar = avatarSpec(base);
+    if (isTopBadge) {
+      var topBadge = opts.topBadge || {};
+      var badgeSize = topBadge.variant === "character" ? 14 : 10;
+      var hostSize = Number(opts.size || 32);
+      var inset = hostSize * 0.146447 - badgeSize / 2;
+      return '<span class="badge-avatar-host avatar-runtime-top-badge is-top" style="--badge-host-size:' + hostSize + 'px;--badge-anchor-inset:' + inset.toFixed(2) + 'px">' + avatar + sourceBadge({
+        variant: topBadge.variant,
+        color: topBadge.color,
+        size: badgeSize,
+        text: topBadge.text,
+        icon: "",
+        appearance: topBadge.appearance,
+        cornerShape: "triangle",
+        label: topBadge.label
+      }) + "</span>";
+    }
     if (variant === "with-status") return '<span class="avatar-runtime-status">' + avatar + '<i class="avatar-runtime-presence is-' + (opts.status || "online") + '" aria-label="' + (opts.status === "offline" ? "离线" : "在线") + '"></i></span>';
+    if (variant === "with-text") return '<div class="avatar-identity avatar-runtime-information" style="--avatar-size:' + Number(opts.size || 32) + 'px">' + avatar + '<span>' + opts.primaryText + "</span></div>";
+    if (variant === "with-secondary-text") return '<div class="avatar-identity avatar-runtime-information" style="--avatar-size:' + Number(opts.size || 32) + 'px">' + avatar + '<span><strong>' + opts.primaryText + "</strong><small>" + opts.secondaryText + "</small></span></div>";
     return avatar;
   }
 
@@ -2010,6 +2100,7 @@
     var opts = options || {};
     var type = opts.type || "dot";
     var content = type === "icon" ? icon(opts.icon || "priority_high") : (opts.text || "");
+    if (type === "character" && content === "…") content = '<span class="source-badge-ellipsis">…</span>';
     var appearance = opts.appearance ? " is-appearance-" + opts.appearance : "";
       return '<span class="source-badge is-' + type + ' is-' + (opts.color || "red") + appearance + (opts.outline ? " is-outline" : "") + '" style="--badge-size:' + (opts.size || (type === "dot" ? 8 : 14)) + 'px">' + content + "</span>";
   }
@@ -2044,31 +2135,63 @@
     var footerAction = opts.footerAction === false
       ? ""
       : (opts.footerAction || '<button class="b2b-button is-text" type="button">View</button>');
+    var appearance = opts.appearance || opts.style || "bordered";
     var rootAttrs = opts.rootAttrs ? " " + opts.rootAttrs : "";
-      return '<article class="source-design-card is-' + (opts.style || "bordered") + (opts.state ? " is-" + opts.state : "") + '" data-component-reference="C-34"' + (opts.draggable ? ' draggable="true" data-source-card-drag' : "") + rootAttrs + ' tabindex="0"><header>' + (opts.icon ? '<span class="card-leading">' + icon(opts.icon) + "</span>" : "") + '<strong>' + (opts.title || "The title of the card") + "</strong>" + headerAction + '</header><div class="card-body">' + (opts.body || "This is the content of the card. The content area can be customized according to the business scenario.") + '</div><footer><small>' + (opts.meta || "05-20 14:25 Name") + "</small>" + footerAction + "</footer></article>";
+    var classes = "source-design-card is-" + appearance
+      + (opts.hoverable ? " is-hoverable" : "")
+      + (opts.state ? " is-" + opts.state : "");
+    var focusable = opts.focusable === false ? "" : ' tabindex="0"';
+    if (opts.loadingMarkup) {
+      return '<article class="' + classes + ' is-loading" data-component-reference="C-34"' + rootAttrs + focusable + '><div class="card-loading" role="status" aria-label="内容加载中" data-component-reference="C-47">' + opts.loadingMarkup + "</div></article>";
+    }
+    return '<article class="' + classes + '" data-component-reference="C-34"' + (opts.draggable ? ' draggable="true" data-source-card-drag' : "") + rootAttrs + focusable + '><header>' + (opts.icon ? '<span class="card-leading">' + icon(opts.icon) + "</span>" : "") + '<strong>' + (opts.title || "The title of the card") + "</strong>" + headerAction + '</header><div class="card-body">' + (opts.body || "This is the content of the card. The content area can be customized according to the business scenario.") + '</div><footer><small>' + (opts.meta || "05-20 14:25 Name") + "</small>" + footerAction + "</footer></article>";
   }
 
-  /* Canonical C-34 factory consolidates the frozen card fragments. */
+  /* Canonical C-34 shell. Production children mount into typed slots. */
   function sourceCard(options) {
     var opts = options || {};
     var variant = opts.variant || "basic";
     if (variant === "interactive") {
-      return '<button class="source-card is-interactive" type="button" aria-pressed="false"><span class="card-icon">' + icon(opts.icon || "description") + '</span><strong>' + (opts.title || "Content template") + '</strong><small>' + (opts.body || "Open template configuration") + "</small>" + icon("chevron_right") + "</button>";
+      return '<button class="source-card is-interactive is-hoverable is-size-' + (opts.size || "default") + (opts.selected ? " is-selected" : "") + '" type="button" data-card-interactive data-card-variant="interactive" aria-pressed="' + Boolean(opts.selected) + '"><span class="card-icon">' + icon(opts.icon || "description") + '</span><strong>' + (opts.title || "Content template") + '</strong><small>' + (opts.body || "Open template configuration") + "</small>" + icon("chevron_right", "card-trailing") + "</button>";
+    }
+    var loading = Boolean(opts.loading);
+    var classes = "source-design-card is-" + (opts.appearance || "bordered") + " is-size-" + (opts.size || "default") + (opts.hoverable ? " is-hoverable" : "");
+    var attrs = ' data-card-variant="' + variant + '" aria-busy="' + loading + '"';
+    if (loading) return '<article class="' + classes + ' is-loading"' + attrs + '><div class="card-loading-slot" data-card-slot="loading" role="status" aria-label="内容加载中"></div></article>';
+    if (variant === "compact") {
+      return '<article class="' + classes + ' is-compact"' + attrs + '><div class="card-compact-person"><span data-card-slot="avatar"></span><span class="card-compact-copy">' + (opts.title || "Username") + '</span></div><span data-card-slot="compact-action" data-card-action="extra"></span></article>';
+    }
+    if (variant === "external-grid") {
+      return '<section class="source-card-layout-grid is-columns-' + (opts.columns || 3) + '"' + attrs + ' aria-label="' + (opts.title || "Card grid") + '">' + (opts.items || []).map(function (_, index) { return '<div class="card-layout-cell" data-card-child-slot="' + index + '"></div>'; }).join("") + '</section>';
+    }
+    if (variant === "content-grid") {
+      return '<article class="' + classes + ' is-content-grid"' + attrs + '><header><strong>' + (opts.title || "Card grid") + '</strong><span data-card-slot="extra" data-card-action="extra"></span></header><div class="card-content-grid is-columns-' + (opts.columns || 4) + '">' + (opts.items || []).map(function (_, index) { return '<div class="card-grid-cell" data-card-child-slot="' + index + '"></div>'; }).join("") + '</div></article>';
+    }
+    if (variant === "nested") {
+      return '<article class="' + classes + ' is-nested"' + attrs + '><header><strong>' + (opts.title || "Card") + '</strong><span data-card-slot="extra" data-card-action="extra"></span></header><div class="card-nested-stack">' + (opts.items || []).map(function (_, index) { return '<div data-card-child-slot="' + index + '"></div>'; }).join("") + '</div></article>';
+    }
+    if (variant === "tabs") {
+      return '<article class="' + classes + ' is-tabs"' + attrs + '><header><strong>' + (opts.title || "Card with tabs") + '</strong><span data-card-slot="extra" data-card-action="extra"></span></header><div class="card-tabs-slot" data-card-slot="tabs"></div></article>';
+    }
+    if (variant === "meta" || variant === "actions") {
+      return '<article class="' + classes + ' has-media is-' + variant + '"' + attrs + '><div class="card-media" data-card-media><img src="' + (opts.coverImage || "") + '" alt="' + (opts.coverAlt || "") + '"><span class="card-media-fallback" aria-hidden="true">' + icon(opts.icon || "image") + '</span></div><div class="card-meta"><strong>' + (opts.title || "Card title") + '</strong><p>' + (opts.body || "Card description") + '</p><div class="card-meta-footer"><span data-card-slot="avatar"></span><span class="card-meta-name">' + (opts.meta || "Username") + '</span><span data-card-slot="actions"></span></div></div></article>';
     }
     var cardOptions = {
-      style: opts.style,
-      state: variant === "selected" ? "selected" : opts.state,
-      draggable: opts.draggable,
+      appearance: opts.appearance || "bordered",
+      hoverable: Boolean(opts.hoverable),
       icon: opts.icon,
       title: opts.title,
       body: opts.body,
       meta: opts.meta,
-      headerAction: opts.headerAction === false ? false : undefined,
-      footerAction: opts.footerAction === false ? false : undefined,
-      rootAttrs: variant === "selected" ? 'aria-selected="true"' : ""
+      headerAction: '<span data-card-slot="extra" data-card-action="extra"></span>',
+      footerAction: '<span data-card-slot="footer" data-card-action="footer"></span>',
+      focusable: false,
+      loadingMarkup: "",
+      rootAttrs: 'data-card-variant="' + variant + '" data-card-size="' + (opts.size || "default") + '" aria-busy="false"'
     };
     var markup = cardSpec(cardOptions);
-    if (variant !== "with-cover") return markup;
+    markup = markup.replace('class="source-design-card ', 'class="source-design-card is-size-' + (opts.size || "default") + ' ');
+    if (variant !== "cover" || loading) return markup;
     return markup
       .replace('class="source-design-card ', 'class="source-design-card has-cover ')
       .replace("<header>", '<div class="card-cover" aria-hidden="true">' + icon("auto_awesome") + "</div><header>");

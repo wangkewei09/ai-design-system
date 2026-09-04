@@ -900,6 +900,18 @@
             "cross-axis"
           ]
         },
+        "appearance": {
+          "type": "enum",
+          "required": false,
+          "default": "default",
+          "values": ["default", "thin"]
+        },
+        "visibility": {
+          "type": "enum",
+          "required": false,
+          "default": "always",
+          "values": ["always", "hover-reveal"]
+        },
         "items": {
           "type": "array",
           "required": true,
@@ -991,25 +1003,46 @@
       "props": {
         "variant": {
           "type": "enum",
-          "values": ["comparison-bar", "trend-line", "composition-donut", "distribution-scatter", "relationship-flow", "funnel", "map"],
+          "values": [
+            "basic-column", "grouped-column", "stacked-column", "percent-stacked-column",
+            "basic-bar", "grouped-bar", "stacked-bar",
+            "rose", "pie", "donut", "nested-donut",
+            "basic-line", "smooth-line", "step-line",
+            "basic-area", "smooth-area", "step-area", "stacked-area", "percent-stacked-area",
+            "radar", "sankey", "basic-funnel", "conversion-funnel",
+            "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo"
+          ],
           "required": false,
-          "default": "comparison-bar"
+          "default": "basic-column"
         },
         "title": { "type": "string", "default": "业务数据" },
         "description": { "type": "string", "default": "" },
-        "data": { "type": "array", "required": true, "item": { "fields": ["label", "value", "series", "source", "target", "level"] } },
-        "state": { "type": "enum", "values": ["default", "selected", "loading", "empty", "error", "partial-data", "disabled"], "default": "default" }
+        "data": { "type": "array", "required": true, "item": { "fields": ["label", "value", "series", "source", "target", "x", "y", "size", "xLabel", "yLabel", "mark", "category"] } },
+        "state": { "type": "enum", "values": ["default", "selected", "loading", "empty", "error", "partial-data", "disabled"], "default": "default" },
+        "xAxisTitle": { "type": "string", "default": "分类" },
+        "yAxisTitle": { "type": "string", "default": "数值" },
+        "axisTitles": { "type": "enum", "values": ["show", "hide"], "default": "show" },
+        "legend": { "type": "enum", "values": ["auto", "show", "hide"], "default": "auto" },
+        "legendPosition": { "type": "enum", "values": ["top", "bottom", "right"], "default": "bottom" },
+        "toolbar": { "type": "enum", "values": ["hidden", "standard"], "default": "standard" },
+        "showFrame": { "type": "boolean", "default": true },
+        "showLabels": { "type": "boolean", "default": false },
+        "showTotal": { "type": "boolean", "default": false },
+        "totalLabel": { "type": "string", "default": "总和" },
+        "unit": { "type": "string", "default": "" },
+        "palette": { "type": "enum", "values": ["categorical", "sequential"], "default": "categorical" }
       },
       "events": [
         "b2b:visualization-mark-select",
-        "b2b:visualization-legend-toggle"
+        "b2b:visualization-legend-toggle",
+        "b2b:visualization-toolbar-action"
       ],
-      "keyboard": ["Enter", "Space", "ArrowLeft", "ArrowRight"],
+      "keyboard": ["Enter", "Space", "Escape", "ArrowLeft", "ArrowRight"],
       "styleSource": [
         "C-18-data-visualization/styles.css"
       ],
       "domSource": "C-18-data-visualization/source.js",
-      "interactionSource": "C-18-data-visualization/renderer.js"
+      "interactionSource": "C-18-data-visualization/source.js"
     },
     "C-19": {
       "id": "C-19",
@@ -1183,6 +1216,7 @@
           },
           "description": "右侧固定文本或可选择 addon；text/select 字段组合由 Renderer 严格校验。"
         },
+        "tag": { "type": "string|null", "default": null, "description": "属性输入右侧的 caller-owned 行内标签；不得与 prefixAddon/suffixAddon 同时使用。" },
         "composite": {
           "type": "object|null",
           "default": null,
@@ -1191,10 +1225,11 @@
             "additionalProperties": false,
             "fields": {
               "appearance": { "type": "enum", "values": ["filled", "borderless"], "required": true },
-              "segments": { "type": "array", "required": true, "item": { "type": "object", "additionalProperties": false, "fields": { "id": { "type": "string", "required": true }, "label": { "type": "string", "required": true }, "value": { "type": "string", "required": true }, "placeholder": { "type": "string", "required": true } } } }
+              "segments": { "type": "array", "required": true, "item": { "type": "object", "additionalProperties": false, "fields": { "id": { "type": "string", "required": true }, "label": { "type": "string", "required": true }, "value": { "type": "string", "required": true }, "placeholder": { "type": "string", "required": true } } } },
+              "select": { "type": "object|null", "required": false, "item": { "type": "object", "additionalProperties": false, "fields": { "id": { "type": "string", "required": true }, "value": { "type": "string", "required": true }, "ariaLabel": { "type": "string", "required": true }, "options": { "type": "array", "required": true, "item": { "type": "object", "additionalProperties": false, "fields": { "value": { "type": "string", "required": true }, "label": { "type": "string", "required": true } } } } } } }
             }
           },
-          "description": "组合输入框的两段 caller-owned identity/value/placeholder 与有背景或无背景外观。"
+          "description": "组合输入框的 caller-owned 分段；默认双输入，提供 select 时为一段选择加一段输入且仅支持 filled。"
         },
         "auto": { "type": "boolean", "default": false }
       },
@@ -1779,7 +1814,8 @@
       "styleSource": [
         "C-29-transfer/styles.css",
         "C-11-checkbox/styles.css",
-        "C-21-input/styles.css"
+        "C-21-input/styles.css",
+        "C-42-tag/styles.css"
       ],
       "domSource": "shared/specimen-runtime.js",
       "interactionSource": "shared/interactions.js"
@@ -1825,7 +1861,7 @@
         "footer": {
           "type": "boolean",
           "required": false,
-          "default": true
+          "default": false
         },
         "clearable": {
           "type": "boolean",
@@ -1933,7 +1969,7 @@
       "name": "avatar",
       "additionalProperties": false,
       "props": {
-        "variant": { "type": "enum", "values": ["image", "text", "icon", "group", "with-status"], "default": "group" },
+        "variant": { "type": "enum", "values": ["image", "text", "icon", "group", "with-status", "with-text", "with-secondary-text", "with-top-badge"], "default": "group" },
         "text": {
           "type": "string",
           "required": false,
@@ -1941,6 +1977,7 @@
         },
         "size": {
           "type": "number",
+          "values": [24, 32, 40, 48, 64],
           "required": false,
           "default": 32
         },
@@ -1958,6 +1995,19 @@
         "image": { "type": "string|null", "default": null },
         "fallback": { "type": "string", "default": "林" },
         "icon": { "type": "string|null", "default": null },
+        "topBadge": {
+          "type": "object|null",
+          "default": null,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": ["variant", "text", "color", "appearance", "label"],
+            "requiredFields": ["variant", "text", "color", "appearance", "label"]
+          },
+          "description": "仅 with-top-badge：组合 C-33 的 character（1–3 字或 …）或 dot，使用 red/gray 与 fill/fill-stroke；右上 45° 锚点及原生尺寸由 Renderer 管理。"
+        },
+        "primaryText": { "type": "string", "default": "" },
+        "secondaryText": { "type": "string", "default": "" },
         "loading": { "type": "boolean", "default": false },
         "status": { "type": "enum", "values": ["online", "offline"], "default": "online" },
         "items": { "type": "array", "default": [], "item": { "fields": ["text", "image", "fallback", "icon", "label"] } },
@@ -1967,7 +2017,9 @@
       "events": ["b2b:avatar-fallback", "b2b:avatar-overflow-change"],
       "keyboard": ["Enter", "Space", "Escape"],
       "styleSource": [
-        "C-32-avatar/styles.css"
+        "C-32-avatar/styles.css",
+        "C-33-badge/styles.css",
+        "C-44-tooltip/styles.css"
       ],
       "domSource": "shared/specimen-runtime.js",
       "interactionSource": "C-32-avatar/renderer.js"
@@ -2036,61 +2088,41 @@
       "name": "card",
       "additionalProperties": false,
       "props": {
-        "variant": {
-          "type": "enum",
-          "values": ["basic", "interactive", "selected", "with-cover"],
-          "required": false,
-          "default": "with-cover"
-        },
-        "style": {
-          "type": "enum",
-          "values": ["bordered", "flat", "muted", "radius-small", "radius-medium", "shadow-small", "shadow-medium", "shadow-large", "border-shadow"],
-          "required": false,
-          "default": "bordered"
-        },
-        "title": {
-          "type": "string",
-          "required": false,
-          "default": "The title of the card"
-        },
-        "body": {
-          "type": "string",
-          "required": false,
-          "default": "Enterprise design language and component library."
-        },
-        "meta": {
-          "type": "string",
-          "required": false,
-          "default": "Design system"
-        },
-        "icon": {
-          "type": "string",
-          "required": false,
-          "default": "description"
-        },
-        "draggable": {
-          "type": "boolean",
-          "required": false,
-          "default": false
-        },
-        "headerAction": {
-          "type": "boolean",
-          "required": false,
-          "default": true
-        },
-        "footerAction": {
-          "type": "boolean",
-          "required": false,
-          "default": true
-        }
+        "variant": { "type": "enum", "values": ["basic", "compact", "cover", "meta", "external-grid", "content-grid", "nested", "tabs", "actions", "interactive"], "required": false, "default": "basic" },
+        "appearance": { "type": "enum", "values": ["bordered", "borderless"], "required": false, "default": "bordered" },
+        "size": { "type": "enum", "values": ["default", "small"], "required": false, "default": "default" },
+        "title": { "type": "string", "required": false, "default": "Card title" },
+        "body": { "type": "string", "required": false, "default": "Card content" },
+        "meta": { "type": "string", "required": false, "default": "" },
+        "icon": { "type": "string", "required": false, "default": "description" },
+        "hoverable": { "type": "boolean", "required": false, "default": false },
+        "selected": { "type": "boolean", "required": false, "default": false },
+        "loading": { "type": "boolean", "required": false, "default": false },
+        "extraActionLabel": { "type": "string|null", "required": false, "default": null },
+        "footerActionLabel": { "type": "string|null", "required": false, "default": null },
+        "coverImage": { "type": "string|null", "required": false, "default": null, "description": "meta/actions 的业务媒体 URL；加载失败时 Renderer 展示 Token 化图标 fallback。" },
+        "coverAlt": { "type": "string", "required": false, "default": "" },
+        "avatar": { "type": "object|null", "required": false, "default": null, "additionalProperties": false, "fields": ["text", "image", "fallback", "label"] },
+        "items": { "type": "array", "required": false, "default": [], "item": { "additionalProperties": false, "fields": ["id", "title", "body", "meta", "appearance", "hoverable", "actionLabel"] } },
+        "columns": { "type": "number", "required": false, "default": 3, "description": "external-grid/content-grid 的语义列数，2–4；窄屏由 Renderer 收敛为单列。" },
+        "tabs": { "type": "array", "required": false, "default": [], "item": { "additionalProperties": false, "fields": ["id", "label", "content", "disabled"] } },
+        "activeTabId": { "type": "string|null", "required": false, "default": null },
+        "actions": { "type": "array", "required": false, "default": [], "item": { "additionalProperties": false, "fields": ["id", "label", "icon"] } }
       },
-      "events": ["b2b:card-activate", "b2b:card-selection-change", "b2b:card-action", "b2b:card-drag-start", "b2b:card-drag-end"],
-      "keyboard": ["Enter", "Space", "Tab"],
+      "events": ["b2b:card-activate", "b2b:card-selection-change", "b2b:card-action", "b2b:card-tab-change", "b2b:card-media-fallback"],
+      "keyboard": ["Enter", "Space", "Tab", "ArrowLeft", "ArrowRight", "Home", "End"],
       "styleSource": [
+        "C-03-text-button/styles.css",
+        "C-04-icon-button/styles.css",
+        "C-32-avatar/styles.css",
+        "C-33-badge/styles.css",
+        "C-41-tabs/styles.css",
+        "C-44-tooltip/styles.css",
+        "C-47-loading/styles.css",
         "C-34-card/styles.css"
       ],
       "domSource": "shared/specimen-runtime.js",
-      "interactionSource": "shared/interactions.js"
+      "interactionSource": "C-34-card/renderer.js"
     },
     "C-35": {
       "id": "C-35",

@@ -8,6 +8,7 @@
   var SIZES = [28, 32, 40];
 
   function timePattern(seconds) { return seconds ? /^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/ : /^([01]\d|2[0-3]):[0-5]\d$/; }
+  function dateTimePattern(seconds) { return seconds ? /^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/ : /^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d$/; }
   function minutes(value) {
     var parts = value.split(":").map(Number);
     return parts[0] * 60 + parts[1] + (parts[2] || 0) / 60;
@@ -27,11 +28,11 @@
     runtime.assert(typeof props.label === "string" && props.label.trim(), "C-30 timePicker.label must be a non-empty string");
     runtime.assert(props.state !== "disabled" || !props.open, "C-30 disabled state requires open=false");
     runtime.assert(props.state !== "selected" || props.value, "C-30 selected state requires a value");
+    runtime.assert(props.variant === "with-date" || props.footer === false, "C-30 footer is only supported by the with-date variant");
 
     if (props.variant === "with-date") {
-      runtime.assert(/^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d$/.test(props.value), "C-30 with-date value must use YYYY-MM-DD HH:mm");
+      runtime.assert(dateTimePattern(props.seconds).test(props.value), "C-30 with-date value must use YYYY-MM-DD HH:mm" + (props.seconds ? ":ss" : ""));
       runtime.assert(props.size === 32, "C-30 with-date source supports only size=32");
-      runtime.assert(props.seconds === false, "C-30 with-date source does not expose seconds");
       runtime.assert(props.disabledBefore === 0, "C-30 with-date source does not expose disabledBefore");
     } else if (props.variant === "range") {
       var values = props.value.split(/\s+-\s+/);
@@ -103,7 +104,7 @@
     id: "C-30",
     name: "timePicker",
     styles: ["C-30-time-picker/styles.css", "C-19-date-picker/styles.css"],
-    defaults: { variant: "range", state: "default", size: 32, value: "09:00 - 18:00", open: false, seconds: false, footer: true, clearable: true, disabledBefore: 0, label: "时间范围" },
+    defaults: { variant: "range", state: "default", size: 32, value: "09:00 - 18:00", open: false, seconds: false, footer: false, clearable: true, disabledBefore: 0, label: "时间范围" },
     rawProps: true,
     render: function render(props, H) { return H.sourceTimePicker(sourceOptions(props)); },
     bind: bindProductionBridge,

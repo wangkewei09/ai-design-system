@@ -6,7 +6,7 @@
   var definitions = Object.create(null);
   var scriptUrl = document.currentScript && document.currentScript.src ? document.currentScript.src : document.baseURI;
   var componentsBaseUrl = new URL("../", scriptUrl);
-  var sourceVersion = "3.3.62-c19-date-picker";
+  var sourceVersion = "3.3.96-c18-vchart-all-c29-transfer-v7-c30-range-scroll-v2-c32-avatar-v13-c34-full";
   var apiProtocolVersion = "1.0.0";
   var stylePromises = Object.create(null);
   var sequence = 0;

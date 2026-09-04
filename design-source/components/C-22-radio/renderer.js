@@ -74,7 +74,7 @@
   function eventDetail(root, props) {
     var index = selectedIndex(root);
     var input = index >= 0 ? root.querySelectorAll('input[type="radio"]')[index] : null;
-    var copy = input && input.parentElement.querySelector(".radio-copy, span:last-child");
+    var copy = input && input.parentElement.querySelector(".radio-copy, .radio-button > span");
     var label = copy ? copy.textContent : null;
     return {
       variant: props.variant,
@@ -140,12 +140,18 @@
         if (root.classList.contains("is-horizontal") !== (props.layout === "horizontal")) errors.push("C-22 horizontal layout mismatch");
         if (root.classList.contains("is-list") !== (props.layout === "list")) errors.push("C-22 list layout mismatch");
         if (root.querySelectorAll(".radio-spec.is-long").length !== (props.long ? props.labels.length : 0)) errors.push("C-22 long-copy alignment mismatch");
+        if (root.querySelectorAll(".radio-label-tooltip[role='tooltip']").length !== (props.long ? props.labels.length : 0)) errors.push("C-22 basic long-copy Tooltip anatomy mismatch");
       } else {
         if (!root.matches(".radio-button-group[data-radio-button-group]")) errors.push("C-22 按钮型单选 must preserve radio-button-group anatomy");
         if (!root.classList.contains("is-" + props.size)) errors.push("C-22 button size class mismatch");
         if (root.querySelectorAll(".radio-button > input + span").length !== props.labels.length) errors.push("C-22 button option anatomy is incomplete");
+        if (root.querySelectorAll(".radio-button > .radio-label-tooltip[role='tooltip']").length !== props.labels.length) errors.push("C-22 button Tooltip anatomy is incomplete");
         if (props.disabled && (root.querySelectorAll("input:disabled").length !== props.labels.length || root.getAttribute("aria-disabled") !== "true")) errors.push("C-22 disabled semantics mismatch");
       }
+      Array.from(inputs).forEach(function (input) {
+        var tooltipId = input.getAttribute("aria-describedby");
+        if (tooltipId && !root.querySelector("#" + tooltipId)) errors.push("C-22 Tooltip description target is missing");
+      });
       return errors;
     }
   });

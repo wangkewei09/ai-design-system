@@ -3,7 +3,7 @@
 
   var D = global.B2BDesignSource;
   var scriptUrl = document.currentScript && document.currentScript.src ? document.currentScript.src : document.baseURI;
-  var loaderUrl = new URL("../runtime/loader.js?v=20260821-c12-hover-gap-v3", scriptUrl).href;
+  var loaderUrl = new URL("../runtime/loader.js?v=20260904-c18-palette-continuity-v1-c18-sankey-native-hover-v1-c32-avatar-ellipsis-center-v8-c34-full", scriptUrl).href;
   var loaderPromise = null;
 
   function escapeHtml(value) {
@@ -83,6 +83,10 @@
       (option.description ? '<small class="component-api-docs-option-description">' + escapeHtml(option.description) + '</small>' : '');
   }
 
+  function controlGroupVisible(group, selection) {
+    return typeof group.visibleWhen !== "function" || group.visibleWhen(selection) !== false;
+  }
+
   function controlGroupsMarkup(config, selection) {
     return '<div class="component-api-docs-control-grid">' + config.controlGroups.map(function (group) {
       var options = group.options.map(function (option) {
@@ -90,7 +94,7 @@
         var detailed = Array.isArray(option.api) && option.api.length || option.description;
         return '<button type="button" class="component-api-docs-switch' + (detailed ? ' has-api-detail' : '') + (active ? ' is-active' : '') + '" data-component-docs-control="' + escapeHtml(group.key) + '" data-component-docs-value="' + escapeHtml(option.value) + '" aria-pressed="' + String(active) + '"' + (group.statusOnly ? ' disabled aria-disabled="true"' : '') + '>' + controlOptionMarkup(option) + '</button>';
       }).join("");
-      return '<div class="component-api-docs-control-row"><strong>' + escapeHtml(group.label) + (group.apiLabel ? '<code>' + escapeHtml(group.apiLabel) + '</code>' : '') + '</strong><div role="group" aria-label="' + escapeHtml(group.label) + '">' + options + (group.note ? '<span class="component-api-docs-control-note">' + escapeHtml(group.note) + '</span>' : '') + '</div></div>';
+      return '<div class="component-api-docs-control-row" data-component-docs-control-row="' + escapeHtml(group.key) + '"' + (controlGroupVisible(group, selection) ? '' : ' hidden') + '><strong>' + escapeHtml(group.label) + (group.apiLabel ? '<code>' + escapeHtml(group.apiLabel) + '</code>' : '') + '</strong><div role="group" aria-label="' + escapeHtml(group.label) + '">' + options + (group.note ? '<span class="component-api-docs-control-note">' + escapeHtml(group.note) + '</span>' : '') + '</div></div>';
     }).join("") + '</div>';
   }
 
@@ -239,6 +243,10 @@
 
     function syncControlGroups() {
       if (!usesControlGroups) return;
+      config.controlGroups.forEach(function (group) {
+        var row = root.querySelector('[data-component-docs-control-row="' + group.key + '"]');
+        if (row) row.hidden = !controlGroupVisible(group, state.selection);
+      });
       root.querySelectorAll("button[data-component-docs-control]").forEach(function (button) {
         var groupKey = button.dataset.componentDocsControl;
         var value = button.dataset.componentDocsValue;

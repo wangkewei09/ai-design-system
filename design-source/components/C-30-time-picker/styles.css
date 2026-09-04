@@ -24,6 +24,8 @@
   position: relative;
   display: inline-grid;
   width: 145px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 100%;
   gap: 4px;
   color: var(--b2b-color-text-primary);
@@ -87,13 +89,11 @@
   font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20;
 }
 
-.source-time-picker .time-trigger:has(input:not(:placeholder-shown)):hover button,
-.source-time-picker .time-trigger:has(input:not(:placeholder-shown)):focus-within button {
+.source-time-picker .time-trigger:has(input:not(:placeholder-shown)):hover button:not([hidden]) {
   display: grid;
 }
 
-.source-time-picker .time-trigger:has(input:not(:placeholder-shown)):hover > .time-trigger-icon,
-.source-time-picker .time-trigger:has(input:not(:placeholder-shown)):focus-within > .time-trigger-icon {
+.source-time-picker .time-trigger:has(input:not(:placeholder-shown)):has(button:not([hidden])):hover > .time-trigger-icon {
   display: none;
 }
 
@@ -171,14 +171,20 @@
   display: none;
 }
 
-.source-time-picker.is-user-open .source-time-panel {
+.source-time-picker.is-open .source-time-panel:not([hidden]) {
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
+  animation: time-picker-panel-in var(--b2b-motion-fast) var(--b2b-ease-standard);
 }
 
-.source-time-picker.is-user-open {
+.source-time-picker.is-open {
   z-index: calc(var(--b2b-layer-popover) + 1);
+}
+
+@keyframes time-picker-panel-in {
+  from { opacity: 0; transform: translateY(-4px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .source-time-panel .time-column {
@@ -190,8 +196,10 @@
 }
 
 .source-time-panel .time-column-scroll {
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
+  padding-block: var(--b2b-space-1);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -203,6 +211,16 @@
   height: 0;
 }
 
+/* Keep selected numeric values eligible for top alignment, including the
+ * final hours/minutes/seconds.  AM and PM remain together as a short,
+ * always-visible choice list. */
+.source-time-panel .time-column-scroll:has(> [data-time-value]:nth-child(9))::after {
+  display: block;
+  height: 224px;
+  content: "";
+  pointer-events: none;
+}
+
 .source-time-panel .time-overlay-scrollbar {
   position: absolute;
   z-index: 2;
@@ -212,7 +230,9 @@
   width: 6px;
   border-radius: 999px;
   opacity: 0;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
   transition: opacity var(--b2b-motion-fast);
 }
 
@@ -231,8 +251,12 @@
   transform: translateY(0);
 }
 
+.source-time-panel .time-overlay-scrollbar.is-dragging {
+  cursor: grabbing;
+}
+
 .source-time-panel .time-column:hover > .time-overlay-scrollbar,
-.source-time-panel .time-column:focus-within > .time-overlay-scrollbar,
+.source-time-panel .time-column:has([data-time-value]:focus-visible) > .time-overlay-scrollbar,
 .source-time-picker.is-hover-left .time-column:first-child > .time-overlay-scrollbar,
 .source-time-picker.is-hover-right .time-column:last-child > .time-overlay-scrollbar {
   opacity: 1;
@@ -342,6 +366,31 @@
   gap: 8px;
 }
 
+.time-range-demo {
+  --time-range-trigger-height: 32px;
+}
+
+.time-range-demo:has(.source-time-picker.is-small) {
+  --time-range-trigger-height: 28px;
+}
+
+.time-range-demo:has(.source-time-picker.is-large) {
+  --time-range-trigger-height: 40px;
+}
+
+.time-range-separator {
+  display: inline-flex;
+  width: 16px;
+  height: var(--time-range-trigger-height);
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  color: var(--b2b-color-text-tertiary);
+  font-size: var(--b2b-font-size-14);
+  line-height: 1;
+}
+
 .time-date-combo > .b2b-input {
   width: 148px;
 }
@@ -361,11 +410,6 @@
   width: 424px;
   max-width: 100%;
   min-height: 32px;
-}
-
-.time-calendar-combo:has(.date-picker-spec.is-open),
-.time-calendar-combo .date-picker-spec.is-open {
-  min-height: 366px;
 }
 
 .time-calendar-combo .date-picker-panel {
@@ -388,6 +432,17 @@
 .time-calendar-combo .date-time-columns {
   flex: 0 0 144px;
   grid-template-columns: repeat(2, 72px);
+}
+
+.time-calendar-combo:has(.date-time-columns.has-seconds),
+.time-calendar-combo:has(.date-time-columns.has-seconds) .date-picker-spec,
+.time-calendar-combo .date-picker-panel:has(.date-time-columns.has-seconds) {
+  width: 499px;
+}
+
+.time-calendar-combo .date-time-columns.has-seconds {
+  flex-basis: 217px;
+  grid-template-columns: repeat(3, 72px);
 }
 
 .time-calendar-combo .date-time-column {
@@ -463,6 +518,13 @@
 
   .time-range-demo {
     flex-direction: column;
+  }
+
+  .time-range-demo > .time-range-separator {
+    width: 100%;
+    height: 16px;
+    flex: 0 0 16px;
+    align-self: flex-start;
   }
 
   .source-time-picker {

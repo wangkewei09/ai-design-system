@@ -5,6 +5,8 @@
   if (!runtime) throw new Error("C-16 renderer requires components/runtime/core.js");
 
   var variants = ["vertical-light", "horizontal-light", "vertical-dark", "horizontal-dark", "cross-axis"];
+  var appearances = ["default", "thin"];
+  var visibilityModes = ["always", "hover-reveal"];
   var sourcePropsByVariant = {
     "vertical-light": { horizontal: false, dark: false, cross: false },
     "horizontal-light": { horizontal: true, dark: false, cross: false },
@@ -15,6 +17,8 @@
 
   function assertProps(props) {
     runtime.assertEnum(props.variant, variants, "C-16 variant");
+    runtime.assertEnum(props.appearance, appearances, "C-16 appearance");
+    runtime.assertEnum(props.visibility, visibilityModes, "C-16 visibility");
     runtime.assert(Array.isArray(props.items), "C-16 items must be a string array");
     runtime.assert(props.items.every(function (item) { return typeof item === "string" && item.trim().length > 0; }), "C-16 items must contain only non-empty strings");
     var minimum = props.variant === "horizontal-light" || props.variant === "horizontal-dark" ? 4 : 6;
@@ -39,10 +43,16 @@
     rawProps: true,
     render: function renderScrollbar(props, H) {
       assertProps(props);
-      return H.scrollbarSpec(Object.assign({}, sourcePropsByVariant[props.variant], { items: props.items.slice() }));
+      return H.scrollbarSpec(Object.assign({}, sourcePropsByVariant[props.variant], {
+        appearance: props.appearance,
+        visibility: props.visibility,
+        items: props.items.slice()
+      }));
     },
     bind: function bindScrollbar(root, props, R) {
       root.dataset.variant = props.variant;
+      root.dataset.scrollbarAppearance = props.appearance;
+      root.dataset.scrollbarVisibility = props.visibility;
       var viewport = root.querySelector("[data-scrollbar-viewport]");
       if (viewport && viewport.dataset.scrollbarBound !== "true") {
         root.dispatchEvent(new CustomEvent("b2b:specimens-rendered", {
@@ -51,11 +61,22 @@
         }));
       }
       function onScroll() {
+        if (props.visibility === "hover-reveal") {
+          root.classList.add("is-scrolling");
+          global.clearTimeout(root._b2bScrollbarRevealTimer);
+          root._b2bScrollbarRevealTimer = global.setTimeout(function () {
+            root.classList.remove("is-scrolling");
+            root._b2bScrollbarRevealTimer = null;
+          }, 480);
+        }
         R.emit(root, "b2b:scrollbar-scroll", scrollbarSnapshot(root));
       }
       viewport.addEventListener("scroll", onScroll, { passive: true });
       return function cleanupScrollbar() {
         viewport.removeEventListener("scroll", onScroll);
+        global.clearTimeout(root._b2bScrollbarRevealTimer);
+        root._b2bScrollbarRevealTimer = null;
+        root.classList.remove("is-scrolling");
         if (root._b2bScrollbarResizeObserver) root._b2bScrollbarResizeObserver.disconnect();
         root._b2bScrollbarResizeObserver = null;
         root._b2bUpdateThumbs = null;
@@ -74,12 +95,16 @@
       var cross = props.variant === "cross-axis";
       if (!root.matches("[data-scrollbar-spec]")) errors.push("canonical scrollbar root is missing");
       if (root.dataset.variant !== props.variant) errors.push("scrollbar variant metadata mismatch");
+      if (root.dataset.scrollbarAppearance !== props.appearance) errors.push("scrollbar appearance metadata mismatch");
+      if (root.dataset.scrollbarVisibility !== props.visibility) errors.push("scrollbar visibility metadata mismatch");
       if (!viewport) errors.push("scrollbar viewport is missing");
       if (tracks.length !== (cross ? 2 : 1)) errors.push("scrollbar track count mismatch");
       if (thumbs.length !== tracks.length) errors.push("scrollbar thumb count mismatch");
       if (root.classList.contains("is-horizontal") !== horizontal) errors.push("scrollbar horizontal class mismatch");
       if (root.classList.contains("is-dark") !== dark) errors.push("scrollbar dark class mismatch");
       if (root.classList.contains("is-cross") !== cross) errors.push("scrollbar cross-axis class mismatch");
+      if (root.classList.contains("is-thin") !== (props.appearance === "thin")) errors.push("scrollbar thin class mismatch");
+      if (root.classList.contains("is-hover-reveal") !== (props.visibility === "hover-reveal")) errors.push("scrollbar hover-reveal class mismatch");
       if (Boolean(root.querySelector(".scrollbar-corner")) !== cross) errors.push("scrollbar cross-axis corner mismatch");
       var contentSelector = horizontal ? ".scrollbar-wide-content > span" : ".scrollbar-tall-content > span";
       var renderedItems = Array.from(root.querySelectorAll(contentSelector)).map(function (item) { return item.textContent; });

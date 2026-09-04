@@ -5,7 +5,7 @@
   var runtimeBase = new URL("./", scriptUrl);
   var componentBase = new URL("../", runtimeBase);
   var pending = Object.create(null);
-  var sourceVersion = "3.3.62-c19-date-picker";
+  var sourceVersion = "3.4.7-c18-palette-continuity-v1-c18-sankey-native-hover-v1-c29-transfer-v7-c30-range-scroll-v3-c32-avatar-v13-c34-full";
 
   function loadScript(url) {
     var resolved = new URL(url, runtimeBase);
@@ -45,7 +45,17 @@
 
   var directRendererDependencies = {
     "C-12": ["C-12-navigation-menu/source.js"],
-    "C-18": ["C-18-data-visualization/source.js"],
+    "C-18": [
+      "../vendor/@visactor/vchart/2.1.6/vchart.min.js",
+      "C-18-data-visualization/source.js"
+    ],
+    "C-34": [
+      "C-03-text-button/renderer.js",
+      "C-04-icon-button/renderer.js",
+      "C-32-avatar/renderer.js",
+      "C-41-tabs/renderer.js",
+      "C-47-loading/renderer.js"
+    ],
     "C-40": [
       "C-02-basic-button/renderer.js",
       "C-03-text-button/renderer.js",

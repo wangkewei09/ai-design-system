@@ -142,8 +142,14 @@
   var docsApi = D.componentApiDocs;
   var docsRevision = 0;
   var docsNodes = [
-    { label: "Asia", expanded: true, children: [{ label: "Shanghai" }, { label: "Shenzhen" }] },
-    { label: "Europe", children: [{ label: "Paris" }, { label: "Berlin" }] }
+    { label: "Asia", expanded: true, children: [
+      { label: "China", expanded: true, children: [{ label: "Shanghai" }, { label: "Shenzhen" }] },
+      { label: "Japan", children: [{ label: "Tokyo" }] }
+    ] },
+    { label: "Europe", expanded: true, children: [
+      { label: "France", expanded: true, children: [{ label: "Paris" }, { label: "Lyon" }] },
+      { label: "Germany", children: [{ label: "Berlin" }] }
+    ] }
   ];
   var stateLabels = {
     normal: "Normal",
@@ -205,7 +211,7 @@
     return {
       category: selection.variant === "勾选型树选择" ? "集合层级选择" : "基础层级选择",
       label: selection.variant + " · " + stateLabels[selection.state],
-      description: "使用调用方节点数据展示 Asia / Europe 两级目录；当前选中 " + (selected.length ? selected.join("、") : "空") + "。导航、单选、多选与勾选型均由 canonical source factory 输出。",
+      description: "使用调用方节点数据展示 Asia / Europe 三级目录；当前选中 " + (selected.length ? selected.join("、") : "空") + "。导航、单选、多选与勾选型均由 canonical source factory 输出。",
       interaction: locked
         ? "当前受控状态不响应选择与展开操作。"
         : feedback

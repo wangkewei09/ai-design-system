@@ -1,3 +1,4 @@
+@import url("./canonical.css?v=20260903-c18-vchart-native-motion-radius-v1");
 /* C-18 Data visualization · restored from F-20 chart screenshots */
 .component-spec-board[data-component-id="C-18"] { min-width: 0; }
 .component-spec-board[data-component-id="C-18"] .specimen-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }

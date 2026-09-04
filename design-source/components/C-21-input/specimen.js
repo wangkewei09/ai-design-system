@@ -102,6 +102,18 @@
       ]
     };
   }
+  function selectInputComposite(value) {
+    return {
+      appearance: "filled",
+      select: {
+        id: "scope",
+        value: "all",
+        ariaLabel: "选择搜索范围",
+        options: [{ value: "all", label: "全部" }, { value: "title", label: "标题" }, { value: "owner", label: "负责人" }]
+      },
+      segments: [{ id: "query", label: "搜索内容", value: value || "", placeholder: "Please enter text" }]
+    };
+  }
 
   function scenarioData(selection) {
     var variant = selection.variant;
@@ -122,17 +134,18 @@
       parameterKeys = ["variant", "label", "size", "state", "value", "min", "max", "step"];
       observable = "步进按钮与直接输入共同遵守 0–10 范围";
     } else if (variant === "带属性输入框") {
-      props = Object.assign(common, { label: "属性值", value: "", placeholder: selection.addon.indexOf("select") >= 0 ? "Enter the value" : "Enter the URL", prefixAddon: null, suffixAddon: null });
+      props = Object.assign(common, { label: "属性值", value: "", placeholder: selection.addon.indexOf("select") >= 0 ? "Enter the value" : "Enter the URL", prefixAddon: null, suffixAddon: null, tag: null });
       if (selection.addon === "prefix-text") props.prefixAddon = textAddon("protocol", "https://");
       if (selection.addon === "suffix-text") props.suffixAddon = textAddon("domain", ".com");
       if (selection.addon === "prefix-select") props.prefixAddon = selectAddon("unit", "CM", "选择前缀单位");
       if (selection.addon === "suffix-select") props.suffixAddon = selectAddon("unit", "CM", "选择后缀单位");
-      parameterKeys = ["variant", "label", "size", "state", "value", "placeholder", "prefixAddon", "suffixAddon"];
-      observable = selection.addon.indexOf("select") >= 0 ? "canonical Select 提供菜单、键盘、Escape 与焦点恢复" : "固定 addon 使用规范灰色表面并与输入边界衔接";
+      if (selection.addon === "tag") props.tag = "English";
+      parameterKeys = ["variant", "label", "size", "state", "value", "placeholder", "prefixAddon", "suffixAddon", "tag"];
+      observable = selection.addon === "tag" ? "行内标签表达输入内容属性并保持在右侧尾部" : selection.addon.indexOf("select") >= 0 ? "canonical Select 提供菜单、键盘、Escape 与焦点恢复" : "固定 addon 使用规范灰色表面并与输入边界衔接";
     } else if (variant === "组合输入框") {
-      props = Object.assign(common, { value: "", composite: composite(selection.appearance, ["中国", "上海"]) });
+      props = Object.assign(common, { value: "", composite: selection.composition === "select-input" ? selectInputComposite("组件规范") : composite(selection.appearance, ["中国", "上海"]) });
       parameterKeys = ["variant", "label", "size", "state", "composite"];
-      observable = props.composite.appearance === "borderless" ? "无背景状态仍逐段显示 Hover、Focus、Error 与锁定反馈" : "焦点只强调当前分段，另一段保持原边界";
+      observable = selection.composition === "select-input" ? "左侧 canonical Select 与右侧真实输入共享组合边界并保留独立事件" : props.composite.appearance === "borderless" ? "无背景状态仍逐段显示 Hover、Focus、Error 与锁定反馈" : "焦点只强调当前分段，另一段保持原边界";
     } else {
       props = Object.assign(common, { value: "", counter: false, maxLength: 240, auto: false });
       parameterKeys = ["variant", "label", "size", "state", "value", "counter", "maxLength", "auto"];
@@ -148,6 +161,8 @@
     if (selection.variant !== "带属性输入框" && selection.addon !== "none") return "addon 只适用于属性输入";
     if (["基础输入框", "带图标输入框"].indexOf(selection.variant) < 0 && selection.clear === "on") return "清空只适用于基础或带图标输入";
     if (["基础输入框", "组合输入框"].indexOf(selection.variant) < 0 && selection.appearance === "borderless") return "无背景只适用于基础或组合输入";
+    if (selection.variant !== "组合输入框" && selection.composition !== "inputs") return "组合模式只适用于组合输入";
+    if (selection.variant === "组合输入框" && selection.composition === "select-input" && selection.appearance === "borderless") return "选择与输入组合仅支持 Filled 外观";
     if (selection.variant !== "带图标输入框" && selection.tooltip === "on") return "信息提示只适用于带图标输入";
     if (selection.variant === "带图标输入框" && selection.tooltip === "on" && ["disabled", "readonly"].indexOf(selection.state) >= 0) return "锁定状态不提供信息图标交互";
     return "";
@@ -158,6 +173,7 @@
     selection.clear = "off";
     selection.addon = selection.variant === "带属性输入框" ? "prefix-text" : "none";
     selection.appearance = "filled";
+    selection.composition = "inputs";
     selection.tooltip = "off";
     if (selection.variant === "长文本输入框") selection.size = "medium";
     return selection;
@@ -201,11 +217,12 @@
       { key: "size", label: "尺寸", options: [option("mini", sizeLabels.mini), option("small", sizeLabels.small), option("medium", sizeLabels.medium), option("large", sizeLabels.large), option("xlarge", sizeLabels.xlarge)] },
       { key: "state", label: "状态", options: [option("default", "Default 默认"), option("disabled", "Disabled 禁用"), option("readonly", "Readonly 只读"), option("error", "Error 错误")] },
       { key: "clear", label: "清空", options: [option("off", "Without 不带清空"), option("on", "With 带清空")] },
-      { key: "addon", label: "附加", options: [option("none", "None 无"), option("prefix-text", "Prefix 前缀文本"), option("suffix-text", "Suffix 后缀文本"), option("prefix-select", "Prefix 前缀选择"), option("suffix-select", "Suffix 后缀选择")] },
+      { key: "addon", label: "附加", options: [option("none", "None 无"), option("prefix-text", "Prefix 前缀文本"), option("suffix-text", "Suffix 后缀文本"), option("prefix-select", "Prefix 前缀选择"), option("suffix-select", "Suffix 后缀选择"), option("tag", "Tag 标签")] },
+      { key: "composition", label: "组合", options: [option("inputs", "Input + Input 双输入"), option("select-input", "Select + Input 选择与输入")] },
       { key: "appearance", label: "外观", options: [option("filled", "Filled 有背景"), option("borderless", "Borderless 无背景")] },
       { key: "tooltip", label: "提示", options: [option("off", "Without 无提示"), option("on", "With 有提示")] }
     ],
-    initialSelection: { variant: "基础输入框", size: "medium", state: "default", clear: "off", addon: "none", appearance: "filled", tooltip: "off" },
+    initialSelection: { variant: "基础输入框", size: "medium", state: "default", clear: "off", addon: "none", composition: "inputs", appearance: "filled", tooltip: "off" },
     variantCoverage: variants.slice(),
     isSelectionAllowed: function (selection) { return !invalidSelectionReason(selection); },
     invalidSelectionReason: invalidSelectionReason,

@@ -57,55 +57,90 @@
 
   var docsApi = D.componentApiDocs;
   var docsRevision = 0;
-  var cardVariants = ["basic", "interactive", "selected", "with-cover"];
-  var cardLabels = { basic: "基础卡片", interactive: "整体可点击", selected: "已选择", "with-cover": "带封面" };
-  var cardStyles = ["bordered", "flat", "muted", "radius-small", "radius-medium", "shadow-small", "shadow-medium", "shadow-large", "border-shadow"];
+  var cardVariants = ["basic", "compact", "cover", "meta", "external-grid", "content-grid", "nested", "tabs", "actions", "interactive"];
+  var cardLabels = { basic: "基础卡片", compact: "简洁卡片", cover: "封面卡片", meta: "Meta 图文", "external-grid": "栅格卡片", "content-grid": "内容区隔", nested: "内部卡片", tabs: "带 Tabs", actions: "底部 actions", interactive: "整体可点击" };
+  var appearances = ["bordered", "borderless"];
 
   function normalizeSelection(selection, changedKey) {
-    if (changedKey === "variant" && (selection.variant === "interactive" || selection.variant === "with-cover")) {
-      selection.style = "bordered"; selection.draggable = "false";
-      if (selection.variant === "interactive") { selection.headerAction = "false"; selection.footerAction = "false"; }
+    if (changedKey === "variant" && selection.variant === "interactive") {
+      selection.appearance = "bordered"; selection.hoverable = "true"; selection.loading = "false";
+      selection.extraAction = "none"; selection.footerAction = "none";
+    } else if (changedKey === "variant") {
+      selection.selected = "false";
+    }
+    if (selection.variant === "actions") selection.loading = "false";
+    if (changedKey === "loading" && selection.loading === "true") {
+      selection.selected = "false"; selection.extraAction = "none"; selection.footerAction = "none";
     }
     return selection;
   }
   function isSelectionAllowed(selection) {
-    if (selection.variant === "interactive") return selection.style === "bordered" && selection.draggable === "false" && selection.headerAction === "false" && selection.footerAction === "false";
-    if (selection.variant === "with-cover") return selection.style === "bordered" && selection.draggable === "false";
+    if (selection.variant === "interactive") return selection.appearance === "bordered" && selection.hoverable === "true" && selection.loading === "false" && selection.extraAction === "none" && selection.footerAction === "none";
+    if (selection.variant === "actions" && selection.loading === "true") return false;
+    if (selection.selected === "true") return false;
+    if (selection.loading === "true" && (selection.extraAction !== "none" || selection.footerAction !== "none")) return false;
     return true;
   }
   function resolveSelection(selection) {
     var interactive = selection.variant === "interactive";
+    var loading = selection.loading === "true";
+    var props = {
+      variant: selection.variant, appearance: selection.appearance, size: selection.size,
+      title: interactive ? "项目工作台" : "Universe Design System",
+      body: interactive ? "进入项目查看任务、成员和最新动态。" : "企业级设计语言与前端组件库。",
+      meta: interactive ? "" : "今天更新", icon: interactive ? "dashboard" : "description",
+      hoverable: selection.hoverable === "true", selected: selection.selected === "true", loading: loading,
+      extraActionLabel: selection.extraAction === "none" ? null : "更多", footerActionLabel: selection.footerAction === "none" ? null : "查看详情",
+      coverImage: null, coverAlt: "", avatar: null, items: [], columns: 3, tabs: [], activeTabId: null, actions: []
+    };
+    if (selection.variant === "compact") { props.body = ""; props.meta = ""; props.avatar = { text: "林", image: null, fallback: "林", label: "林七七" }; props.footerActionLabel = null; }
+    if (selection.variant === "meta" || selection.variant === "actions") { props.coverImage = "templates/assets/people-lake-hero.png"; props.coverAlt = "湖边人物"; props.avatar = { text: "林", image: null, fallback: "林", label: "林七七" }; props.extraActionLabel = null; props.footerActionLabel = null; }
+    if (["external-grid", "content-grid", "nested"].indexOf(selection.variant) >= 0) {
+      props.extraActionLabel = selection.variant === "content-grid" ? props.extraActionLabel : null; props.footerActionLabel = null;
+      props.items = [{ id: "item-1", title: "项目进度", body: "已完成 72%", meta: "今天更新", hoverable: true, actionLabel: selection.variant === "content-grid" ? null : "查看" }, { id: "item-2", title: "待办事项", body: "12 项待处理", meta: "", hoverable: false, actionLabel: null }, { id: "item-3", title: "团队成员", body: "24 人", meta: "", hoverable: true, actionLabel: null }, { id: "item-4", title: "安全状态", body: "无风险", meta: "", hoverable: false, actionLabel: null }];
+      props.columns = selection.variant === "content-grid" ? 4 : 2;
+    }
+    if (selection.variant === "tabs") { props.footerActionLabel = null; props.tabs = [{ id: "tab-1", label: "概览", content: "项目概览内容", disabled: false }, { id: "tab-2", label: "活动", content: "最近活动内容", disabled: false }, { id: "tab-3", label: "设置", content: "项目设置内容", disabled: false }]; props.activeTabId = "tab-1"; }
+    if (selection.variant === "actions") props.actions = [{ id: "like", label: "点赞", icon: "thumb_up" }, { id: "share", label: "分享", icon: "share" }, { id: "more", label: "更多", icon: "more_horiz" }];
     return {
-      category: interactive ? "入口卡片" : selection.variant === "with-cover" ? "媒体卡片" : "信息卡片",
-      label: cardLabels[selection.variant] + " · " + selection.style,
-      description: "使用 canonical H.sourceCard() 组合标题、正文、辅助信息、封面与可选操作区。",
-      interaction: interactive ? "点击或聚焦后按 Enter/Space 切换选择，并各触发一次 activate 与 selection-change。" : "操作按钮与拖拽只在公开组合中出现，并分别触发一次公开事件。",
-      props: { variant: selection.variant, style: selection.style, title: "Universe Design System", body: "Enterprise design language and component library.", meta: "Design system", icon: "description", draggable: selection.draggable === "true", headerAction: selection.headerAction === "true", footerAction: selection.footerAction === "true" },
-      parameterKeys: ["variant", "style", "title", "body", "meta", "icon", "draggable", "headerAction", "footerAction"]
+      category: interactive ? "入口卡片" : ["external-grid", "content-grid", "nested", "tabs"].indexOf(selection.variant) >= 0 ? "组合卡片" : "信息卡片",
+      label: cardLabels[selection.variant] + " · " + selection.appearance + (loading ? " · 加载" : ""),
+      description: loading ? "C-34 组合 C-47 Skeleton。" : "C-34 通过正式 Renderer 组合头像、操作、子卡片或 Tabs。",
+      interaction: interactive ? "点击或 Enter/Space 切换选择。" : loading ? "加载态通过 aria-busy 与 status 暴露。" : "悬浮、子操作与 Tabs 均为真实交互。",
+      props: props,
+      parameterKeys: ["variant", "appearance", "size", "title", "body", "meta", "icon", "hoverable", "selected", "loading", "extraActionLabel", "footerActionLabel", "coverImage", "coverAlt", "avatar", "items", "columns", "tabs", "activeTabId", "actions"]
     };
   }
   var docsConfig = {
     id: "C-34", title: "Card 卡片",
-    introduction: "承载自包含对象、摘要或入口。生产 Renderer 复用 H.sourceCard() 与共享交互，不创建第二套卡片 anatomy。",
+    introduction: "覆盖基础、简洁、Meta、栅格、内容区隔、嵌套、Tabs、Skeleton 与 actions；所有子能力由正式 Renderer 组合。",
     categories: [
-      { name: "信息卡片", description: "基础与选中形态组织同维度信息和操作。" },
-      { name: "入口卡片", description: "整卡点击形态形成单一大型触控区。" },
-      { name: "媒体卡片", description: "带封面形态用于图文对象，不与拖拽组合。" }
+      { name: "信息卡片", description: "基础、简洁、封面、Meta 与 actions 形态。" },
+      { name: "组合卡片", description: "外部栅格、内容区隔、嵌套与 Tabs。" },
+      { name: "入口卡片", description: "整卡原生按钮形成单一触控区，选择是交互状态而非 variant。" },
+      { name: "正式依赖", description: "C-03/C-04/C-32/C-41/C-47 分别拥有操作、头像、Tabs 和 Skeleton。" }
     ],
-    variants: cardVariants.map(function (variant) { return { key: variant, label: cardLabels[variant], category: variant === "interactive" ? "入口卡片" : variant === "with-cover" ? "媒体卡片" : "信息卡片" }; }),
-    controlsEyebrow: "全部合法变体与交互", controlsHeading: "组合类型、视觉样式、操作区与拖拽",
+    variants: cardVariants.map(function (variant) { return { key: variant, label: cardLabels[variant], category: variant === "interactive" ? "入口卡片" : ["external-grid", "content-grid", "nested", "tabs"].indexOf(variant) >= 0 ? "组合卡片" : "信息卡片" }; }),
+    controlsEyebrow: "全部合法变体与交互", controlsHeading: "类型、外观、悬浮、选择、加载与操作区",
     controlGroups: [
       { key: "variant", label: "类型", options: cardVariants.map(function (value) { return { value: value, label: cardLabels[value] }; }) },
-      { key: "style", label: "样式", options: cardStyles.map(function (value) { return { value: value, label: value }; }) },
-      { key: "draggable", label: "拖拽", options: [{ value: "false", label: "Off" }, { value: "true", label: "On" }] },
-      { key: "headerAction", label: "顶部操作", options: [{ value: "false", label: "Off" }, { value: "true", label: "On" }] },
-      { key: "footerAction", label: "底部操作", options: [{ value: "false", label: "Off" }, { value: "true", label: "On" }] }
+      { key: "appearance", label: "外观", options: appearances.map(function (value) { return { value: value, label: value }; }) },
+      { key: "size", label: "尺寸", options: [{ value: "default", label: "Default" }, { value: "small", label: "Small" }] },
+      { key: "hoverable", label: "悬浮反馈", options: [{ value: "false", label: "Off" }, { value: "true", label: "On" }] },
+      { key: "selected", label: "选择状态", options: [{ value: "false", label: "Off" }, { value: "true", label: "On" }] },
+      { key: "loading", label: "加载状态", options: [{ value: "false", label: "Off" }, { value: "true", label: "On" }] },
+      { key: "extraAction", label: "额外操作", options: [{ value: "none", label: "None" }, { value: "more", label: "更多" }] },
+      { key: "footerAction", label: "页脚操作", options: [{ value: "none", label: "None" }, { value: "detail", label: "查看详情" }] }
     ],
-    initialSelection: { variant: "interactive", style: "bordered", draggable: "false", headerAction: "false", footerAction: "false" },
+    initialSelection: { variant: "basic", appearance: "bordered", size: "default", hoverable: "true", selected: "false", loading: "false", extraAction: "more", footerAction: "detail" },
     variantCoverage: cardVariants.slice(), normalizeSelection: normalizeSelection, isSelectionAllowed: isSelectionAllowed,
-    invalidSelectionReason: function () { return "整体可点击卡片不接受嵌套操作或拖拽；带封面卡片固定为 bordered 且不可拖拽"; },
+    invalidSelectionReason: function () { return "interactive 固定 bordered/hoverable；selected 仅属于 interactive；loading 不与 actions/操作组合"; },
     resolveSelection: resolveSelection,
-    events: ["b2b:card-activate", "b2b:card-selection-change", "b2b:card-action", "b2b:card-drag-start", "b2b:card-drag-end"], slotSelector: "#card-slot"
+    syncSelectionFromEvent: function (name, event, selection) {
+      if (name === "b2b:card-selection-change" && selection.variant === "interactive") selection.selected = event.detail && event.detail.selected ? "true" : "false";
+      return selection;
+    },
+    events: ["b2b:card-activate", "b2b:card-selection-change", "b2b:card-action", "b2b:card-tab-change", "b2b:card-media-fallback"], slotSelector: "#card-slot"
   };
   function mountSpecimen(scope) {
     if (!docsApi) return Promise.resolve([]); var root = scope || document;

@@ -7,24 +7,26 @@
 .source-tree-select {
   position: relative;
   display: inline-flex;
-  width: min(260px, 100%);
+  width: min(360px, 100%);
   max-width: 100%;
   flex-direction: column;
-  gap: var(--b2b-space-1);
+  gap: 0;
   color: var(--b2b-color-text-primary);
   font-size: var(--b2b-font-size-body-sm);
   line-height: 20px;
 }
 
 .source-tree-trigger {
+  position: relative;
   display: flex;
   width: 100%;
+  height: var(--b2b-control-height-md);
   min-height: var(--b2b-control-height-md);
-  max-height: 188px;
+  max-height: var(--b2b-control-height-md);
   align-items: center;
   justify-content: space-between;
   gap: var(--b2b-space-2);
-  padding: 3px 10px;
+  padding: 3px calc(20px + var(--b2b-space-3)) 3px var(--b2b-space-1);
   overflow: hidden;
   border: var(--b2b-border-width) solid var(--b2b-color-border-control);
   border-radius: var(--b2b-radius-control);
@@ -42,11 +44,10 @@
   display: flex;
   min-width: 0;
   flex: 1;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 2px;
-  overflow: hidden auto;
-  scrollbar-width: thin;
+  overflow: hidden;
 }
 
 .source-tree-select.is-hover-input .source-tree-trigger,
@@ -98,15 +99,70 @@
 
 .source-tree-arrow {
   --b2b-icon-size: 18px;
+  position: absolute;
+  top: 0;
+  right: calc(var(--b2b-space-2) - var(--b2b-border-width));
+  bottom: 0;
+  display: grid;
   width: 20px;
   height: 20px;
+  margin-block: auto;
   flex: none;
+  place-items: center;
   color: var(--b2b-color-text-tertiary);
-  transition: transform var(--b2b-motion-fast) var(--b2b-ease-standard);
+  pointer-events: none;
+  transform-origin: center;
+  transition: transform var(--b2b-motion-fast) var(--b2b-ease-standard), opacity var(--b2b-motion-fast);
 }
 
 .source-tree-select.is-open .source-tree-arrow { transform: rotate(180deg); }
 .source-tree-select.is-disabled .source-tree-arrow { color: var(--b2b-color-icon-disabled); }
+
+.source-tree-clear {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--b2b-color-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) scale(.9);
+  transition:
+    opacity var(--b2b-motion-fast),
+    color var(--b2b-motion-fast),
+    background-color var(--b2b-motion-fast),
+    transform var(--b2b-motion-fast) var(--b2b-ease-standard);
+}
+
+.source-tree-clear[hidden] { display: none; }
+.source-tree-select:has(> .source-tree-clear:not([hidden])):hover > .source-tree-clear,
+.source-tree-clear:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+.source-tree-select:has(> .source-tree-clear:not([hidden])):hover > .source-tree-trigger .source-tree-arrow,
+.source-tree-select:has(> .source-tree-clear:not([hidden]):focus-visible) > .source-tree-trigger .source-tree-arrow {
+  opacity: 0;
+}
+.source-tree-clear:hover { background: var(--b2b-color-bg-hover); color: var(--b2b-color-text-primary); }
+.source-tree-clear:focus-visible {
+  outline: 2px solid var(--b2b-color-focus-ring);
+  outline-offset: 1px;
+}
+.source-tree-clear .b2b-icon {
+  --b2b-icon-size: 16px;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20;
+}
 
 .source-tree-tag {
   display: inline-flex;
@@ -159,17 +215,20 @@
 }
 
 .source-tree-panel {
+  position: absolute;
   z-index: var(--b2b-layer-popover);
+  top: calc(100% + var(--b2b-space-1));
+  left: 0;
   display: none;
   width: 100%;
   min-width: 240px;
-  max-width: 420px;
+  max-width: min(420px, calc(100vw - 16px));
   max-height: 256px;
   overflow: hidden;
   border: var(--b2b-border-width) solid var(--b2b-color-border-surface);
   border-radius: var(--b2b-radius-surface);
   background: var(--b2b-color-bg-surface);
-  box-shadow: var(--b2b-shadow-down-3);
+  box-shadow: 0 4px 10px rgba(31, 35, 41, .14);
   transform-origin: top center;
 }
 
@@ -179,8 +238,23 @@
   animation: tree-panel-enter var(--b2b-motion-fast) var(--b2b-ease-standard);
 }
 
+.source-tree-select.is-open-up .source-tree-panel {
+  top: auto;
+  bottom: calc(100% + var(--b2b-space-1));
+  transform-origin: bottom center;
+}
+
+.source-tree-select.is-open-up .source-tree-panel:not([hidden]) {
+  animation-name: tree-panel-enter-up;
+}
+
 @keyframes tree-panel-enter {
   from { opacity: 0; transform: translateY(-4px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes tree-panel-enter-up {
+  from { opacity: 0; transform: translateY(4px) scale(.99); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -339,10 +413,12 @@
 .source-tree-select.is-hover-list [data-tree-choice]:first-of-type { background: var(--b2b-color-bg-hover); }
 
 .source-tree [data-tree-choice][aria-selected="true"] {
-  background: var(--b2b-color-action-primary-subtle);
+  background: transparent;
   color: var(--b2b-color-action-primary);
-  font-weight: var(--b2b-font-weight-medium);
+  font-weight: var(--b2b-font-weight-regular);
 }
+
+.source-tree [data-tree-choice][aria-selected="true"]:hover { background: var(--b2b-color-bg-hover); }
 
 .source-tree [data-tree-choice] > .b2b-icon:last-child {
   --b2b-icon-size: 16px;
@@ -458,7 +534,7 @@
 /* Navigation tree: a persistent information architecture, not a select popup. */
 .tree-navigation-demo {
   display: grid;
-  width: min(640px, 100%);
+  width: 100%;
   min-height: 280px;
   grid-template-columns: 240px minmax(0, 1fr);
   border: var(--b2b-border-width) solid var(--b2b-color-border-surface);
@@ -544,6 +620,10 @@
   outline: 2px solid var(--b2b-color-action-primary);
   outline-offset: -2px;
   border-radius: 4px;
+}
+
+.component-api-docs[data-component-api-docs-id="C-28"] .component-api-docs-preview > [data-component-docs-mount] {
+  width: 100%;
 }
 
 /* Checkable people tree with an adjacent, live selected-items panel. */
@@ -846,6 +926,9 @@
 }
 
 @media (max-width: 760px) {
+  .tree-navigation-demo { grid-template-columns: minmax(0, 1fr); }
+  .tree-navigation-rail { border-right: 0; }
+  .tree-navigation-content { display: none; }
   .component-spec-board[data-component-id="C-28"] .specimen-matrix { grid-template-columns: minmax(0, 1fr) !important; }
   .component-spec-board[data-component-id="C-28"] .specimen-stage { padding-inline: var(--b2b-space-3); overflow-x: hidden; }
   .component-spec-board[data-component-id="C-28"] .source-tree-select { width: 100%; }

@@ -61,7 +61,11 @@
       global.queueMicrotask(flush);
     });
     observer.observe(root, { subtree: true, attributes: true, attributeFilter: ["class", "aria-current"] });
-    return function cleanup() { observer.disconnect(); };
+    return function cleanup() {
+      observer.disconnect();
+      var navigation = root.querySelector("[data-anchor-spec]");
+      if (navigation && typeof navigation._b2bDisconnectAnchorMarker === "function") navigation._b2bDisconnectAnchorMarker();
+    };
   }
 
   global.B2B.components.canonicalAdapter.define({
