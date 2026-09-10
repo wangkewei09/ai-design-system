@@ -23,7 +23,7 @@
 
 ## 页面生产硬边界
 
-- C-02 至 C-51 必须经 `B2B.loadComponents()` / `B2B.renderComponent()` 使用；C-01 是总览，不提供生产 Renderer。
+- C-02 至 C-52 必须经 `B2B.loadComponents()` / `B2B.renderComponent()` 使用；C-01 是总览，不提供生产 Renderer。
 - 调用前读取 `describe()`；只传 `describe().api.props` 声明的字段。不得猜测参数、传 class/HTML/视觉数值或复制 preset 演示数据。
 - 不复制 specimen DOM，不手写近似组件，不覆盖组件内部 CSS，不给内部节点重复绑定交互。
 - Renderer 负责 DOM、组件状态、键盘、焦点、ARIA 和 `b2b:*` 事件；页面只负责布局、业务内容与监听公开事件。

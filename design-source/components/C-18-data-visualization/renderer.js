@@ -8,15 +8,15 @@
     "basic-line", "smooth-line", "step-line",
     "basic-area", "smooth-area", "step-area", "stacked-area", "percent-stacked-area",
     "radar", "sankey", "basic-funnel", "conversion-funnel",
-    "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo"
+    "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo", "metric"
   ];
   var states = ["default", "selected", "loading", "empty", "error", "partial-data", "disabled"];
   var axisTypes = ["basic-column","grouped-column","stacked-column","percent-stacked-column","basic-bar","grouped-bar","stacked-bar","basic-line","smooth-line","step-line","basic-area","smooth-area","step-area","stacked-area","percent-stacked-area","scatter","histogram","heatmap","column-line-combo"];
   var circularTypes = ["rose", "pie", "donut", "nested-donut"];
   var lineTypes = ["basic-line", "smooth-line", "step-line"];
   var areaTypes = ["basic-area", "smooth-area", "step-area"];
-  var vchartTypes = variants.slice();
-  var dataKeys = ["label", "value", "series", "source", "target", "x", "y", "size", "xLabel", "yLabel", "mark", "category"];
+  var vchartTypes = variants.filter(function(type) { return type !== "metric"; });
+  var dataKeys = ["label", "value", "series", "source", "target", "x", "y", "size", "xLabel", "yLabel", "mark", "category", "trend", "change", "description", "unit", "trendTone", "icon", "history"];
   function unique(values) { return values.filter(function (value, index) { return values.indexOf(value) === index; }); }
   function appearancePresetFor(type) {
     if (["rose", "pie", "donut", "nested-donut"].indexOf(type) >= 0) return "growAngle";
@@ -95,6 +95,13 @@
     runtime.assertEnum(props.legend, ["auto", "show", "hide"], "C-18 legend");
     runtime.assertEnum(props.legendPosition, ["top", "bottom", "right"], "C-18 legendPosition");
     runtime.assertEnum(props.toolbar, ["hidden", "standard"], "C-18 toolbar");
+    runtime.assertEnum(props.metricChart, ["none", "area"], "C-18 metricChart");
+    runtime.assert(props.variant === "metric" || props.metricChart === "none", "C-18 metricChart is only configurable for metric");
+    runtime.assertEnum(props.metricLayout, ["overview", "cards", "compact"], "C-18 metricLayout");
+    runtime.assert(props.variant === "metric" || props.metricLayout === "overview", "C-18 metricLayout is only configurable for metric");
+    runtime.assertEnum(props.heatmapPalette, ["blue", "orange"], "C-18 heatmapPalette");
+    runtime.assert(props.variant === "heatmap" || props.heatmapPalette === "blue", "C-18 orange heatmapPalette is only valid for heatmap");
+    runtime.assert(props.variant !== "metric" || props.legend !== "show", "C-18 metric has no legend");
     runtime.assertEnum(props.palette, ["categorical", "sequential"], "C-18 palette");
     runtime.assertEnum(props.axisTitles, ["show", "hide"], "C-18 axisTitles");
     assertString(props.title, "C-18 title", true);
@@ -125,8 +132,25 @@
       } else {
         assertString(item.label, "C-18 data[" + index + "].label", false);
       }
+      var metricFields = ["trend", "change", "description", "unit", "trendTone", "icon", "history"];
+      if (props.variant === "metric") {
+        if (props.metricChart === "area" || item.history !== undefined) {
+          runtime.assert(Array.isArray(item.history) && item.history.length >= 2 && item.history.length <= 120, "C-18 metric history needs 2–120 ordered points");
+          var historyLabels = [];
+          item.history.forEach(function(point) {
+            runtime.assert(point && typeof point === "object" && !Array.isArray(point) && Object.keys(point).every(function(key){return key === "label" || key === "value";}), "C-18 history point accepts only label/value");
+            assertString(point.label, "C-18 history label", false);
+            runtime.assert(typeof point.value === "number" && Number.isFinite(point.value), "C-18 history value must be a finite number");
+            runtime.assert(historyLabels.indexOf(point.label) < 0, "C-18 history labels must be unique"); historyLabels.push(point.label);
+          });
+        }
+        if (item.trendTone !== undefined) runtime.assertEnum(item.trendTone, ["positive", "negative", "neutral"], "C-18 metric trendTone");
+        if (item.icon !== undefined) runtime.assertEnum(item.icon, ["", "visibility", "group", "ads_click", "shopping_bag", "trending_up", "timer", "task_alt", "payments"], "C-18 metric icon");
+        if (item.trend !== undefined) runtime.assertEnum(item.trend, ["none", "up", "down", "flat"], "C-18 metric trend");
+        ["change", "description", "unit"].forEach(function(key) { if (item[key] !== undefined) assertString(item[key], "C-18 metric " + key, true); });
+      } else runtime.assert(metricFields.every(function(key) { return item[key] === undefined; }), "C-18 trend/change/description/unit data fields are only valid for metric");
       if (props.variant === "column-line-combo") runtime.assert(item.mark === "bar" || item.mark === "line", "C-18 combo data[" + index + "].mark must be bar or line");
-      runtime.assert(Number.isFinite(Number(item.value)) && Number(item.value) >= 0, "C-18 data[" + index + "].value must be a non-negative number");
+      runtime.assert(Number.isFinite(Number(item.value)) && (props.variant === "metric" || Number(item.value) >= 0), "C-18 data[" + index + "].value must be a non-negative number");
       if (item.series !== undefined) assertString(item.series, "C-18 data[" + index + "].series", false);
     });
     var series = unique(props.data.map(function (item) { return item.series || "数值"; }));
@@ -163,9 +187,23 @@
       showTotal: false,
       totalLabel: "总和",
       unit: "",
-      palette: "categorical"
+      palette: "categorical",
+      heatmapPalette: "blue",
+      metricLayout: "overview",
+      metricChart: "none"
     },
-    render: function (props, H) { assertProps(props); return H.sourceDataVisualizationFromData(props); },
+    render: function (props, H) {
+      // canonical-adapter escapes strings before render; the metric factory owns
+      // its own escaping. Undo exactly that one adapter pass, preserving literals.
+      function adapterValue(value) {
+        if (typeof value === "string") return value.replace(/&(amp|lt|gt|quot|#39);/g, function(entity) { return {"&amp;":"&", "&lt;":"<", "&gt;":">", "&quot;":'"', "&#39;":"'"}[entity]; });
+        if (Array.isArray(value)) return value.map(adapterValue);
+        if (value && typeof value === "object") { var result = {}; Object.keys(value).forEach(function(key) { result[key] = adapterValue(value[key]); }); return result; }
+        return value;
+      }
+      if (props.variant === "metric") props = adapterValue(props);
+      assertProps(props); return H.sourceDataVisualizationFromData(props);
+    },
     bind: function (root, props) {
       var source = global.B2BDesignSource.componentFactories || global.B2BDesignSource.componentSpecimenHelpers;
       return source.bindDataVisualization(root, {
@@ -181,7 +219,7 @@
       if (!root.querySelector(".c18-header") || !root.querySelector(".c18-heading")) errors.push("C-18 title/description anatomy missing");
       if (!root.querySelector("[data-chart-frame]")) errors.push("C-18 graphic frame anatomy missing");
       var usesVChart = vchartTypes.indexOf(props.variant) >= 0;
-      if (!usesVChart && !root.querySelector(".c18-tooltip[role=tooltip]")) errors.push("C-18 tooltip anatomy missing");
+      if (props.variant === "metric" && root.querySelector(".c18-tooltip,[role=tooltip]")) errors.push("C-18 metric must not render a tooltip");
       if (!root.querySelector("[data-chart-mark]")) errors.push("C-18 mark anatomy missing");
       if (usesVChart) {
         var vchartHost = root.querySelector('[data-vchart][data-vchart-kind="' + props.variant + '"][data-vchart-version="2.1.6"]');
@@ -199,6 +237,7 @@
         if (funnelSpec) {
           var computed = global.getComputedStyle(root);
           var expectedPalette = props.palette === "sequential" ? (props.variant === "heatmap" ? ["--b2b-blue-50", "--b2b-blue-300", "--b2b-blue-600", "--b2b-blue-900"].map(function (token) { return computed.getPropertyValue(token).trim(); }) : [1,2,3,4,5].map(function (index) { return computed.getPropertyValue("--b2b-chart-funnel-" + index).trim(); }).concat([500,300,100].map(function (step) { return computed.getPropertyValue("--b2b-blue-" + step).trim(); }))) : [1,2,3,4,5,6,7,8].map(function (index) { return computed.getPropertyValue("--b2b-chart-" + index).trim(); });
+          if (props.variant === "heatmap") expectedPalette = [1,2,3,4].map(function(step) { return computed.getPropertyValue("--c18-heat-" + props.heatmapPalette + "-" + step).trim(); });
           if (props.variant === "column-line-combo") expectedPalette = props.palette === "sequential" ? [expectedPalette[0], expectedPalette[3], expectedPalette[6]].concat(expectedPalette.slice(1, 3), expectedPalette.slice(4, 6), expectedPalette.slice(7)) : [expectedPalette[0], expectedPalette[1], expectedPalette[4]].concat(expectedPalette.slice(2, 4), expectedPalette.slice(5));
           var actualPalette = funnelSpec.color && funnelSpec.color.range || [];
           if (!actualPalette.length || actualPalette.some(function (color, index) { return color !== expectedPalette[index % expectedPalette.length]; })) errors.push("C-18 " + props.variant + " palette token range mismatch");
@@ -220,6 +259,30 @@
         }
         if (root.querySelector(".c18-svg")) errors.push("C-18 " + props.variant + " retained legacy SVG drawing");
       } else if (root.querySelector(".c18-svg")) errors.push("C-18 retained a legacy SVG drawing");
+      if (props.variant === "metric") {
+        if (root.querySelector("[data-metric-layout]").dataset.metricLayout !== props.metricLayout) errors.push("C-18 metric layout mismatch");
+        var areaHosts = root.querySelectorAll("[data-metric-area]");
+        if (areaHosts.length !== (props.metricChart === "area" ? props.data.length : 0)) errors.push("C-18 metric area count mismatch");
+        Array.prototype.forEach.call(areaHosts, function(host) {
+          var spec = host.__c18MetricAreaSpec, history = props.data[Number(host.dataset.metricArea)].history;
+          if (host.dataset.metricAreaReady !== "true" || !host.__c18MetricArea || host.querySelectorAll("canvas").length !== 1) errors.push("C-18 metric area is not ready");
+          if (!spec || spec.type !== "area" || spec.xField !== "label" || spec.yField !== "value" || !spec.data[0].values.every(function(point,index){return history[index] && point.label === history[index].label && point.value === history[index].value;})) errors.push("C-18 metric area history mismatch");
+        });
+        var metricNodes = root.querySelectorAll(".c18-metric");
+        if (metricNodes.length !== props.data.length) errors.push("C-18 metric value anatomy mismatch");
+        props.data.forEach(function(item, index) {
+          var node = metricNodes[index];
+          if (!node || node.dataset.metricTrend !== (item.trend || "none")) { errors.push("C-18 metric trend mismatch"); return; }
+          ["change", "description"].forEach(function(key) {
+            var text = node.querySelector(key === "change" ? ".c18-metric-change-text" : ".c18-metric-description");
+            if ((text ? text.textContent : "") !== (item[key] || "")) errors.push("C-18 metric " + key + " mismatch");
+          });
+          if (!item.change && node.querySelector(".c18-metric-change,.c18-metric-trend")) errors.push("C-18 hidden change retained badge or arrow");
+          if (node.dataset.metricTone !== (item.trendTone || "neutral")) errors.push("C-18 metric tone mismatch");
+          if (Boolean(node.querySelector(".c18-metric-icon")) !== Boolean(item.icon)) errors.push("C-18 metric icon mismatch");
+          if (node.querySelector("small").textContent !== (item.unit === undefined ? props.unit : item.unit)) errors.push("C-18 metric unit mismatch");
+        });
+      }
       if (props.toolbar === "standard" && root.querySelectorAll("[data-viz-toolbar-action]").length !== 3) errors.push("C-18 standard toolbar anatomy mismatch");
       if (axisTypes.indexOf(props.variant) >= 0 && !usesVChart && !root.querySelector(".c18-ticks")) errors.push("C-18 axis/tick anatomy missing");
       if (axisTypes.indexOf(props.variant) >= 0 && !usesVChart && props.axisTitles === "show" && (!root.querySelector(".c18-x-axis-title") || !root.querySelector(".c18-y-axis-title"))) errors.push("C-18 visible axis title anatomy missing");

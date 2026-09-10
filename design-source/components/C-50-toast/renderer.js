@@ -18,6 +18,7 @@
 
   function validateProps(props) {
     runtime.assertEnum(props.variant, variants, "C-50 variant");
+    runtime.assertEnum(props.placement, ["inline", "top-center", "top-right", "bottom-center", "bottom-right"], "C-50 placement");
     runtime.assert(typeof props.text === "string" && props.text.trim(), "C-50 text cannot be empty");
     assertOptionalLabel(props.action, "C-50 action");
     assertOptionalLabel(props.secondAction, "C-50 secondAction");
@@ -35,6 +36,7 @@
   components.canonicalAdapter.define({
     id: "C-50",
     name: "toast",
+    rawProps: true,
     styles: ["C-50-toast/styles.css", "C-02-basic-button/styles.css"],
     interactive: false,
     defaults: {
@@ -45,7 +47,8 @@
       closable: true,
       multiline: false,
       showIcon: true,
-      duration: 4000
+      duration: 4000,
+      placement: "inline"
     },
     render: function renderToast(props, helpers) {
       validateProps(props);
@@ -56,7 +59,8 @@
         secondAction: props.secondAction,
         closable: props.closable,
         multiline: props.multiline,
-        icon: props.showIcon
+        icon: props.showIcon,
+        placement: props.placement
       });
     },
     bind: function bindToast(root, props) {
@@ -65,11 +69,15 @@
     update: function rejectToastUpdate() {
       runtime.assert(false, "C-50 toast does not support update(); destroy and recreate the instance");
     },
-    validate: function validateToast(root, props) {
+    validate: function validateToast(owner, props) {
       var errors = [];
+      var root = owner.matches(".source-toast-owner") ? (document.getElementById(owner.getAttribute("aria-owns")) || owner.querySelector("[data-source-toast]")) : owner;
+      if (!root) return ["C-50 surface missing"];
+      if (props.placement !== "inline" && owner.dataset.toastPlacement !== props.placement) errors.push("C-50 placement owner mismatch");
+      if (owner.getAttribute("aria-owns") && (!root.parentElement || root.parentElement.dataset.toastViewport !== props.placement || root.parentElement.parentElement !== document.body)) errors.push("C-50 viewport portal ownership mismatch");
       var sourceKind = props.variant === "information" ? "info" : props.variant;
       var text = root.querySelector(":scope > [data-source-toast-text]");
-      var actions = root.querySelectorAll(":scope > [data-source-toast-action]");
+      var actions = root.querySelectorAll(":scope > [data-source-toast-actions] > [data-source-toast-action]");
       var close = root.querySelector(":scope > [data-source-toast-close]");
       var expectedActions = Number(Boolean(props.action)) + Number(Boolean(props.secondAction));
       if (!root.matches(".toast-spec.source-toast[data-source-toast][role='status'][aria-live='polite']")) errors.push("C-50 root must preserve canonical toast anatomy");

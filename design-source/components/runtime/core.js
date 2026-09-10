@@ -6,7 +6,7 @@
   var definitions = Object.create(null);
   var scriptUrl = document.currentScript && document.currentScript.src ? document.currentScript.src : document.baseURI;
   var componentsBaseUrl = new URL("../", scriptUrl);
-  var sourceVersion = "3.3.96-c18-vchart-all-c29-transfer-v7-c30-range-scroll-v2-c32-avatar-v13-c34-full";
+  var sourceVersion = "c52-welcome-bottom-v10-c01-media-20260909-v2-c48-notification-20260908-v1-c50-surface-20260908-v1-c51-progress-20260908-v1-c50-position-20260908-v2-c49-notice-20260908-v1-c47-sizes-20260908-v1-3.3.96-c18-vchart-all-c29-transfer-v7-c30-range-scroll-v2-c32-avatar-v13-c34-full";
   var apiProtocolVersion = "1.0.0";
   var stylePromises = Object.create(null);
   var sequence = 0;

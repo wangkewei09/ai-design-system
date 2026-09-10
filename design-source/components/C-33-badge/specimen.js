@@ -214,7 +214,7 @@
         '<article class="badge-chat-card"><span class="badge-chat-avatar">W</span><span><strong>Wen Ming</strong><small>Text messages · Buzzed Xiao Lv</small></span>' + sourceBadge({ variant: "corner", cornerShape: "triangle" }) + '</article>' +
         '<article class="badge-article-card">' + sourceBadge({ variant: "corner", cornerShape: "rectangle" }) + '<strong>Commercialization · Strategy and Development</strong><small>Tools that support the best</small></article>' +
         '<article class="badge-article-card is-image">' + sourceBadge({ variant: "corner", cornerShape: "flag" }) + '<strong>UX Designers</strong><small>Tools that support the best</small></article>' +
-        '<div class="badge-list-corners"><p><span class="badge-list-logo">' + icon("menu") + '</span><span><strong>Design Documentation/Lark Main</strong><small>Zheng Ying</small></span><i class="source-corner-badge is-rectangle"></i></p><p><span class="badge-list-logo is-green">' + icon("table_view") + '</span><span><strong>Interview Duty Schedule</strong><small>Ma Zhiyuan</small></span><i class="source-corner-badge is-rectangle"></i></p></div>' +
+        '<div class="badge-list-corners"><p><span class="badge-list-logo">' + icon("menu") + '</span><span><strong>Design Documentation/System Main</strong><small>Zheng Ying</small></span><i class="source-corner-badge is-rectangle"></i></p><p><span class="badge-list-logo is-green">' + icon("table_view") + '</span><span><strong>Interview Duty Schedule</strong><small>Ma Zhiyuan</small></span><i class="source-corner-badge is-rectangle"></i></p></div>' +
       "</div>";
     }
 

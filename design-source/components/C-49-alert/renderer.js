@@ -66,6 +66,7 @@
   global.B2B.components.canonicalAdapter.define({
     id: "C-49",
     name: "alert",
+    rawProps: true,
     styles: ["C-49-alert/styles.css", "C-02-basic-button/styles.css"],
     defaults: {
       variant: "warning",
@@ -92,7 +93,7 @@
       var text = content && content.querySelector(":scope > p");
       var icon = root.querySelector(":scope > .alert-status-icon");
       var close = root.querySelector(':scope > button[aria-label="关闭"]');
-      var inlineAction = root.querySelector(":scope > .b2b-button");
+      var inlineAction = root.querySelector(":scope > div > .b2b-button");
       var footerAction = root.querySelector(":scope > div > footer .b2b-button");
       var action = inlineAction || footerAction;
       if (!root.matches(".alert-spec.source-alert")) errors.push("C-49 root must preserve alertSpec anatomy");

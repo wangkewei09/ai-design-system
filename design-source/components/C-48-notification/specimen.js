@@ -18,12 +18,11 @@
         ], "根据消息量、停留时间、用户操作和动作目标选择组件，不以视觉偏好替代语义") + row("组成要素 · 基础样式", [
           cell("1 · 图标", notificationSpec({ title: "Message", text: "帮助快速识别属性类别。" })),
           cell("2 · 内容", notificationSpec({ title: "Message", text: "简洁、清晰、直观的文本或图片内容。", icon: false })),
-          cell("3 · 标签", notificationSpec({ title: "Message", text: "标签颜色强化类别。", tag: "category" })),
-          cell("4 · 标题（可选）", notificationSpec({ title: "Message", text: "消息类型的概括总结。" })),
-          cell("5 · 按钮（可选）", notificationSpec({ title: "Message", text: "建议 1–2 个表意明确的按钮。", primary: "Main button", secondary: "Secondary" })),
-          cell("6 · 关闭（可选）", notificationSpec({ title: "Message", text: "关闭通知。" }))
+          cell("3 · 标题（可选）", notificationSpec({ title: "Message", text: "消息类型的概括总结。" })),
+          cell("4 · 按钮（可选）", notificationSpec({ title: "Message", text: "建议 1–2 个表意明确的按钮。", primary: "Main button", secondary: "Secondary" })),
+          cell("5 · 关闭（可选）", notificationSpec({ title: "Message", text: "关闭通知。" }))
         ]) + row("组成要素 · 自定义类通知", [
-          cell("标签 + 关闭 + 容器 + 内容/操作区", notificationSpec({ custom: true, title: false, text: "", tag: "category" }))
+          cell("关闭 + 容器 + 内容/操作区", notificationSpec({ custom: true, title: false, text: "" }))
         ], "自定义内容仍限制在通知容器内，保留明确关闭方式") + row("控件类型 · 基础样式", [
           cell("基础文字通知", notificationSpec({ title: "Message" })),
           cell("基础文字通知（带操作）", notificationSpec({ title: "Message", primary: "Main button" })),
@@ -36,7 +35,7 @@
           cell("右侧滑出", '<div class="notification-motion-demo is-enter">' + notificationSpec({ title: "Slide from right" }) + "</div>"),
           cell("默认 4 秒自动消失", '<div class="notification-auto-demo"><button class="b2b-button is-primary" type="button" data-notification-launch>显示通知</button><span data-notification-host></span></div>'),
           cell("需要交互 · 手动关闭", notificationSpec({ title: "Action required", text: "此通知不会自动关闭。", primary: "Main button" }))
-        ], "支持自定义不显示图标、不自动关闭；进入和退出仅改变透明度与水平位移") + row("使用场景", [
+        ], "支持自定义不显示图标、不自动关闭；进入从右侧滑入，退出淡出并收起高度") + row("使用场景", [
           cell("系统推送", notificationSpec({ title: "System message", text: "A complex event needs your attention." })),
           cell("明确告知用户", notificationSpec({ title: "Task result", text: "The async task has completed.", primary: "View result" })),
           cell("图标 + 描述 + 确认操作", notificationSpec({ kind: "warning", title: "Please confirm", text: "Review this message before continuing.", primary: "Confirm" }))
@@ -51,14 +50,16 @@
           cell("Warning · O500", notificationSpec({ kind: "warning", title: "Warning" })),
           cell("Error · R500", notificationSpec({ kind: "error", title: "Error" }))
         ], "基础场景使用蓝色；成功使用绿色；重要提醒使用橙色；加急或紧急且通常需操作时使用红色") + row("无图标与自定义样式", [
-          cell("无图标 · 标签使用基本配色", notificationSpec({ icon: false, tag: "Message", title: "Message" })),
+          cell("无图标通知", notificationSpec({ icon: false, title: "Message" })),
           cell("关闭按钮 · 16 × 16px", notificationSpec({ title: "Message", text: "Close control" })),
-          cell("自定义区域 · 四周 24px", notificationSpec({ custom: true, title: "Custom", text: "", tag: "category" }))
+          cell("自定义区域 · 四周 24px", notificationSpec({ custom: true, title: "Custom", text: "" }))
         ]);
   }
 
   var docsApi = D.componentApiDocs;
   var docsRevision = 0;
+  var docsObserver = null;
+  var mountedDocs = null;
   var variants = [
     { value: "information", label: "Information", category: "常规状态" },
     { value: "success", label: "Success", category: "常规状态" },
@@ -101,10 +102,11 @@
       variant: selection.variant,
       title: title,
       text: text,
-      tag: selection.tag === "shown" ? "系统" : "",
       primary: primary,
       secondary: secondary,
-      closable: selection.closable === "yes"
+      closable: selection.closable === "yes",
+      placement: selection.placement,
+      duration: Number(selection.duration)
     };
     var titleLabel = title === false ? "无标题" : "有标题";
     var messageLabel = { standard: "标准正文", long: "多行正文", empty: "无正文" }[selection.message];
@@ -115,16 +117,16 @@
       description: variantDescriptions[selection.variant] + " Hover / Focus 通过真实指针与键盘操作到达；关闭和操作只通过公开 b2b:* 事件上报。",
       interaction: props.closable
         ? "点击或用 Enter / Space 激活关闭按钮，触发一次 b2b:notification-close 并执行源退场动效；操作按钮触发 b2b:notification-action。"
-        : "持续通知不渲染关闭按钮；可见操作按钮仍通过 Enter / Space 触发 b2b:notification-action。",
+        : "通知将在所选时间后自动消失；悬停或键盘聚焦时暂停，离开后继续。",
       props: props,
-      parameterKeys: ["variant", "title", "text", "tag", "primary", "secondary", "closable"]
+      parameterKeys: ["variant", "title", "text", "primary", "secondary", "closable", "placement", "duration"]
     };
   }
 
   var docsConfig = {
     id: "C-48",
     title: "Notification 通知提醒框",
-    introduction: "用于系统推送、复杂信息与跨区域异步结果。Renderer 复用 H.notificationSpec 的真实 DOM、C-48 样式与共享关闭交互；页面只提供业务文案并监听公开事件。",
+    introduction: "用于系统推送、复杂信息与跨区域异步结果。支持右上、右下显示；从右侧滑入，淡出并收起后退场。可设置自动消失时间，或保留关闭按钮持续显示。",
     categories: [
       { name: "常规状态", description: "Information 与 Success 表达中性推送和成功结果。" },
       { name: "需要注意", description: "Warning 与 Error 表达需关注、需处理或失败结果。" },
@@ -137,14 +139,22 @@
       { key: "variant", label: "类型", options: variants },
       { key: "title", label: "标题", options: [{ value: "shown", label: "显示" }, { value: "hidden", label: "隐藏" }] },
       { key: "message", label: "正文", options: [{ value: "standard", label: "标准" }, { value: "long", label: "多行" }, { value: "empty", label: "无正文" }] },
-      { key: "tag", label: "标签", options: [{ value: "none", label: "无标签" }, { value: "shown", label: "显示标签" }] },
       { key: "actions", label: "操作", options: [{ value: "none", label: "无操作" }, { value: "primary", label: "单操作" }, { value: "dual", label: "双操作" }] },
-      { key: "closable", label: "关闭", note: "Hover / Focus 请直接操作组件", options: [{ value: "yes", label: "Closable" }, { value: "no", label: "Persistent" }] }
+      { key: "closable", label: "关闭", options: [{ value: "yes", label: "可关闭" }, { value: "no", label: "无关闭" }] },
+      { key: "placement", label: "出现位置", options: [{ value: "top-right", label: "右上" }, { value: "bottom-right", label: "右下" }] },
+      { key: "duration", label: "消失时间", note: "悬停或键盘聚焦时暂停；重复点击选项可重新显示", options: [{ value: "4000", label: "4 秒" }, { value: "6000", label: "6 秒" }, { value: "8000", label: "8 秒" }, { value: "0", label: "持续显示" }] }
     ],
-    initialSelection: { variant: "information", title: "shown", message: "standard", tag: "none", actions: "none", closable: "yes" },
+    initialSelection: { variant: "information", title: "shown", message: "standard", actions: "none", closable: "yes", placement: "top-right", duration: "0" },
     variantCoverage: variants.map(function (item) { return item.value; }),
+    normalizeSelection: function (selection, changedKey) {
+      if (selection.closable === "no" && selection.duration === "0") {
+        if (changedKey === "duration") selection.closable = "yes";
+        else selection.duration = "4000";
+      }
+      return selection;
+    },
     resolveSelection: resolveSelection,
-    events: ["b2b:notification-close", "b2b:notification-action"],
+    events: ["b2b:notification-close", "b2b:notification-action", "b2b:notification-dismiss"],
     slotSelector: "#notification-slot"
   };
 
@@ -154,6 +164,8 @@
     if (root.closest && root.closest('[data-component-api-docs-id="C-48"]')) return Promise.resolve([]);
     var card = root.matches && root.matches('article[data-component-card="C-48"]') ? root : root.querySelector && root.querySelector('article[data-component-card="C-48"]');
     if (!card) return Promise.resolve([]);
+    if (docsObserver) docsObserver.disconnect();
+    if (mountedDocs) docsApi.destroy(mountedDocs);
     var preview = card.querySelector(":scope > .component-preview");
     if (!preview) return Promise.resolve([]);
     docsRevision += 1;
@@ -166,8 +178,24 @@
     preview.hidden = true;
     preview.insertAdjacentHTML("afterend", docsApi.markup(docsConfig));
     var docs = preview.nextElementSibling;
+    mountedDocs = docs;
+    docsObserver = new MutationObserver(function () {
+      if (docs.isConnected) return;
+      docsApi.destroy(docs);
+      if (mountedDocs === docs) {
+        docsObserver.disconnect();
+        docsObserver = null;
+        mountedDocs = null;
+      }
+    });
+    docsObserver.observe(document.body, { childList: true, subtree: true });
     return docsApi.mount(docsConfig, docs).then(function (result) {
-      return current === docsRevision ? result : [];
+      if (current !== docsRevision || !docs.isConnected) {
+        if (result && result.instance) result.instance.destroy();
+        docsApi.destroy(docs);
+        return [];
+      }
+      return result;
     });
   }
 

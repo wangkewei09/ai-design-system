@@ -34,9 +34,9 @@
           cell("关闭始终最右", alertSpec({ text: "Closing does not affect page operation.", action: "Action" }))
         ], "链接与普通文本混排；文字按钮文案必须清楚传达系统将执行的操作") + row("自定义 Icon", [
           cell("Info · function/info-500", alertSpec({ kind: "info", customIcon: "help" })),
-          cell("Success · function/success-500", alertSpec({ kind: "success", customIcon: "task_alt" })),
+          cell("Success · function/success-500", alertSpec({ kind: "success", customIcon: "verified" })),
           cell("Error · function/danger-500", alertSpec({ kind: "error", customIcon: "cancel" })),
-          cell("Warning · function/warning-500", alertSpec({ kind: "warning", customIcon: "priority_high" })),
+          cell("Warning · function/warning-500", alertSpec({ kind: "warning", customIcon: "report" })),
           cell("多色图标 · 保留原显示", alertSpec({ kind: "info", customIcon: "deployed_code" }))
         ]) + row("位置说明", [
           cell("站点级 · Header 上方并下推内容", '<div class="alert-site-demo">' + alertSpec({ kind: "warning", text: "The system is expected to enter maintenance at 22:00–24:00." }) + '<header>Product Header</header><main>Page content</main></div>'),
@@ -103,7 +103,7 @@
       : meta.text;
     var action = selection.action === "none" ? null : selection.action === "separate" ? "立即处理" : selection.action === "follow" ? "了解更多" : "查看详情";
     var icon = selection.icon === "custom"
-      ? { information: "help", success: "task_alt", warning: "priority_high", error: "cancel" }[selection.variant]
+      ? { information: "help", success: "verified", warning: "report", error: "cancel" }[selection.variant]
       : null;
     var props = {
       variant: selection.variant,
@@ -118,7 +118,7 @@
     return {
       category: meta.category,
       label: variantOptions.find(function (item) { return item.value === selection.variant; }).label + " · " + ({ standard: "标准正文", title: "标题 + 正文", long: "长文本" }[selection.content]) + " · " + ({ none: "无操作", inline: "行内操作", separate: "独立操作行", follow: "跟随文本" }[selection.action]),
-      description: meta.text + " 尺寸与 disabled 未获得 canonical source 证据，不作为公开参数；Hover / Focus / Pressed 通过真实控件操作到达。",
+      description: "提示始终与所在容器等宽。图标与关闭按钮对齐首行；单行操作靠右，多行、带标题或空间不足时，操作自动另起一行并与正文左对齐。居中内容保持单行，空间不足时省略，悬停可查看完整文本。",
       interaction: action ? "点击或键盘激活文字操作触发一次 b2b:alert-action；关闭触发一次 b2b:alert-close，并由 canonical interaction 完成 dismiss。" : "关闭按钮支持点击、Enter 与 Space，并由 canonical interaction 完成 dismiss。",
       props: props,
       parameterKeys: parameterKeys.slice()
@@ -128,7 +128,7 @@
   var docsConfig = {
     id: "C-49",
     title: "Alert 常驻提示",
-    introduction: "用于在相关内容附近持续展示说明、成功结果、风险或异常。Renderer 复用 canonical alertSpec 与共享关闭交互，页面只提供业务文案并监听 b2b:alert-action / close。",
+    introduction: "在相关内容附近持续展示说明、成功结果、风险或异常。站点提示位于顶部栏上方，页面提示位于标题下方，模块提示紧邻相关内容；均随容器铺满宽度、高度由内容撑开，不自动消失。",
     categories: [
       { name: "说明与状态", description: "客观说明规范、条件或当前状态，不打断用户任务。" },
       { name: "结果反馈", description: "持续展示已完成结果，并可提供后续查看操作。" },
@@ -142,10 +142,10 @@
     controlGroups: [
       { key: "variant", label: "语义", options: variantOptions },
       { key: "content", label: "内容", options: [{ value: "standard", label: "标准正文" }, { value: "title", label: "标题 + 正文" }, { value: "long", label: "长文本" }] },
-      { key: "action", label: "操作", options: [{ value: "none", label: "无操作" }, { value: "inline", label: "行内操作" }, { value: "separate", label: "独立操作行" }, { value: "follow", label: "跟随文本" }] },
+      { key: "action", label: "操作", options: [{ value: "none", label: "无操作" }, { value: "inline", label: "右侧操作 · 自动换行" }, { value: "separate", label: "独立操作行" }, { value: "follow", label: "跟随文本" }] },
       { key: "alignment", label: "对齐", options: [{ value: "start", label: "左对齐" }, { value: "center", label: "居中" }] },
       { key: "closable", label: "关闭", options: [{ value: "yes", label: "可关闭" }, { value: "no", label: "不可关闭" }] },
-      { key: "icon", label: "图标", note: "Hover / Focus 请直接操作组件", options: [{ value: "semantic", label: "语义图标" }, { value: "custom", label: "自定义图标" }] }
+      { key: "icon", label: "图标", note: "语义图标与自定义图标均采用 20px 面性样式；纯色随提示类型变化", options: [{ value: "semantic", label: "语义图标" }, { value: "custom", label: "自定义图标" }] }
     ],
     initialSelection: { variant: "warning", content: "standard", action: "inline", alignment: "start", closable: "yes", icon: "semantic" },
     variantCoverage: variantOptions.map(function (item) { return item.value; }),

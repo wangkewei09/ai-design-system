@@ -51,7 +51,8 @@
     ["C-48", "notification", "Notification"],
     ["C-49", "alert", "Alert"],
     ["C-50", "toast", "Toast"],
-    ["C-51", "progress", "Progress"]
+    ["C-51", "progress", "Progress"],
+    ["C-52", "ai-chat", "AI聊天框"]
   ].map(function (entry) {
     return {
       id: entry[0],

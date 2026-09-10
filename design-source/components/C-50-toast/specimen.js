@@ -94,7 +94,6 @@
   function normalizeSelection(selection, changedKey) {
     if (selection.variant === "loading") {
       selection.dismiss = "persistent";
-      selection.actions = selection.actions === "two" ? "one" : selection.actions;
     }
     if (selection.actions !== "none" && selection.dismiss === "timer-short") selection.dismiss = "timer-long";
     if (changedKey === "dismiss" && selection.dismiss === "persistent" && selection.variant !== "loading") selection.close = "yes";
@@ -108,12 +107,12 @@
     var actionable = selection.actions !== "none";
     var duration = selection.dismiss === "persistent" ? 0 : selection.dismiss === "timer-long" || actionable ? 6000 : 4000;
     var text = selection.content === "long"
-      ? "当前操作已经完成，相关记录正在同步到协作成员与历史日志。"
+      ? "当前操作已经完成，相关记录正在同步到协作成员与历史日志。你可以查看处理详情，或在同步结束前撤销本次操作。"
       : selection.variant === "loading" ? "正在同步组件源码…" : "组件参数已更新";
     return {
       category: variant.category,
       label: variant.label + " · " + (selection.actions === "none" ? "无操作" : selection.actions === "one" ? "单操作" : "双操作"),
-      description: "Renderer 复用 H.sourceToast() 的状态图标、文本、按钮与关闭 anatomy；计时、Hover 暂停和离场由 canonical binder 负责。",
+      description: "单行高 40px，两行模式高 60px；图标、文字、操作和关闭对齐首行。提示在页面所选位置出现，鼠标悬停或键盘焦点进入时暂停倒计时。",
       interaction: actionable
         ? "点击文字按钮验证 b2b:toast-action 恰好一次；Hover 暂停自动消失，离开后继续计时。"
         : selection.close === "yes" ? "点击关闭验证离场动效与 b2b:toast-close 恰好一次。" : "等待计时完成并验证 b2b:toast-dismiss 恰好一次。",
@@ -125,16 +124,17 @@
         closable: selection.close === "yes",
         multiline: selection.content === "long",
         showIcon: selection.icon === "yes",
-        duration: duration
+        duration: duration,
+        placement: selection.placement
       },
-      parameterKeys: ["variant", "text", "action", "secondAction", "closable", "multiline", "showIcon", "duration"]
+      parameterKeys: ["variant", "text", "action", "secondAction", "closable", "multiline", "showIcon", "duration", "placement"]
     };
   }
 
   var docsConfig = {
     id: "C-50",
     title: "Toast 临时提示",
-    introduction: "用于短暂反馈即时操作结果。页面只提供声明过的业务文本与操作标签；Renderer 负责语义图标、自动消失、Hover 暂停、关闭动效、ARIA 和公开事件。",
+    introduction: "用于短暂反馈即时操作结果，可选择页面顶部居中、右上、底部居中或右下。信息轻量，不打断当前任务；提供操作时留出足够处理时间。",
     categories: [
       { name: "即时结果", description: "Information 与 Success 用于轻量、可逆或已经完成的操作反馈。" },
       { name: "需要关注", description: "Warning 与 Error 提示后果或失败，并可提供最多两个文字操作。" },
@@ -145,13 +145,14 @@
     controlsHeading: "按维度选择，操作真实 Toast",
     controlGroups: [
       { key: "variant", label: "语义", options: variantOptions },
+      { key: "placement", label: "出现位置", options: [{ value: "top-center", label: "顶部居中" }, { value: "top-right", label: "右上" }, { value: "bottom-center", label: "底部居中" }, { value: "bottom-right", label: "右下" }] },
       { key: "content", label: "内容", options: [{ value: "short", label: "单行短文本" }, { value: "long", label: "两行长文本" }] },
       { key: "actions", label: "操作", options: [{ value: "none", label: "无操作" }, { value: "one", label: "一个操作" }, { value: "two", label: "两个操作" }] },
       { key: "dismiss", label: "消失规则", note: "Hover 请直接停留在真实 Toast 上", options: [{ value: "timer-short", label: "4 秒" }, { value: "timer-long", label: "6 秒" }, { value: "persistent", label: "持续显示" }] },
       { key: "close", label: "关闭", options: [{ value: "yes", label: "可关闭" }, { value: "no", label: "无关闭" }] },
       { key: "icon", label: "图标", options: [{ value: "yes", label: "显示" }, { value: "no", label: "隐藏" }] }
     ],
-    initialSelection: { variant: "information", content: "short", actions: "none", dismiss: "persistent", close: "yes", icon: "yes" },
+    initialSelection: { variant: "information", content: "short", actions: "none", dismiss: "persistent", close: "yes", icon: "yes", placement: "top-center" },
     variantCoverage: variantOptions.map(function (item) { return item.value; }),
     normalizeSelection: normalizeSelection,
     isSelectionAllowed: isSelectionAllowed,
@@ -182,7 +183,12 @@
     preview.insertAdjacentHTML("afterend", docsApi.markup(docsConfig));
     var docs = preview.nextElementSibling;
     return docsApi.mount(docsConfig, docs).then(function (result) {
-      return current === docsRevision ? result : [];
+      if (current !== docsRevision || !docs.isConnected) {
+        if (result && result.instance) result.instance.destroy();
+        docsApi.destroy(docs);
+        return [];
+      }
+      return result;
     });
   }
 

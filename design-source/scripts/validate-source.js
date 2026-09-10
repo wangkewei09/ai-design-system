@@ -27,7 +27,7 @@
     var pageEvidence = D.evidence.filter(function (item) { return item.group === "page"; });
     if (designEvidence.length !== 70) errors.push("设计截图应为 70，当前为 " + designEvidence.length);
     if (pageEvidence.length !== 49) errors.push("应用页面截图应为 49，当前为 " + pageEvidence.length);
-    if (D.components.length !== 51) errors.push("组件契约应为 51，当前为 " + D.components.length);
+    if (D.components.length !== 52) errors.push("组件契约应为 52，当前为 " + D.components.length);
     if (D.layouts.length !== 7) errors.push("布局应为 7，当前为 " + D.layouts.length);
     if (D.templates.length !== 14) errors.push("模板应为 14，当前为 " + D.templates.length);
     if (!D.icons || !D.icons.fontFile || !D.icons.codepointsFile) errors.push("图标源缺少字体或 codepoints 声明");
@@ -96,10 +96,10 @@
     D.qualityMatrix = [
       { id: "Q-01", name: "证据审核", scope: D.evidence.length + " 张", passed: D.evidence.every(function (item) { return item.auditStatus === "reviewed"; }), evidence: "Evidence.auditStatus" },
       { id: "Q-02", name: "证据映射", scope: D.coverage.length + " 张", passed: D.coverage.every(function (item) { return item.covered; }), evidence: "Token / Component / Layout / Template / supporting" },
-      { id: "Q-03", name: "组件契约", scope: D.components.length + " 类", passed: D.components.length === 51, evidence: "C-01—C-51" },
+      { id: "Q-03", name: "组件契约", scope: D.components.length + " 类", passed: D.components.length === 52, evidence: "C-01—C-52" },
       { id: "Q-04", name: "布局复刻", scope: D.layouts.length + " 类", passed: D.layouts.every(function (item) { return item.auditStatus === "completed" && item.behavior.length; }), evidence: "L-01—L-07 / 飞书响应式设计规范" },
       { id: "Q-05", name: "模板实现", scope: D.templates.length + " 类", passed: D.templates.every(function (item) { return item.auditStatus === "completed" && item.interactions.length && item.variants && item.variants.length; }), evidence: "T1—T14 / 飞书响应式设计规范 / P-001—P-049 / 用户布局参考" },
-      { id: "Q-06", name: "系统状态", scope: "51 components + 14 templates", passed: D.templates.every(function (item) { return item.states.length >= 3; }), evidence: "states matrices" },
+      { id: "Q-06", name: "系统状态", scope: "52 components + 14 templates", passed: D.templates.every(function (item) { return item.states.length >= 3; }), evidence: "states matrices" },
       { id: "Q-07", name: "可访问性", scope: D.rules.accessibility.length + " 条", passed: D.ruleAudits.filter(function (item) { return item.category === "accessibility"; }).every(function (item) { return item.auditStatus === "reviewed"; }), evidence: "AX rules" },
       { id: "Q-08", name: "Anti-AI", scope: D.rules.antiAI.length + " 条", passed: D.ruleAudits.filter(function (item) { return item.category === "antiAI"; }).every(function (item) { return item.auditStatus === "reviewed"; }), evidence: "AA rules" },
       { id: "Q-09", name: "本地图标源", scope: D.icons.registry.length + " semantic icons", passed: !!(D.icons.fontFile && D.icons.codepointsFile && D.icons.license), evidence: "Material Symbols Outlined" },

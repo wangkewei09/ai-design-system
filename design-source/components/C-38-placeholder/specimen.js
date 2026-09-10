@@ -37,10 +37,10 @@
     return {
       category: selection.variant === "failure" ? "异常占位" : "资源占位",
       label: placeholderLabels[selection.variant] + " · " + selection.size + "px",
-      description: "由 H.sourcePlaceholder() 输出局部资源占位；骨架加载仍由 C-47 负责。",
+      description: "默认使用图片图标，加载失败使用无背景的破图图标；品牌自定义可选择其他图标，统一保持灰色。",
       interaction: "静态语义组件；role=img 与 aria-label 描述缺失资源。",
-      props: { variant: selection.variant, icon: selection.icon, size: Number(selection.size), label: placeholderLabels[selection.variant] },
-      parameterKeys: ["variant", "icon", "size", "label"]
+      props: { variant: selection.variant, icon: selection.variant === "custom" ? selection.icon : selection.variant === "failure" ? "broken_image" : "image", size: Number(selection.size), label: placeholderLabels[selection.variant] },
+      parameterKeys: selection.variant === "custom" ? ["variant", "icon", "size", "label"] : ["variant", "size", "label"]
     };
   }
   var docsConfig = {
@@ -52,9 +52,9 @@
     controlGroups: [
       { key: "variant", label: "类型", options: placeholderVariants.map(function (value) { return { value: value, label: placeholderLabels[value] }; }) },
       { key: "size", label: "尺寸", options: ["24", "36", "48", "64"].map(function (value) { return { value: value, label: value + "px" }; }) },
-      { key: "icon", label: "图标", options: ["image", "broken_image", "description", "person"].map(function (value) { return { value: value, label: value }; }) }
+      { key: "icon", label: "品牌图标", visibleWhen: function (selection) { return selection.variant === "custom"; }, options: ["image", "broken_image", "description", "person"].map(function (value) { return { value: value, label: value }; }) }
     ],
-    initialSelection: { variant: "default", size: "36", icon: "image" }, variantCoverage: placeholderVariants.slice(),
+    initialSelection: { variant: "default", size: "36", icon: "person" }, variantCoverage: placeholderVariants.slice(),
     resolveSelection: resolveSelection, events: [], slotSelector: "#placeholder-slot"
   };
   function mountSpecimen(scope) {

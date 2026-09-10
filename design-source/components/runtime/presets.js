@@ -32,6 +32,7 @@
   }
 
   var presets = {
+    "C-52": {d:"panel",v:{panel:{},sidebar:{}}},
     "C-02": { d: "secondary-gray", v: {
       "primary": {},
       "danger": {},
@@ -194,7 +195,8 @@
       "histogram": c18Preset("histogram", c18Histogram()),
       "heatmap": c18Preset("heatmap", c18Heatmap()),
       "word-cloud": c18Preset("word-cloud", c18Single()),
-      "column-line-combo": c18Preset("column-line-combo", c18Combo())
+      "column-line-combo": c18Preset("column-line-combo", c18Combo()),
+      "metric": Object.assign(c18Preset("metric", [{label:"新增投递",value:123,trend:"up",trendTone:"positive",icon:"visibility",change:"较上期 +12.8%",description:"本月有效投递"},{label:"Offer 发放",value:34,trend:"down",trendTone:"negative",icon:"group",change:"较上期 -3.6%",description:"本月正式录用通知"}]), {legend:"hide"})
     } },
     "C-19": { d: "date-time-range", v: {
       "date": { open: true, value: "2026-07-13", placeholder: "请选择日期", label: "选择日期", disabled: false, error: false, clearable: true, showActions: true, timeSeconds: false },
@@ -323,22 +325,65 @@
       "bordered": { variant: "bordered", arrow: "linear", style: "basic", items: [{ title: "基础信息", body: "这里展示基础信息内容。", expanded: true, disabled: false, loading: false }, { title: "高级设置", body: "这里展示高级配置内容。", expanded: false, disabled: false, loading: false }] },
       "ghost": { variant: "ghost", arrow: "linear", style: "basic", items: [{ title: "无边框折叠项", body: "用于轻量分组内容。", expanded: true, disabled: false, loading: false }, { title: "更多内容", body: "第二段折叠内容。", expanded: false, disabled: false, loading: false }] }
     } },
-    "C-36": { d: "guide", v: {
-      "initial": { tone: "positive", title: "创建第一个项目", description: "从模板开始，或者创建一个空白项目。", primary: "从模板创建", secondary: "创建空白项目", icon: "auto_awesome" },
-      "no-result": { tone: "neutral", title: "没有找到匹配结果", description: "请调整关键词或清除筛选条件。", primary: "清除筛选", icon: "search_off" },
-      "error": { tone: "negative", title: "内容加载失败", description: "请检查网络连接后重试。", primary: "重新加载", secondary: "返回", icon: "cloud_off" },
-      "permission": { tone: "neutral", title: "暂无访问权限", description: "请向项目管理员申请访问权限。", primary: "申请权限", icon: "lock" },
-      "guide": { tone: "positive", title: "开始使用自动化", description: "创建规则后，系统会自动处理符合条件的任务。", primary: "创建自动化", secondary: "查看帮助", icon: "auto_awesome" }
-    } },
+    "C-36": {
+      "d": "no-data",
+      "v": {
+        "no-result": {
+          "variant": "no-result",
+          "size": "standard",
+          "surface": "white",
+          "title": false,
+          "description": "搜索结果为空",
+          "primary": "",
+          "secondary": ""
+        },
+        "permission": {
+          "variant": "permission",
+          "size": "standard",
+          "surface": "white",
+          "title": false,
+          "description": "暂无权限",
+          "primary": "",
+          "secondary": ""
+        },
+        "no-data": {
+          "variant": "no-data",
+          "size": "standard",
+          "surface": "white",
+          "title": false,
+          "description": "暂无数据",
+          "primary": "",
+          "secondary": ""
+        },
+        "deleted": {
+          "variant": "deleted",
+          "size": "standard",
+          "surface": "white",
+          "title": false,
+          "description": "文件已被作废/删除",
+          "primary": "",
+          "secondary": ""
+        },
+        "not-found": {
+          "variant": "not-found",
+          "size": "standard",
+          "surface": "white",
+          "title": false,
+          "description": "404 NOT FOUND",
+          "primary": "",
+          "secondary": ""
+        }
+      }
+    },
     "C-37": { d: "gallery", v: {
       "single": { current: 1, state: "default" },
       "gallery": { current: 2, state: "default" },
       "inline": { current: 1, state: "default" }
     } },
     "C-38": { d: "default", v: {
-      "default": { variant: "default", icon: "image", size: 36, label: "Image unavailable" },
-      "failure": { variant: "failure", icon: "broken_image", size: 48, label: "Resource failed to load" },
-      "custom": { variant: "custom", icon: "image", size: 64, label: "Custom resource placeholder" }
+      "default": { variant: "default", icon: "", size: 36, label: "Image unavailable" },
+      "failure": { variant: "failure", icon: "", size: 36, label: "Resource failed to load" },
+      "custom": { variant: "custom", icon: "person", size: 36, label: "Custom resource placeholder" }
     } },
     "C-39": { d: "confirmation", v: {
       "information": { variant: "information", size: "small", open: true, position: "top", title: "项目说明", content: "当前项目包含 24 个成员和 18 个进行中的任务。", icon: "info", triggerLabel: "查看说明", confirmText: "Confirm", cancelText: "Cancel" },
@@ -393,26 +438,23 @@
       "preferences": { title: "翻译偏好", body: "翻译显示效果", size: "medium", choices: ["仅译文", "原文和译文"], selectedChoice: 0, permissions: ["获得链接的企业用户", "仅协作者", "仅自己"], selectedPermission: "获得链接的企业用户", switches: [{ label: "句首自动大写", description: "翻译后自动大写首字母", checked: true, disabled: false, loading: false }, { label: "语法纠错", description: "自动修正常见语法问题", checked: false, disabled: false, loading: false }], confirmLabel: "保存", cancelLabel: "取消" },
       "subscription": { title: "订阅日历", body: "搜索并选择需要订阅的日历。", size: "medium", searchPlaceholder: "搜索日历", subscriptions: [{ label: "设计团队日历", detail: "产品设计团队", initial: "D", subscribed: false, actionLabel: "订阅", subscribedLabel: "已订阅" }, { label: "市场活动", detail: "品牌中心", initial: "M", subscribed: true, actionLabel: "订阅", subscribedLabel: "已订阅" }, { label: "产品发布计划", detail: "产品团队", initial: "P", subscribed: false, actionLabel: "订阅", subscribedLabel: "已订阅" }], confirmLabel: "完成", cancelLabel: null }
     } },
-    "C-46": { d: "form", v: {
-      "right": { _avatar: true, _tag: true, _operations: true, _tabs: true, _scroll: true, size: "medium", title: "项目详情", description: "查看项目基础信息", body: "当前项目包含 24 个组件与 6 个待验收项。" },
-      "left": { _scroll: true, size: "medium", title: "左侧导航抽屉", body: "用于保留主页面上下文的辅助导航。" },
-      "top": { size: "small", title: "顶部抽屉", body: "顶部方向使用 canonical 固定高度。" },
-      "bottom": { size: "small", title: "底部抽屉", body: "底部方向使用 canonical 固定高度。" },
-      "detail": { _avatar: true, _tag: true, _operations: true, _tabs: true, _scroll: true, size: "large", title: "成员详情", description: "成员资料与最近活动", body: "查看成员所属项目、最近操作与协作状态。" },
-      "form": { _form: true, _scroll: true, size: "medium", title: "编辑项目", description: "修改项目基础信息" }
+    "C-46": { d: "overlay", v: {
+      "overlay": { size: "medium", modal: true, title: "项目详情", body: "查看项目进度与协作信息。" },
+      "push": { size: "small", modal: false, title: "项目评论", body: "在保留页面上下文的同时查看评论。", actions: false }
     } },
     "C-47": { d: "overlay", v: {
       "spinner": { size: "medium", text: "正在加载数据…", layout: "vertical", avatar: true, image: false, inverse: false, neutral: false },
+      "spinner-only": { size: "medium", text: "正在加载数据…", layout: "vertical", avatar: true, image: false, inverse: false, neutral: false },
       "skeleton": { size: "medium", text: "加载中", layout: "profile", avatar: true, image: true, inverse: false, neutral: false },
-      "overlay": { size: "large", text: "正在更新页面内容…", layout: "vertical", avatar: true, image: false, inverse: false, neutral: false }
+      "overlay": { size: "medium", text: "正在更新页面内容…", layout: "vertical", avatar: true, image: false, inverse: false, neutral: false }
     } },
     "C-48": { d: "information", v: {
-      "information": { title: "项目更新完成", text: "已同步 24 个组件及其最新交互规范。", tag: "组件库", primary: "查看详情", secondary: "稍后处理", closable: true },
-      "success": { title: "发布成功", text: "Universe Design System v2.0 已发布。", tag: "", primary: "查看版本", secondary: "", closable: true },
-      "warning": { title: "存在未完成项", text: "还有 3 个组件未完成交互验收。", tag: "", primary: "立即处理", secondary: "稍后提醒", closable: true },
-      "error": { title: "同步失败", text: "无法读取部分组件源码，请检查文件状态。", tag: "", primary: "重试", secondary: "查看日志", closable: true },
-      "without-icon": { title: "系统消息", text: "组件库将在今晚进行维护。", tag: "", primary: "", secondary: "", closable: true },
-      "custom": { title: "自定义通知", text: "", tag: "", primary: "确认", secondary: "取消", closable: true }
+      "information": { title: "项目更新完成", text: "已同步 24 个组件及其最新交互规范。", primary: "查看详情", secondary: "稍后处理", closable: true, duration: 0, placement: "top-right" },
+      "success": { title: "发布成功", text: "Universe Design System v2.0 已发布。", primary: "查看版本", secondary: "", closable: true, duration: 0, placement: "top-right" },
+      "warning": { title: "存在未完成项", text: "还有 3 个组件未完成交互验收。", primary: "立即处理", secondary: "稍后提醒", closable: true, duration: 0, placement: "top-right" },
+      "error": { title: "同步失败", text: "无法读取部分组件源码，请检查文件状态。", primary: "重试", secondary: "查看日志", closable: true, duration: 0, placement: "top-right" },
+      "without-icon": { title: "系统消息", text: "组件库将在今晚进行维护。", primary: "", secondary: "", closable: true, duration: 0, placement: "top-right" },
+      "custom": { title: "自定义通知", text: "", primary: "确认", secondary: "取消", closable: true, duration: 0, placement: "top-right" }
     } },
     "C-49": { d: "warning", v: {
       "information": { title: "信息提示", text: "当前页面使用最新组件规范。", action: "查看规范", closable: true, actionLayout: "inline", alignment: "start", icon: null },
@@ -421,17 +463,17 @@
       "error": { title: "加载失败", text: "组件资源加载失败，请重试。", action: "重新加载", closable: true, actionLayout: "inline", alignment: "start", icon: null }
     } },
     "C-50": { d: "information", v: {
-      "information": { text: "组件参数已更新", action: null, secondAction: null, closable: true, multiline: false, showIcon: true, duration: 4000 },
-      "success": { text: "保存成功", action: null, secondAction: null, closable: true, multiline: false, showIcon: true, duration: 4000 },
-      "warning": { text: "仍有未完成的验收项", action: "查看", secondAction: null, closable: true, multiline: false, showIcon: true, duration: 6000 },
-      "error": { text: "操作失败，请重试", action: "重试", secondAction: null, closable: true, multiline: false, showIcon: true, duration: 6000 },
-      "loading": { text: "正在同步组件源码…", action: null, secondAction: null, closable: false, multiline: false, showIcon: true, duration: 0 }
+      "information": { text: "组件参数已更新", action: null, secondAction: null, closable: true, multiline: false, showIcon: true, duration: 4000, placement: "inline" },
+      "success": { text: "保存成功", action: null, secondAction: null, closable: true, multiline: false, showIcon: true, duration: 4000, placement: "inline" },
+      "warning": { text: "仍有未完成的验收项", action: "查看", secondAction: null, closable: true, multiline: false, showIcon: true, duration: 6000, placement: "inline" },
+      "error": { text: "操作失败，请重试", action: "重试", secondAction: null, closable: true, multiline: false, showIcon: true, duration: 6000, placement: "inline" },
+      "loading": { text: "正在同步组件源码…", action: null, secondAction: null, closable: false, multiline: false, showIcon: true, duration: 0, placement: "inline" }
     } },
     "C-51": { d: "steps", v: {
-      "line": { value: 68, state: "progress", valueLabel: true, steps: 5, label: "线性进度" },
-      "circle": { value: 75, state: "progress", valueLabel: true, steps: 5, label: "圆形进度" },
-      "steps": { value: 60, state: "progress", valueLabel: true, steps: 5, label: "分段进度" },
-      "indeterminate": { value: 40, state: "progress", valueLabel: false, steps: 5, label: "不确定进度" }
+      "line": { value: 68, state: "progress", valueLabel: true, valueSide: "left", steps: 5, label: "线性进度" },
+      "circle": { value: 75, state: "progress", valueLabel: true, valueSide: "left", steps: 5, label: "圆形进度" },
+      "steps": { value: 60, state: "progress", valueLabel: true, valueSide: "left", steps: 5, label: "分段进度" },
+      "indeterminate": { value: 40, state: "progress", valueLabel: false, valueSide: "left", steps: 5, label: "不确定进度" }
     } }
   };
 

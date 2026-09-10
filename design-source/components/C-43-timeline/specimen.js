@@ -115,7 +115,7 @@
       { title: "提交申请", state: "done", time: "2026-08-10 09:30", description: "申请已提交" },
       { title: "主管审批", state: "current", time: "2026-08-10 10:20", description: "等待主管审批" },
       { title: "财务复核", state: "waiting", time: "2026-08-11", description: "尚未开始" },
-      { title: "流程完成", state: "default", time: false, description: "完成后自动通知申请人" }
+      { title: "流程完成", state: "waiting", time: false, description: "完成后自动通知申请人" }
     ],
     validation: [
       { title: "校验通过", state: "success", description: "数据完整" },

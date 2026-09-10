@@ -14,6 +14,10 @@
     return new URL("icons/e10-file-types/", document.baseURI).href;
   })();
 
+  var emptyAssetBase = document.currentScript && document.currentScript.src
+    ? new URL("../C-36-empty-state/assets/", document.currentScript.src).href
+    : new URL("components/C-36-empty-state/assets/", document.baseURI).href;
+
   function icon(name, className) {
     return '<span class="b2b-icon ' + (className || "") + '" aria-hidden="true">' + name + "</span>";
   }
@@ -253,7 +257,7 @@
   }
 
   function textMeetingCard() {
-    return '<div class="text-meeting-reference"><article class="text-meeting-card has-alignment-guide"><button class="text-meeting-expand" type="button" aria-label="展开">' + icon("open_in_full") + '</button><h3>添加主题</h3><div class="text-meeting-fields"><div>' + icon("group_add") + '<span class="is-placeholder">添加联系人、群或邮箱</span></div><div>' + icon("event") + '<span>2024年9月26日　 18:00　–　18:30　 2024年9月26日</span></div><div>' + icon("videocam") + '<span>飞书视频会议</span></div><div>' + icon("meeting_room") + button("添加会议室", "is-text", 'type="button"') + '</div><div>' + icon("location_on") + '<span class="is-placeholder">添加地点</span></div><div>' + icon("event_available") + '<span class="text-meeting-select">无需签到 ' + icon("expand_more") + '</span></div></div>' + button("更多选项", "is-text is-state-hover", 'type="button"') + '<div class="text-meeting-actions">' + button("取消", "", 'type="button"') + button("确定", "is-primary", 'type="button"') + '</div></article></div>';
+    return '<div class="text-meeting-reference"><article class="text-meeting-card has-alignment-guide"><button class="text-meeting-expand" type="button" aria-label="展开">' + icon("open_in_full") + '</button><h3>添加主题</h3><div class="text-meeting-fields"><div>' + icon("group_add") + '<span class="is-placeholder">添加联系人、群或邮箱</span></div><div>' + icon("event") + '<span>2024年9月26日　 18:00　–　18:30　 2024年9月26日</span></div><div>' + icon("videocam") + '<span>System 视频会议</span></div><div>' + icon("meeting_room") + button("添加会议室", "is-text", 'type="button"') + '</div><div>' + icon("location_on") + '<span class="is-placeholder">添加地点</span></div><div>' + icon("event_available") + '<span class="text-meeting-select">无需签到 ' + icon("expand_more") + '</span></div></div>' + button("更多选项", "is-text is-state-hover", 'type="button"') + '<div class="text-meeting-actions">' + button("取消", "", 'type="button"') + button("确定", "is-primary", 'type="button"') + '</div></article></div>';
   }
 
   function contextMenuSpecimen() {
@@ -1524,7 +1528,7 @@
   function sourceNavigationTree(options) {
     var opts = options || {};
     var nodes = opts.nodes || [
-      { label: "Lark wiki", selected: true, children: [{ label: "Getting started" }] },
+      { label: "System Wiki", selected: true, children: [{ label: "Getting started" }] },
       { label: "Old", expanded: true, children: [{ label: "Playground", expanded: true, children: [
         { label: "Suite Service", children: [{ label: "Overview" }] },
         { label: "Link" },
@@ -2157,7 +2161,8 @@
     var loading = Boolean(opts.loading);
     var classes = "source-design-card is-" + (opts.appearance || "bordered") + " is-size-" + (opts.size || "default") + (opts.hoverable ? " is-hoverable" : "");
     var attrs = ' data-card-variant="' + variant + '" aria-busy="' + loading + '"';
-    if (loading) return '<article class="' + classes + ' is-loading"' + attrs + '><div class="card-loading-slot" data-card-slot="loading" role="status" aria-label="内容加载中"></div></article>';
+    // The composed C-47 skeleton owns the single live status; this slot is structural.
+    if (loading) return '<article class="' + classes + ' is-loading"' + attrs + '><div class="card-loading-slot" data-card-slot="loading"></div></article>';
     if (variant === "compact") {
       return '<article class="' + classes + ' is-compact"' + attrs + '><div class="card-compact-person"><span data-card-slot="avatar"></span><span class="card-compact-copy">' + (opts.title || "Username") + '</span></div><span data-card-slot="compact-action" data-card-action="extra"></span></article>';
     }
@@ -2222,10 +2227,22 @@
   function sourcePlaceholder(options) {
     var opts = options || {};
     var variant = opts.variant || "default";
-    return '<div class="source-placeholder is-' + variant + '" style="--placeholder-size:' + Number(opts.size || 36) + 'px" role="img" aria-label="' + (opts.label || (variant === "failure" ? "Resource unavailable" : "Resource placeholder")) + '">' + icon(opts.icon || (variant === "failure" ? "broken_image" : "image")) + "</div>";
+    var glyph = opts.icon || (variant === "failure" ? "broken_image" : "image");
+    if (variant !== "custom" && glyph !== (variant === "failure" ? "broken_image" : "image")) throw new Error("C-38 only custom placeholders accept other icons");
+    return '<div class="source-placeholder is-' + variant + '" style="--placeholder-size:' + Number(opts.size || 36) + 'px" role="img" aria-label="' + (opts.label || (variant === "failure" ? "Resource unavailable" : "Resource placeholder")) + '">' + icon(glyph, "is-filled" + (glyph === "broken_image" ? " is-image-failure" : glyph === "image" ? " is-image-default" : "")) + "</div>";
   }
 
   function emptyStateSpec(options) {
+    // Explicit C-36 variants use extracted Sketch assets. Legacy table callers keep their original path.
+    if (options && options.variant) {
+      var variant = options.variant;
+      var surface = options.surface || "white";
+      var size = options.compact ? "compact" : "standard";
+      if (["no-result", "permission", "no-data", "deleted", "not-found"].indexOf(variant) < 0 || ["white", "gray"].indexOf(surface) < 0) throw new Error("C-36 unsupported Sketch variant or surface");
+      if (variant === "not-found" && size === "compact") throw new Error("C-36 404 illustration is available only in standard size");
+      var image = emptyAssetBase + variant + "-" + surface + "-" + size + ".png";
+      return '<section class="source-empty-state is-sketch is-' + surface + (options.compact ? ' is-compact' : '') + '" data-component-reference="C-36"><div class="source-empty-illustration" aria-hidden="true"><img src="' + image + '" alt="" width="' + (options.compact ? 64 : 128) + '" height="' + (options.compact ? 64 : 128) + '"></div>' + (options.title === false || !options.title ? '' : '<strong>' + options.title + '</strong>') + '<p>' + (options.description || '暂无数据') + '</p><div class="source-empty-actions">' + (options.primary ? button(options.primary, "is-primary") : '') + (options.secondary ? button(options.secondary) : '') + '</div></section>';
+    }
     var opts = options || {};
     var tone = opts.tone || "neutral";
       return '<section class="source-empty-state is-' + tone + (opts.compact ? " is-compact" : "") + (opts.page ? " is-page" : "") + '" data-component-reference="C-36"><div class="source-empty-illustration" aria-hidden="true"><span></span><i></i>' + icon(opts.icon || (tone === "negative" ? "error" : tone === "positive" ? "celebration" : "inbox")) + '</div>' + (opts.title === false ? "" : '<strong>' + (opts.title || "No content") + "</strong>") + '<p>' + (opts.description || "There is no content displayed under the current list.") + '</p><div class="source-empty-actions">' + (opts.primary ? button(opts.primary, "is-primary") : "") + (opts.secondary ? button(opts.secondary) : "") + "</div></section>";
@@ -2966,27 +2983,100 @@
 
   function drawerSpec(options) {
     var opts = options || {};
-    var actions = opts.actions === false ? "" : '<footer class="is-' + (opts.align || "right") + '">' + button(opts.secondary || "Secondary button") + button(opts.primary || "Main button", "is-primary") + "</footer>";
-    var headerExtra = opts.tabs ? '<nav class="drawer-tabs"><button class="is-active">Tab 1</button><button>Tab 2</button><button>Tab 3</button><button>Tab 4</button><button>More</button></nav>' : "";
-    var content = opts.form ? '<div class="drawer-form-demo">' + [1, 2, 3, 4, 5, 6].map(function () { return '<label class="field"><span class="field-label">Untitled ' + icon("info") + '</span>' + input("", "", 'placeholder="Please enter text"') + "</label>"; }).join("") + "</div>" : '<p>' + (opts.body || "Content of side pull window") + "</p>";
-    return '<div class="source-drawer-stage is-' + (opts.mode || "overlay") + '"><div class="drawer-parent"><header>Product name</header><main>Parent window content</main></div><aside class="drawer-spec source-drawer is-' + (opts.size || "small") + '" aria-label="' + (opts.title || "Side pull window title") + '"><header>' + (opts.avatar ? avatarSpec({ text: "A", size: 40 }) : "") + '<span><strong>' + (opts.title || "Side pull window title") + '</strong>' + (opts.tag ? tagSpec({ text: "category", color: "blue" }) : "") + (opts.description ? '<small>' + opts.description + "</small>" : "") + "</span>" + (opts.operations ? '<nav class="drawer-header-actions">' + button("Operation", "is-text") + button("Operation", "is-text") + button("More", "is-text") + "</nav>" : "") + '<button type="button" aria-label="关闭">' + icon("close") + "</button>" + headerExtra + '</header><main class="' + (opts.scroll ? "is-scroll" : "") + '">' + content + "</main>" + actions + "</aside></div>";
+    var modern = opts.rebuilt === true;
+    var mode = opts.mode || "overlay";
+    var modal = opts.modal === undefined ? mode !== "push" : opts.modal;
+    var entries = opts.headerActions || (opts.operations ? [{ id: "edit", label: "编辑" }, { id: "share", label: "分享" }, { id: "copy", label: "复制链接" }, { id: "delete", label: "删除" }] : []);
+    var tabs = Array.isArray(opts.tabs) ? opts.tabs : opts.tabs ? [1,2,3,4,5].map(function (n) { return { id: "tab-"+n, label: "标签 "+n, content: "标签 "+n+" 的内容" }; }) : [];
+    var fields = opts.fields || (opts.form ? [1,2,3,4,5,6].map(function(n){ return { id:"field-"+n, label:"字段 "+n, value:"", placeholder:"请输入" }; }) : []);
+    var title = opts.title || "抽屉标题";
+    var footer = opts.actions === false ? "" : '<footer class="is-' + (opts.align || "right") + '">' + (opts.secondary === "" ? "" : button(opts.secondary || "取消", "", 'data-drawer-action="secondary"')) + button(opts.primary || "确认", "is-primary", 'data-drawer-action="primary"') + '</footer>';
+    var operation = function(item) { return item.icon ? sourceIconButton({icon:item.icon,label:item.label,size:28,tooltip:false,attrs:'data-drawer-header-action="'+item.id+'"'}) : button(item.label, "is-text", 'type="button" data-drawer-header-action="'+item.id+'"'); };
+    var shown = entries.length > 3 ? entries.slice(0,2) : entries;
+    var overflow = entries.length > 3 ? entries.slice(2) : [];
+    var operations = entries.length ? '<nav class="drawer-header-actions" aria-label="抽屉操作">'+shown.map(operation).join("")+(overflow.length ? '<div class="drawer-more"><button class="b2b-button is-text" type="button" data-drawer-more-trigger aria-haspopup="menu" aria-expanded="false">更多'+icon("expand_more")+'</button><div class="drawer-menu" role="menu" hidden>'+overflow.map(function(item){return '<button type="button" role="menuitem" data-drawer-header-action="'+item.id+'">'+item.label+'</button>';}).join("")+'</div></div>':"")+'</nav>' : "";
+    var navigation = tabs.length ? '<div class="drawer-tabs-host" data-drawer-tabs-host></div>' : '';
+    var content = (opts.body ? '<p class="drawer-body-text">'+opts.body+'</p>' : "") + (fields.length ? '<div class="drawer-form-demo">'+fields.map(function(field){return '<label class="field"><span class="field-label">'+field.label+'</span>'+input(field.value||"", "", 'data-drawer-field="'+field.id+'" placeholder="'+(field.placeholder||"请输入")+'"')+'</label>';}).join("")+'</div>':"") + (tabs.length ? '<div class="drawer-panels-host" data-drawer-panels-host></div>' : '');
+    return '<div class="source-drawer-stage is-'+mode+(modern?' is-rebuilt':'')+(modal?' is-modal':' is-nonmodal')+'"><div class="drawer-parent"><header>当前页面</header><main><strong>项目工作台</strong><p>在此查看项目进度，抽屉关闭后继续当前任务。</p>'+button("打开抽屉", "is-primary", 'type="button" data-drawer-open')+'</main></div><aside class="drawer-spec source-drawer is-'+(opts.size||"small")+(modern?' is-entering':'')+'" role="dialog"'+(modal?' aria-modal="true"':'')+' aria-label="'+title+'" tabindex="-1"><header><div class="drawer-heading">'+((opts.avatarText||opts.avatar)?avatarSpec({text:opts.avatarText||"A",size:40,as:"span",label:opts.avatarText||"头像"}):"")+'<div class="drawer-title-content"><div class="drawer-title-line"><strong>'+title+'</strong>'+((opts.tagText||opts.tag)?tagSpec({text:opts.tagText||"进行中",color:"blue",size:"extra-small"}):"")+'</div>'+(opts.description?'<small title="'+opts.description+'">'+opts.description+'</small>':"")+'</div></div><div class="drawer-header-controls">'+operations+(opts.closable===false?'':'<button type="button" class="drawer-close" data-drawer-close aria-label="关闭">'+icon("close")+'</button>')+'</div>'+navigation+'</header><main>'+content+'</main>'+footer+'</aside></div>';
+  }
+
+  // C-46 owns the slide lifecycle; C-41 owns tabs and their panels.
+  function bindDrawer(root, props, emit) {
+    var drawer = root.querySelector('.source-drawer'), previous = document.activeElement;
+    var timer, frame, disposed = false, closed = false, generation = 0, tabsInstance = null;
+    var tabsHost = root.querySelector('[data-drawer-tabs-host]');
+    if (tabsHost) {
+      var tabsApi = window.B2B.components.tabs;
+      tabsApi.describe();
+      tabsInstance = tabsApi.create({variant:'line',size:'medium',panelContainer:root.querySelector('[data-drawer-panels-host]'),activation:'automatic',scrollable:false,overflowItems:[],addable:false,ariaLabel:props.title+'内容',activeId:props.activeTabId || props.tabs[0].id,items:props.tabs.map(function(item){
+        var content=document.createElement('p');content.className='drawer-body-text';content.textContent=item.content || '';
+        return {id:item.id,label:item.label,content:content};
+      })}).mount(tabsHost);
+    }
+    function tabChanged(e){emit('b2b:drawer-tab-change',{id:e.detail.activeId});}
+    if(tabsHost)tabsHost.addEventListener('b2b:tabs-change',tabChanged);
+    function duration(){var style=getComputedStyle(drawer);return Math.max.apply(null,style.transitionDuration.split(',').map(function(v){return parseFloat(v)*(v.trim().endsWith('ms')?1:1000);})) || 0;}
+    function open(){
+      generation++;var ticket=generation;closed=false;clearTimeout(timer);cancelAnimationFrame(frame);
+      drawer.hidden=false;drawer.inert=false;root.classList.remove('is-closed','is-closing');drawer.classList.remove('is-dismissing','is-open');drawer.classList.add('is-entering');
+      window.B2B.components.runtime.ensureStyles(['C-46-drawer/styles.css','C-10-color-picker/styles.css']).then(function(){
+        if(disposed || closed || ticket!==generation)return;
+        drawer.getBoundingClientRect();
+        frame=requestAnimationFrame(function(){if(disposed || closed || ticket!==generation)return;drawer.classList.remove('is-entering');drawer.classList.add('is-open');if(props.modal)drawer.focus({preventScroll:true});});
+      });
+    }
+    function menusOff(){ root.querySelectorAll('.drawer-menu').forEach(function(m){m.hidden=true;}); root.querySelectorAll('[data-drawer-more-trigger]').forEach(function(b){b.setAttribute('aria-expanded','false');}); }
+    function menuOn(group){ menusOff(); group.querySelector('.drawer-menu').hidden=false; group.querySelector('[data-drawer-more-trigger]').setAttribute('aria-expanded','true'); }
+    function close(source){
+      if(closed)return;closed=true;generation++;cancelAnimationFrame(frame);menusOff();
+      drawer.inert=true;drawer.classList.remove('is-entering','is-open');drawer.classList.add('is-dismissing');root.classList.add('is-closing');
+      timer=setTimeout(function(){if(disposed)return;drawer.hidden=true;root.classList.remove('is-closing');root.classList.add('is-closed');
+        var target=previous && previous.isConnected && previous!==document.body ? previous : root.querySelector('[data-drawer-open]');
+        if(target)target.focus({preventScroll:true});emit('b2b:drawer-close',{variant:props.variant,source:source});
+      },duration());
+    }
+    function click(e){
+      var button=e.target.closest('button');
+      if(button && button.hasAttribute('data-drawer-open')){previous=button;open();return;}
+      if(closed)return;
+      if(button && drawer.contains(button)) {
+        if(button.hasAttribute('data-drawer-close'))close('close');
+        else if(button.hasAttribute('data-drawer-action')){var source=button.dataset.drawerAction,values={};root.querySelectorAll('[data-drawer-field]').forEach(function(f){values[f.dataset.drawerField]=f.value;});emit('b2b:drawer-action',{id:source,source:'footer',values:values});close(source);}
+        else if(button.hasAttribute('data-drawer-header-action')){emit('b2b:drawer-action',{id:button.dataset.drawerHeaderAction,source:'header'});menusOff();}
+        else if(button.hasAttribute('data-drawer-more-trigger')){menuOn(button.closest('.drawer-more'));}
+      } else if(!drawer.contains(e.target)) close('outside');
+    }
+    function over(e){ var group=e.target.closest('.drawer-more'); if(group && !group.contains(e.relatedTarget))menuOn(group); }
+    function out(e){var group=e.target.closest('.drawer-more');if(group && !group.contains(e.relatedTarget))menusOff();}
+    function key(e){
+      if(e.key==='Escape'){var group=e.target.closest('.drawer-more');menusOff();if(group)group.querySelector('[data-drawer-more-trigger]').focus();return;}
+      var menuGroup=e.target.closest('.drawer-more');
+      if(menuGroup && ['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();menuOn(menuGroup);var options=Array.from(menuGroup.querySelectorAll('[role=menuitem]'));var index=options.indexOf(e.target);if(options.length)options[e.key==='Home'?0:e.key==='End'?options.length-1:(index+(e.key==='ArrowUp'?-1:1)+options.length)%options.length].focus();return;}
+      if(e.key==='Tab' && props.modal){var focusable=Array.from(drawer.querySelectorAll('button,input,[tabindex="0"]')).filter(function(el){return !el.disabled && el.getClientRects().length;});var first=focusable[0],last=focusable[focusable.length-1];if(!first){e.preventDefault();drawer.focus();}else if(e.shiftKey && (document.activeElement===first || document.activeElement===drawer)){e.preventDefault();last.focus();}else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}}
+    }
+    function pointer(e){if(props.modal && !closed && !drawer.contains(e.target)){e.preventDefault();drawer.focus({preventScroll:true});}}
+    root.addEventListener('pointerdown',pointer);root.addEventListener('click',click);root.addEventListener('mouseover',over);root.addEventListener('mouseout',out);root.addEventListener('keydown',key);
+    open();
+    return function(){disposed=true;generation++;clearTimeout(timer);cancelAnimationFrame(frame);if(tabsHost)tabsHost.removeEventListener('b2b:tabs-change',tabChanged);if(tabsInstance)tabsInstance.destroy();root.removeEventListener('pointerdown',pointer);root.removeEventListener('click',click);root.removeEventListener('mouseover',over);root.removeEventListener('mouseout',out);root.removeEventListener('keydown',key);};
   }
 
   function loadingSpin(options) {
     var opts = options || {};
-    return '<div class="source-loading-spin is-' + (opts.size || "medium") + (opts.layout ? " is-" + opts.layout : "") + (opts.inverse ? " is-inverse" : "") + (opts.neutral ? " is-neutral" : "") + '" data-component-reference="C-47" role="status"><i class="spinner"></i>' + (opts.text === false ? "" : '<span>' + (opts.text || "Description Copy") + "</span>") + "</div>";
+    var noText = opts.variant === "spinner-only" || opts.text === false;
+    var semantics = opts.decorative ? ' aria-hidden="true"' : ' role="status"' + (noText ? ' aria-label="' + (opts.text || "加载中") + '"' : "");
+    return '<div class="source-loading-spin is-' + (opts.size || "medium") + (opts.layout ? " is-" + opts.layout : "") + (opts.inverse ? " is-inverse" : "") + (opts.neutral ? " is-neutral" : "") + '" data-component-reference="C-47"' + semantics + '><i class="spinner" aria-hidden="true"></i>' + (noText ? "" : '<span>' + (opts.text || "Description Copy") + "</span>") + "</div>";
   }
 
   function loadingSkeleton(options) {
     var opts = options || {};
-    return '<div class="source-loading-skeleton is-' + (opts.layout || "profile") + '">' + (opts.avatar !== false ? '<i class="skeleton-avatar"></i>' : "") + '<div><b></b><b></b><b></b></div>' + (opts.image ? '<i class="skeleton-image"></i>' : "") + "</div>";
+    return '<div class="source-loading-skeleton is-' + (opts.layout || "profile") + ' is-' + (opts.size || "medium") + '" role="status" aria-label="' + (opts.text || "加载中") + '">' + (opts.avatar !== false ? '<i class="skeleton-avatar" aria-hidden="true"></i>' : "") + '<div aria-hidden="true"><b></b><b></b><b></b></div>' + (opts.image ? '<i class="skeleton-image" aria-hidden="true"></i>' : "") + "</div>";
   }
 
   function sourceLoading(options) {
     var opts = options || {};
     if (opts.variant === "skeleton") return loadingSkeleton(opts);
     if (opts.variant === "overlay") {
-      return '<div class="source-loading-overlay" role="status" aria-label="' + (opts.label || opts.text || "Loading") + '"><div class="loading-table-lines" aria-hidden="true"><i></i><i></i><i></i></div><span>' + loadingSpin({ size: opts.size, text: opts.text, layout: opts.layout }) + "</span></div>";
+      return '<div class="source-loading-overlay" role="status" aria-label="' + (opts.text || "加载中") + '"><div class="loading-table-lines" aria-hidden="true"><i></i><i></i><i></i></div><span>' + loadingSpin({ size: opts.size, text: opts.text, layout: opts.layout, decorative: true }) + "</span></div>";
     }
     return loadingSpin(opts);
   }
@@ -3005,25 +3095,30 @@
     var body = text ? '<p>' + text + "</p>" : "";
     var customArea = opts.custom ? '<div class="notification-custom-area">The grey area is the content/action area</div>' : "";
     var actions = opts.primary ? '<footer>' + (opts.secondary ? button(opts.secondary) : "") + button(opts.primary, "is-primary") + "</footer>" : "";
-    return '<article class="notification-spec source-notification is-' + kind + (opts.custom ? " is-custom" : "") + (showIcon ? "" : " is-no-icon") + '" role="status">' + (showIcon ? icon(glyph) : "") + '<div>' + (opts.tag ? tagSpec({ text: opts.tag, color: kind === "info" ? "blue" : kind }) : "") + title + body + customArea + actions + '</div>' + (opts.closable === false ? "" : '<button class="notification-close" type="button" aria-label="关闭通知">' + icon("close") + "</button>") + "</article>";
+    var surface = '<article class="notification-spec source-notification is-' + kind + (opts.custom ? " is-custom" : "") + (showIcon ? "" : " is-no-icon") + '" role="status" aria-live="polite">' + (showIcon ? icon(glyph) : "") + '<div>' + title + body + customArea + actions + '</div>' + (opts.closable === false ? "" : '<button class="notification-close" type="button" aria-label="关闭通知">' + icon("close") + "</button>") + "</article>";
+    return opts.placement && opts.placement !== "inline"
+      ? '<div class="source-notification-owner" data-notification-placement="' + opts.placement + '">' + surface + '</div>'
+      : surface;
   }
 
   function alertSpec(options) {
     var opts = options || {};
     var kind = opts.kind || "info";
     var glyph = kind === "success" ? "check_circle" : kind === "warning" ? "error" : kind === "error" ? "cancel" : "info";
-    return '<div class="alert-spec source-alert is-' + kind + (opts.center ? " is-center" : "") + (opts.follow ? " is-follow" : "") + '" role="status">' + icon(opts.customIcon || glyph, "alert-status-icon is-filled") + '<div>' + (opts.title ? '<strong>' + opts.title + "</strong>" : "") + '<p>' + (opts.text !== undefined ? opts.text : "This is the text prompt information.") + (opts.link ? ' <a href="#rules">Text link</a>' : "") + "</p>" + (opts.action && opts.separate ? '<footer>' + button(opts.action, "is-text") + "</footer>" : "") + "</div>" + (opts.action && !opts.separate ? button(opts.action, "is-text") : "") + (opts.closable === false ? "" : '<button type="button" aria-label="关闭">' + icon("close") + "</button>") + "</div>";
+    var title = opts.title || "";
+    var action = opts.action ? button(opts.action, "is-text", 'type="button"') : "";
+    return '<div class="alert-spec source-alert is-' + kind + (opts.center ? " is-center" : "") + (opts.follow ? " is-follow" : "") + (title || opts.separate ? " is-stacked" : "") + (opts.closable === false ? "" : " has-close") + '" role="status">' + icon(opts.customIcon || glyph, "alert-status-icon is-filled") + '<div>' + (title ? '<strong>' + title + "</strong>" : "") + '<p' + (opts.center ? ' title="' + (opts.text || "") + '"' : "") + '>' + (opts.text !== undefined ? opts.text : "This is the text prompt information.") + (opts.link ? ' <a href="#rules">Text link</a>' : "") + "</p>" + (opts.separate && action ? '<footer>' + action + "</footer>" : action) + "</div>" + (opts.closable === false ? "" : '<button type="button" aria-label="关闭">' + icon("close") + "</button>") + "</div>";
   }
 
   function toastSpec(options) {
     var opts = options || {};
     var kind = opts.kind || "info";
-    var glyph = kind === "success" ? "check_circle" : kind === "warning" ? "warning" : kind === "error" ? "error" : kind === "loading" ? "progress_activity" : "info";
+    var glyph = kind === "success" ? "check_circle" : kind === "warning" ? "error" : kind === "error" ? "cancel" : kind === "loading" ? "progress_activity" : "info";
     return '<div class="toast-spec source-toast is-' + kind + (opts.multiline ? " is-multiline" : "") + '" role="status" aria-live="polite" data-source-toast>' +
-      (opts.icon === false ? "" : icon(glyph)) +
+      (opts.icon === false ? "" : icon(glyph, kind === "loading" ? "" : "is-filled")) +
       '<span data-source-toast-text>' + (opts.text || "This is a global prompt for a message") + (opts.link ? ' <a href="#rules">Text link</a>' : "") + "</span>" +
-      (opts.action ? button(opts.action, "is-text", 'type="button" data-source-toast-action="primary"') : "") +
-      (opts.secondAction ? button(opts.secondAction, "is-text", 'type="button" data-source-toast-action="secondary"') : "") +
+      (opts.action ? '<span data-source-toast-actions>' + button(opts.action, "is-text", 'type="button" data-source-toast-action="primary"') +
+        (opts.secondAction ? button(opts.secondAction, "is-text", 'type="button" data-source-toast-action="secondary"') : "") + '</span>' : "") +
       (opts.closable ? '<button type="button" data-source-toast-close aria-label="关闭">' + icon("close") + "</button>" : "") +
       "</div>";
   }
@@ -3032,7 +3127,7 @@
     var opts = options || {};
     var variant = opts.variant || "information";
     var kind = variant === "information" ? "info" : variant;
-    return toastSpec({
+    var markup = toastSpec({
       kind: kind,
       text: opts.text,
       action: opts.action,
@@ -3041,6 +3136,8 @@
       multiline: opts.multiline,
       icon: opts.icon
     });
+    var placement = opts.placement || "inline";
+    return placement === "inline" ? markup : '<div class="source-toast-owner" data-toast-placement="' + placement + '">' + markup + '</div>';
   }
 
   function progressLine(options) {
@@ -3088,7 +3185,7 @@
       case "C-04":
         return '<div class="button-group">' + iconTooltipButton("person", "个人", "is-subtle") + iconTooltipButton("check", "确认", "is-subtle") + iconTooltipButton("settings", "设置", "is-subtle") + "</div>";
       case "C-05":
-        return '<div class="button-group">' + button("不感兴趣", "is-secondary-blue is-pill") + button("下载飞书", "is-primary is-pill") + "</div>";
+        return '<div class="button-group">' + button("不感兴趣", "is-secondary-blue is-pill") + button("下载 System", "is-primary is-pill") + "</div>";
       case "C-06":
         return dropdown('<div class="split-button">' + button("创建日程", "is-primary") + popupButton("", "is-primary", 'data-popup-trigger aria-haspopup="menu" aria-expanded="false" aria-label="更多创建方式"') + "</div>", ["创建会议", "创建提醒", "创建任务"], "split-demo", false);
       case "C-07":
@@ -3119,23 +3216,28 @@
     return '<article class="special-comparison ' + (className || "") + '"><h5>' + title + '</h5><div class="special-comparison-board"><section><strong>未选中</strong>' + unselectedContent + '</section><section><strong>已选态</strong>' + selectedContent + "</section></div></article>";
   }
 
-  function subscriptionCard(selected, calendar) {
-    return '<div class="subscription-card">' + avatarSpec({ text: calendar ? "李" : "L", size: 40, label: calendar ? "李天天" : "Lark Design System", color: calendar ? "var(--b2b-color-action-primary)" : "#111" }) + '<span class="subscription-copy"><b>' + (calendar ? "李天天" : "Lark Design System") + '</b><small>' + (calendar ? "Lark Design—Base Innovation" : "飞书的用户体验设计团队和多个技术团队联合打造的…") + '</small></span>' + specialStateButton(calendar ? "订阅" : "+ 关注", calendar ? "退订" : "取消关注", selected, "neutral", "", "", "is-follow is-secondary-blue") + "</div>";
+  // Source layout slots; only C-01 opts in. Child anatomy is owned by its Renderer.
+  function buttonSceneMedia(options, key, fallback) {
+    return options && options.mediaSlots ? '<span class="c01-scene-media" data-c01-scene-media="' + key + '" aria-busy="true"></span>' : fallback;
   }
 
-  function meetingList(selected) {
-    return '<div class="special-meeting-example"><small class="meeting-status">正在进行</small><div class="special-meeting-list"><div><span class="meeting-glyph">' + icon("video_camera_front") + '</span><span><b>对一下官网需求 <em>外部</em></b><small>14:02 ｜ ID: 345 789 834</small></span>' + specialStateButton("加入", "已加入", selected, "green") + '</div><div><span class="meeting-glyph">' + icon("video_camera_front") + '</span><span><b>分组讨论需求-例会</b><small>02:43 ｜ ID: 245 345 126</small></span>' + specialStateButton("加入", "已加入", selected, "green") + "</div></div></div>";
+  function subscriptionCard(selected, calendar, options) {
+    return '<div class="subscription-card">' + buttonSceneMedia(options, calendar ? "subscription-person" : "subscription-brand", avatarSpec({ text: calendar ? "李" : "S", size: 40, label: calendar ? "李天天" : "System", color: calendar ? "var(--b2b-color-action-primary)" : "#111" })) + '<span class="subscription-copy"><b>' + (calendar ? "李天天" : "System") + '</b><small>' + (calendar ? "System Design · 基础体验" : "System 团队共同维护的设计规范与组件库") + '</small></span>' + specialStateButton(calendar ? "订阅" : "+ 关注", calendar ? "退订" : "取消关注", selected, "neutral", "", "", "is-follow is-secondary-blue") + "</div>";
   }
 
-  function shareToolbar(selected) {
-    return '<div class="special-share-shell"><div class="special-top-toolbar">' + button("高级权限", "", "", "admin_panel_settings") + button("自动化", "", "", "smart_toy") + specialIconButton("通知", false, "blue", "notifications") + specialIconButton("更多", false, "blue", "more_horiz") + specialIconButton("搜索", false, "blue", "search") + specialIconButton("新建", false, "blue", "add") + avatarSpec({ text: "李", size: 32, label: "李天天" }) + '</div><div class="special-share-actions"><span class="color-wheel-dot"></span>' + button("全屏展示", "", "", "present_to_all") + specialStateButton("分享此仪表盘", "已开启分享", selected, "green", "lock", "link", "is-share") + "</div></div>";
+  function meetingList(selected, options) {
+    return '<div class="special-meeting-example"><small class="meeting-status">正在进行</small><div class="special-meeting-list"><div><span class="meeting-glyph">' + icon("video_camera_front") + '</span><span><b>对一下官网需求 ' + buttonSceneMedia(options, "meeting-tag", '<em>外部</em>') + '</b><small>14:02 ｜ ID: 345 789 834' + (options && options.mediaSlots ? '<span class="c01-meeting-record" aria-label="会议纪要">' + icon("description") + '</span>' : '') + '</small></span>' + specialStateButton("加入", "已加入", selected, "green") + '</div><div><span class="meeting-glyph">' + icon("video_camera_front") + '</span><span><b>分组讨论需求-例会</b><small>02:43 ｜ ID: 245 345 126</small></span>' + specialStateButton("加入", "已加入", selected, "green") + "</div></div></div>";
   }
 
-  function weakSelectionCards(selected) {
+  function shareToolbar(selected, options) {
+    return '<div class="special-share-shell"><div class="special-top-toolbar">' + button("高级权限", "", "", "admin_panel_settings") + button("自动化", "", "", "smart_toy") + specialIconButton("通知", false, "blue", "notifications") + specialIconButton("更多", false, "blue", "more_horiz") + (options && options.mediaSlots ? '<span class="c01-scene-divider" aria-hidden="true"></span>' : "") + specialIconButton("搜索", false, "blue", "search") + specialIconButton("新建", false, "blue", "add") + buttonSceneMedia(options, "toolbar-person", avatarSpec({ text: "李", size: 32, label: "李天天" })) + '</div><div class="special-share-actions"><span class="color-wheel-dot"></span>' + button("全屏展示", "", "", "present_to_all") + specialStateButton("分享此仪表盘", "已开启分享", selected, "green", "lock", "link", "is-share") + "</div></div>";
+  }
+
+  function weakSelectionCards(selected, options) {
     return '<div class="weak-selection-stack">' +
-      '<div class="mini-title-card"><span class="weak-leading-icon">' + icon("chevron_left") + '</span><span class="weak-title-main"><span class="weak-inline-title"><b>设计规范：Basic Button 普通按钮</b>' + specialIconButton("置顶", selected, "green", "keep", "keep") + '</span><small>' + icon("folder") + '我的空间 <i class="weak-divider"></i> 已保存到云端</small></span></div>' +
-      '<div class="mini-feed-card"><div class="weak-feed-head">' + avatarSpec({ text: "组", size: 40, label: "产品问题反馈", color: "linear-gradient(135deg,#3370ff,#8756f3)" }) + '<span><b>当前小组是对群进行某种配置的产物，…</b><small>来自：<i>产品问题反馈</i></small></span><span class="weak-actions">' + specialIconButton("分享", false, "blue", "share") + specialIconButton("关注", selected, "blue", "bookmark_border", "bookmark") + specialIconButton("更多", false, "blue", "more_horiz") + '</span></div><div class="weak-feed-person">' + avatarSpec({ text: "梅", size: 40, label: "李梅", color: "var(--b2b-orange-500)" }) + '<span><b>李梅</b><small>4–6 17:56</small></span></div></div>' +
-      '<div class="mini-contact-card"><div class="weak-contact-head">' + avatarSpec({ text: "孙", size: 56, label: "孙九九", color: "var(--b2b-cyan-500)" }) + '<span class="weak-contact-main"><span class="weak-contact-title"><b>孙九九</b>' + icon("lock", "is-danger") + specialIconButton("收藏", selected, "yellow", "star_border", "star") + '</span><small><i class="weak-tag is-gold">内推</i><i class="weak-tag">BAT</i><i class="weak-tag">985</i></small></span><span class="weak-contact-actions">' + button("备注", "is-text is-neutral", "", "edit_note") + button("加入文件夹", "is-text is-neutral", "", "create_new_folder") + specialIconButton("更多", false, "blue", "more_horiz") + '</span></div><div class="weak-contact-meta"><span>' + icon("call") + '+86 136–5656–7878</span><i></i><span>' + icon("mail") + '13656567878@163.com</span></div></div>' +
+      '<div class="mini-title-card">' + buttonSceneMedia(options, "document-back", '<span class="weak-leading-icon">' + icon("chevron_left") + '</span>') + '<span class="weak-title-main"><span class="weak-inline-title"><b>设计规范：Basic Button 普通按钮</b>' + specialIconButton("置顶", selected, "green", "keep", "keep") + '</span><small>' + icon("folder") + '我的空间 <i class="weak-divider"></i> 已保存到云端</small></span></div>' +
+      '<div class="mini-feed-card"><div class="weak-feed-head">' + buttonSceneMedia(options, "feed-group", avatarSpec({ text: "组", size: 40, label: "产品问题反馈", color: "linear-gradient(135deg,#3370ff,#8756f3)" })) + '<span><b>当前小组是对群进行某种配置的产物，…</b><small>来自：<i>产品问题反馈</i></small></span><span class="weak-actions">' + specialIconButton("分享", false, "blue", "share") + specialIconButton("关注", selected, "blue", "bookmark_border", "bookmark") + specialIconButton("更多", false, "blue", "more_horiz") + '</span></div><div class="weak-feed-person">' + buttonSceneMedia(options, "feed-person", avatarSpec({ text: "梅", size: 40, label: "李梅", color: "var(--b2b-orange-500)" })) + '<span><b>李梅</b><small>4–6 17:56</small></span></div></div>' +
+      '<div class="mini-contact-card"><div class="weak-contact-head">' + buttonSceneMedia(options, "contact-person", avatarSpec({ text: "孙", size: 56, label: "孙九九", color: "var(--b2b-cyan-500)" })) + '<span class="weak-contact-main"><span class="weak-contact-title"><b>孙九九</b>' + icon("lock", "is-danger") + specialIconButton("收藏", selected, "yellow", "star_border", "star") + '</span><small>' + buttonSceneMedia(options, "contact-tags", '<i class="weak-tag is-gold">内推</i><i class="weak-tag">BAT</i><i class="weak-tag">985</i>') + '</small></span><span class="weak-contact-actions">' + button("备注", "is-text is-neutral", "", "edit_note") + button("加入文件夹", "is-text is-neutral", "", "create_new_folder") + specialIconButton("更多", false, "blue", "more_horiz") + '</span></div><div class="weak-contact-meta"><span>' + icon("call") + '+86 136–5656–7878</span><i></i><span>' + icon("mail") + '13656567878@163.com</span></div></div>' +
       '</div>';
   }
 
@@ -3151,10 +3253,10 @@
     return '<div class="filter-example"><div class="filter-actions">' + button("字段配置", "is-text is-neutral", "", "settings") + specialStateButton("筛选", "1 筛选", selected, "blue", "filter_alt", "filter_alt", "is-filter is-text is-neutral") + button("分组", "is-text is-neutral", "", "view_list") + button("排序", "is-text is-neutral", "", "sort_by_alpha") + '</div><span></span></div>';
   }
 
-  function buttonSpecialTypes() {
-    var strongScenes = specialComparison("订阅 / 关注", subscriptionCard(false, false) + subscriptionCard(false, true), subscriptionCard(true, false) + subscriptionCard(true, true), "is-subscription");
-    var equalScenes = specialComparison("会议列表功能", meetingList(false), meetingList(true), "is-meeting") + specialComparison("多维表格分享", shareToolbar(false), shareToolbar(true), "is-share");
-    var weakScenes = specialComparison("关注 / 收藏 / 置顶", weakSelectionCards(false), weakSelectionCards(true), "is-weak") + specialComparison("富文本工具栏", richTextToolbar(false), richTextToolbar(true), "is-rich-text") + specialComparison("会议日程状态", meetingInvite(false, false), meetingInvite(true, false) + meetingInvite(true, true), "is-calendar") + specialComparison("表格筛选", filterToolbar(false), filterToolbar(true), "is-filter");
+  function buttonSpecialTypes(options) {
+    var strongScenes = specialComparison("订阅 / 关注", subscriptionCard(false, false, options) + subscriptionCard(false, true, options), subscriptionCard(true, false, options) + subscriptionCard(true, true, options), "is-subscription");
+    var equalScenes = specialComparison("会议列表功能", meetingList(false, options), meetingList(true, options), "is-meeting") + specialComparison("多维表格分享", shareToolbar(false, options), shareToolbar(true, options), "is-share");
+    var weakScenes = specialComparison("关注 / 收藏 / 置顶", weakSelectionCards(false, options), weakSelectionCards(true, options), "is-weak") + (options && options.richText === false ? "" : specialComparison("富文本工具栏", richTextToolbar(false), richTextToolbar(true), "is-rich-text")) + specialComparison("会议日程状态", meetingInvite(false, false), meetingInvite(true, false) + meetingInvite(true, true), "is-calendar") + specialComparison("表格筛选", filterToolbar(false), filterToolbar(true), "is-filter");
     return '<section class="button-special-types"><div class="special-types-intro"><p>在当前按钮类型上进行选中态变化视觉吸引力不足，也可以通过调整选中前后按钮文案，或根据下方常见规律调整增强选中前后的样式对比。</p><p>按钮交互细节（hover、pressed 等）遵循按钮生效前情况。</p></div><div class="special-types-list" aria-label="按钮特殊类型选用规则"><article class="special-type-block"><div class="special-type-summary"><div class="special-type-copy"><h4><i>1.</i> 选中前功能强引导，选中后状态弱展示</h4><blockquote>功能模块优先级较高，选中前需对用户进行强引导，选中后无需引导用户持续关注。</blockquote></div><div class="special-type-style"><strong>选用样式</strong><p><b>默认态：</b>按钮样式引导力强，通常为面性按钮。</p><p><b>已选状态：</b>使用视觉引导力弱化的按钮样式，通常为线性按钮。</p></div></div><div class="special-type-scenes"><strong>场景示例</strong>' + strongScenes + '</div></article><article class="special-type-block"><div class="special-type-summary"><div class="special-type-copy"><h4><i>2.</i> 选中前功能一般引导，选中后状态一般展示</h4><blockquote>功能入口多，选中前采用一般展示按钮样式。选中后仅作为状态展示告知用户。</blockquote></div><div class="special-type-style"><strong>选用样式</strong><p>默认态和选中态样式基本相同，仅进行文案调整。</p></div></div><div class="special-type-scenes"><strong>场景示例</strong>' + equalScenes + '</div></article><article class="special-type-block"><div class="special-type-summary"><div class="special-type-copy"><h4><i>3.</i> 选中前功能弱引导，选中后状态相对强展示</h4><blockquote>功能模块选项多且优先级比重相同，需用户对当前功能进行主观判断，可对该组按钮进行弱引导处理。选中后需反馈用户并引起关注。</blockquote></div><div class="special-type-style"><strong>选用样式</strong><p><b>默认态：</b>按钮视觉相对弱化，通常为灰色次级按钮或灰色图标按钮。</p></div></div><div class="special-type-scenes"><strong>场景示例</strong>' + weakScenes + "</div></article></div></section>";
   }
 
@@ -3280,6 +3382,7 @@
     dialogSpec: dialogSpec,
     sourceDialogShell: sourceDialogShell,
     drawerSpec: drawerSpec,
+    bindDrawer: bindDrawer,
     loadingSpin: loadingSpin,
     loadingSkeleton: loadingSkeleton,
     sourceLoading: sourceLoading,

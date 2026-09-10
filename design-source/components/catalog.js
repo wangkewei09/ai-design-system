@@ -81,16 +81,17 @@
 
   configs.forEach(function (cfg, index) {
     var source = D.evidence.find(function (item) { return item.id === cfg[0]; });
-    var sourceTitle = source.file.replace(/\.png$/i, "");
-    var pendingCurrentReview = cfg[0] === "C-10";
+    var originalComponent = cfg[0] === "C-52";
+    var sourceTitle = originalComponent ? cfg[1] : source.file.replace(/\.png$/i, "");
+    var pendingCurrentReview = cfg[0] === "C-10" || originalComponent;
     D.components.push({
       id: cfg[0],
       name: sourceTitle,
-      semanticName: source.name,
+      semanticName: originalComponent ? cfg[1] : source.name,
       sourceTitle: sourceTitle,
       englishName: cfg[1],
-      category: source.category,
-      sources: [cfg[0]],
+      category: originalComponent ? "AI" : source.category,
+      sources: originalComponent ? [] : [cfg[0]],
       purpose: cfg[2],
       preview: cfg[3],
       anatomy: list(cfg[4]),
@@ -108,7 +109,7 @@
       responsive: "桌面按源图规格复刻；窄屏保留核心任务，未有直接证据的变化标记 provisional。",
       futureMapping: "暂不启用（原生 HTML/CSS/JS 作为实现真相）",
       motionReference: motionReferences[cfg[0]] || null,
-      confidence: source.confidence,
+      confidence: originalComponent ? "provisional" : source.confidence,
       restoration: {
         sequence: index + 1,
         status: pendingCurrentReview ? "in-progress" : (index + 1 <= completedThrough ? "completed" : (cfg[0] === inProgressId ? "in-progress" : "queued")),
@@ -133,7 +134,7 @@
   D.componentRestoration = {
     method: ["逐张源图盘点", "全量视觉复刻", "Arco 对应动效", "桌面截图对比", "移动与键盘验收"],
     acceptance: "五项检查全部通过后才标记 completed，并将下一组件切换为 in-progress。",
-    items: D.components.map(function (item) {
+    items: D.components.filter(function(item){return item.id !== "C-52";}).map(function (item) {
       return {
         id: item.id,
         title: item.name,

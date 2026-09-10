@@ -4,6 +4,8 @@
   --source-tabs-indicator-width: 0px;
   display: grid;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   gap: 12px;
 }
 
@@ -21,6 +23,7 @@
   align-items: stretch;
   overflow-x: auto;
   overflow-y: hidden;
+  flex: 0 1 auto;
   scroll-behavior: smooth;
   scrollbar-width: none;
 }
@@ -29,9 +32,12 @@
   display: none;
 }
 
-.source-tabs:has(> .source-tabs-list > .tabs-scroll) > .source-tabs-list > .source-tabs-scroll {
-  flex: 0 1 320px;
-  max-width: 320px;
+.component-api-docs[data-component-api-docs-id="C-41"] [data-component-docs-mount] {
+  width: 100%;
+}
+
+.source-tabs .tabs-scroll[hidden] {
+  display: none;
 }
 
 .source-tabs-scroll > button {
@@ -203,13 +209,19 @@
 .source-tabs.is-card > .source-tabs-list {
   align-items: flex-end;
   border-bottom: 0;
+  box-shadow: inset 0 -1px var(--b2b-color-border-surface);
   background: var(--b2b-color-bg-surface);
+}
+
+.source-tabs.is-card > .source-tabs-list > .source-tabs-scroll {
+  gap: 0;
 }
 
 .source-tabs.is-card > .source-tabs-list > .source-tabs-scroll > button {
   height: 36px;
   padding: 0 16px;
-  border: 0;
+  border: 1px solid transparent;
+  border-bottom-color: var(--b2b-color-border-surface);
   border-radius: 0;
   background: var(--b2b-color-bg-surface);
 }
@@ -241,12 +253,19 @@
 .source-tabs.is-card > .source-tabs-list > .source-tabs-scroll > button.is-active {
   z-index: 1;
   border: 1px solid var(--b2b-color-border-surface);
-  border-bottom: 0;
+  border-bottom-color: transparent;
+  font-weight: 400;
   border-radius: var(--b2b-radius-sm) var(--b2b-radius-sm) 0 0;
   background: var(--b2b-color-bg-section);
 }
 
-.source-tabs.is-card > .source-tab-panel {
+.source-tabs.is-card > .source-tabs-list > .source-tabs-scroll > button > .source-tab-badge {
+  position: static;
+  flex: 0 0 auto;
+}
+
+.source-tabs.is-card > .source-tab-panel,
+.source-tab-panel[data-tabs-panel-variant="card"] {
   background: var(--b2b-color-bg-section);
 }
 
@@ -260,15 +279,7 @@
   border-radius: 0;
 }
 
-.source-tabs.is-card > .source-tabs-list > .tabs-add::before {
-  position: absolute;
-  top: 8px;
-  left: 0;
-  width: 1px;
-  height: 20px;
-  background: var(--b2b-color-border-surface);
-  content: "";
-}
+
 
 /* Keep size overrides after the base card rules so small/large are not
  * overwritten by the medium 36px card height. */
@@ -278,8 +289,7 @@
   height: 32px;
 }
 
-.source-tabs.is-card.is-small > .source-tabs-list > .source-tabs-scroll > button:not(.is-active)::after,
-.source-tabs.is-card.is-small > .source-tabs-list > .tabs-add::before {
+.source-tabs.is-card.is-small > .source-tabs-list > .source-tabs-scroll > button:not(.is-active)::after {
   top: 6px;
 }
 
@@ -289,8 +299,7 @@
   height: 40px;
 }
 
-.source-tabs.is-card.is-large > .source-tabs-list > .source-tabs-scroll > button:not(.is-active)::after,
-.source-tabs.is-card.is-large > .source-tabs-list > .tabs-add::before {
+.source-tabs.is-card.is-large > .source-tabs-list > .source-tabs-scroll > button:not(.is-active)::after {
   top: 10px;
 }
 

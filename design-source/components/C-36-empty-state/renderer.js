@@ -13,8 +13,8 @@
     if (!props.description.trim()) {
       throw new Error("[B2B components] C-36 description must be non-empty");
     }
-    if (!props.icon.trim()) {
-      throw new Error("[B2B components] C-36 icon must be non-empty");
+    if (props.variant === "not-found" && props.size === "compact") {
+      throw new Error("[B2B components] C-36 404 only supports standard size");
     }
   }
 
@@ -24,24 +24,23 @@
     styles: ["C-36-empty-state/styles.css"],
     interactive: false,
     defaults: {
-      tone: "neutral",
+      surface: "white",
       size: "standard",
-      title: "No content",
-      description: "There is no content displayed under the current list.",
+      title: false,
+      description: "暂无数据",
       primary: "",
-      secondary: "",
-      icon: "inbox"
+      secondary: ""
     },
     render: function renderEmptyState(props, H) {
       assertSourceProps(props);
       return H.emptyStateSpec({
-        tone: props.tone,
+        variant: props.variant,
+        surface: props.surface,
         compact: props.size === "compact",
         title: props.title,
         description: props.description,
         primary: props.primary,
-        secondary: props.secondary,
-        icon: props.icon
+        secondary: props.secondary
       });
     },
     bind: function bindEmptyStateActions(root, props, runtime) {
@@ -70,7 +69,11 @@
       var buttons = actions ? actions.querySelectorAll(":scope > button") : [];
       var expectedActions = (props.primary ? 1 : 0) + (props.secondary ? 1 : 0);
       if (!root.classList.contains("source-empty-state")) errors.push("canonical empty-state root is missing");
-      if (!root.classList.contains("is-" + props.tone)) errors.push("tone class is out of sync");
+      if (!root.classList.contains("is-" + props.surface)) errors.push("surface class is out of sync");
+      var image = illustration && illustration.querySelector("img");
+      var asset = props.variant + "-" + props.surface + "-" + props.size + ".png";
+      if (!image || !image.src.endsWith("/" + asset) || image.alt !== "") errors.push("Sketch illustration is out of sync");
+      if (image && image.complete && image.naturalWidth === 0) errors.push("Sketch illustration failed to load");
       if (root.classList.contains("is-compact") !== (props.size === "compact")) errors.push("size class is out of sync");
       if (!illustration || illustration.getAttribute("aria-hidden") !== "true") errors.push("illustration anatomy or ARIA is missing");
       if (!description) errors.push("description anatomy is missing");

@@ -41,7 +41,7 @@ Renderer 必须完整负责组件的 DOM anatomy、Token/CSS、状态、动效�
 
 ## 3. 每个 Renderer 的强制定义
 
-每个 C-02—C-51 Renderer 必须注册：
+每个 C-02—C-52 Renderer 必须注册：
 
 ```js
 runtime.define({

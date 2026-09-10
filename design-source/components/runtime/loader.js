@@ -5,7 +5,7 @@
   var runtimeBase = new URL("./", scriptUrl);
   var componentBase = new URL("../", runtimeBase);
   var pending = Object.create(null);
-  var sourceVersion = "3.4.7-c18-palette-continuity-v1-c18-sankey-native-hover-v1-c29-transfer-v7-c30-range-scroll-v3-c32-avatar-v13-c34-full";
+  var sourceVersion = "c52-welcome-bottom-v10-c01-media-20260909-v2-c48-notification-20260908-v1-c50-surface-20260908-v1-c51-progress-20260908-v1-c50-position-20260908-v2-c49-notice-20260908-v1-c47-sizes-20260908-v1-3.4.7-c18-heatmap-metric-v5-c36-sketch-v1-c38-placeholder-v3-c39-gap-v2-c43-layout-v2-c41-responsive-v2-c46-title-tabs-v4-cold-start-v1-c41-divider-v1-c18-palette-continuity-v1-c18-sankey-native-hover-v1-c29-transfer-v7-c30-range-scroll-v3-c32-avatar-v13-c34-full";
 
   function loadScript(url) {
     var resolved = new URL(url, runtimeBase);
@@ -44,6 +44,7 @@
   };
 
   var directRendererDependencies = {
+    "C-52": ["C-04-icon-button/renderer.js", "C-06-split-button-menu-button/renderer.js", "C-23-select/renderer.js", "C-49-alert/renderer.js", "C-52-ai-chat/source.js"],
     "C-12": ["C-12-navigation-menu/source.js"],
     "C-18": [
       "../vendor/@visactor/vchart/2.1.6/vchart.min.js",
@@ -68,6 +69,7 @@
       "C-33-badge/renderer.js",
       "C-42-tag/renderer.js"
     ],
+    "C-46": ["C-41-tabs/renderer.js"],
     "C-45": [
       "C-02-basic-button/renderer.js",
       "C-04-icon-button/renderer.js",

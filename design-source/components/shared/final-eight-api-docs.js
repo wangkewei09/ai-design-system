@@ -53,7 +53,7 @@
     "basic-line", "smooth-line", "step-line",
     "basic-area", "smooth-area", "step-area", "stacked-area", "percent-stacked-area",
     "radar", "sankey", "basic-funnel", "conversion-funnel",
-    "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo"
+    "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo", "metric"
   ];
   var c18Labels = {
     "basic-column":"基础柱状图", "grouped-column":"分组柱状图", "stacked-column":"堆叠柱状图", "percent-stacked-column":"百分比堆叠柱状图",
@@ -62,14 +62,14 @@
     "basic-line":"基础折线图", "smooth-line":"平滑折线图", "step-line":"阶梯图",
     "basic-area":"基础面积图", "smooth-area":"平滑面积图", "step-area":"阶梯面积图", "stacked-area":"堆叠面积图", "percent-stacked-area":"百分比堆叠面积图",
     radar:"雷达图", sankey:"桑基图", "basic-funnel":"基础漏斗图", "conversion-funnel":"转化漏斗图",
-    liquid:"水波图", scatter:"散点图", histogram:"直方图", heatmap:"色块／热力图", "word-cloud":"词云", "column-line-combo":"折柱组合图"
+    metric:"指标图", liquid:"水波图", scatter:"散点图", histogram:"直方图", heatmap:"色块／热力图", "word-cloud":"词云", "column-line-combo":"折柱组合图"
   };
   var c18Groups = {
     "basic-column":"比较与排名", "grouped-column":"比较与排名", "stacked-column":"比较与排名", "basic-bar":"比较与排名", "grouped-bar":"比较与排名", "stacked-bar":"比较与排名", radar:"比较与排名", "column-line-combo":"比较与排名",
     "basic-line":"趋势", "smooth-line":"趋势", "step-line":"趋势", "basic-area":"趋势", "smooth-area":"趋势", "step-area":"趋势", "stacked-area":"趋势",
     "basic-funnel":"流程", "conversion-funnel":"流程", sankey:"关系与流程",
     rose:"占比", pie:"占比", donut:"占比", "nested-donut":"占比", "percent-stacked-column":"占比", "percent-stacked-area":"占比", liquid:"占比",
-    scatter:"分布", histogram:"分布", heatmap:"分布", "word-cloud":"分布"
+    metric:"总览", scatter:"分布", histogram:"分布", heatmap:"分布", "word-cloud":"分布"
   };
   function c18SingleData() { return [{ label:"设计", value:42, series:"数量" }, { label:"研发", value:68, series:"数量" }, { label:"产品", value:55, series:"数量" }, { label:"运营", value:31, series:"数量" }, { label:"销售", value:74, series:"数量" }, { label:"客服", value:47, series:"数量" }]; }
   function c18MultiData() { return [{label:"一月",value:42,series:"计划"},{label:"一月",value:28,series:"实际"},{label:"二月",value:68,series:"计划"},{label:"二月",value:52,series:"实际"},{label:"三月",value:55,series:"计划"},{label:"三月",value:71,series:"实际"},{label:"四月",value:76,series:"计划"},{label:"四月",value:63,series:"实际"},{label:"五月",value:61,series:"计划"},{label:"五月",value:79,series:"实际"},{label:"六月",value:84,series:"计划"},{label:"六月",value:73,series:"实际"}]; }
@@ -98,6 +98,7 @@
     if (type === "sankey") return [{source:"搜索广告",target:"产品页",value:58},{source:"自然搜索",target:"产品页",value:42},{source:"行业活动",target:"解决方案",value:36},{source:"客户推荐",target:"解决方案",value:24},{source:"产品页",target:"试用申请",value:64},{source:"产品页",target:"资料下载",value:36},{source:"解决方案",target:"试用申请",value:38},{source:"解决方案",target:"商务咨询",value:22}];
     if (type === "scatter") return [{label:"样本 A",x:12,y:28,size:3,value:28,series:"实验组"},{label:"样本 B",x:22,y:46,size:5,value:46,series:"实验组"},{label:"样本 C",x:36,y:61,size:4,value:61,series:"实验组"},{label:"样本 D",x:48,y:54,size:6,value:54,series:"实验组"},{label:"样本 E",x:18,y:35,size:4,value:35,series:"对照组"},{label:"样本 F",x:31,y:40,size:3,value:40,series:"对照组"},{label:"样本 G",x:44,y:38,size:5,value:38,series:"对照组"},{label:"样本 H",x:57,y:49,size:4,value:49,series:"对照组"}];
     if (type === "histogram") return [{label:"0–9",value:6,series:"频数"},{label:"10–19",value:13,series:"频数"},{label:"20–29",value:21,series:"频数"},{label:"30–39",value:28,series:"频数"},{label:"40–49",value:23,series:"频数"},{label:"50–59",value:16,series:"频数"},{label:"60–69",value:9,series:"频数"},{label:"70–79",value:4,series:"频数"}];
+    if (type === "metric") return [{label:"新增投递",value:1230},{label:"Offer 发放",value:123},{label:"接受 Offer",value:98},{label:"入职人数",value:76}];
     if (type === "heatmap") return c18HeatmapData();
     /* VChart's combination/single-region template uses two bar groups and one
      * line over a complete week. Keep that native data shape in the formal
@@ -124,8 +125,9 @@
     if (["grouped-column","stacked-column","percent-stacked-column","grouped-bar","stacked-bar","basic-line","smooth-line","step-line","basic-area","smooth-area","step-area","stacked-area","percent-stacked-area"].indexOf(type)>=0) return c18MultiData();
     return c18SingleData();
   }
-  var c18 = base("C-18", "Data Visualization 数据可视化", "29 种正式图形使用同一 caller-data canonical factory；类型、anatomy、适配规则与飞书数据可视化指南及冻结截图一一映射。", c18Types, "图表类型");
+  var c18 = base("C-18", "Data Visualization 数据可视化", "30 种图形覆盖业务数据分析，支持热力分布与标题、数字组成的指标总览。", c18Types, "图表类型");
   c18.categories = [
+    category("总览", "用标题与数字快速查看关键指标。"),
     category("比较与排名", "用长度、位置与多维轮廓比较值，长标签优先条形图。"),
     category("趋势", "用连续位置展示时间或有序分类变化。"),
     category("流程", "呈现有顺序阶段的转化。"),
@@ -145,17 +147,35 @@
     {key:"frame",label:"图形框架",options:options(["show","hide"])},
     {key:"labels",label:"圆形标签",note:"仅玫瑰、饼、环和嵌套饼环可用。",options:options(["show","hide"])},
     {key:"total",label:"总和",note:"仅环图可用。",options:options(["show","hide"])},
-    {key:"palette",label:"配色",note:"亮色系保持整套图表的鲜明主题；同色阶用于强调数值深浅。切换图表类型时保留当前配色。",options:[{value:"categorical",label:"亮色系"},{value:"sequential",label:"同色阶"}]}
+    {key:"metricChart",label:"指标趋势图",visibleWhen:function(s){return s.variant==="metric";},options:[{value:"none",label:"无图"},{value:"area",label:"面积图"}]},
+    {key:"metricLayout",label:"指标排布",visibleWhen:function(s){return s.variant==="metric";},options:[{value:"overview",label:"总览"},{value:"cards",label:"独立卡片"},{value:"compact",label:"紧凑分栏"}]},
+    {key:"metricTone",label:"变化含义",visibleWhen:function(s){return s.variant==="metric";},note:"变化方向与好坏独立设置。",options:[{value:"mixed",label:"混合示例"},{value:"positive",label:"有利（绿）"},{value:"negative",label:"不利（红）"},{value:"neutral",label:"中性"}]},
+    {key:"metricIcon",label:"指标图标",visibleWhen:function(s){return s.variant==="metric";},options:[{value:"show",label:"显示"},{value:"hide",label:"隐藏"}]},
+    {key:"metricTrend",label:"指标趋势",visibleWhen:function(s){return s.variant==="metric";},options:[{value:"mixed",label:"混合示例"},{value:"none",label:"无趋势"},{value:"up",label:"上升"},{value:"down",label:"下降"},{value:"flat",label:"持平"}]},
+    {key:"metricChange",label:"变化值",visibleWhen:function(s){return s.variant==="metric";},options:[{value:"show",label:"显示"},{value:"hide",label:"隐藏"}]},
+    {key:"metricDescription",label:"指标说明",visibleWhen:function(s){return s.variant==="metric";},options:[{value:"show",label:"显示"},{value:"hide",label:"隐藏"}]},
+    {key:"heatmapPalette",label:"热力色阶",visibleWhen:function(s){return s.variant==="heatmap";},options:[{value:"blue",label:"蓝色"},{value:"orange",label:"橙色"}]},
+    {key:"palette",label:"配色",visibleWhen:function(s){return s.variant!=="heatmap"&&s.variant!=="metric";},note:"亮色系保持整套图表的鲜明主题；同色阶用于强调数值深浅。切换图表类型时保留当前配色。",options:[{value:"categorical",label:"亮色系"},{value:"sequential",label:"同色阶"}]}
   ];
-  c18.initialSelection = {variant:"grouped-column",state:"default",legend:"show",legendPosition:"bottom",axisTitles:"show",toolbar:"standard",frame:"show",labels:"hide",total:"hide",palette:"categorical"};
+  c18.initialSelection = {variant:"grouped-column",state:"default",legend:"show",legendPosition:"bottom",axisTitles:"show",toolbar:"standard",frame:"show",labels:"hide",total:"hide",metricChart:"area",metricLayout:"cards",metricTone:"mixed",metricIcon:"show",metricTrend:"mixed",metricChange:"show",metricDescription:"show",heatmapPalette:"blue",palette:"categorical"};
   c18.events = ["b2b:visualization-mark-select","b2b:visualization-legend-toggle","b2b:visualization-toolbar-action"];
-  c18.normalizeSelection = function(selection){ var axis=["basic-column","grouped-column","stacked-column","percent-stacked-column","basic-bar","grouped-bar","stacked-bar","basic-line","smooth-line","step-line","basic-area","smooth-area","step-area","stacked-area","percent-stacked-area","scatter","histogram","heatmap","column-line-combo"].indexOf(selection.variant)>=0, circular=["rose","pie","donut","nested-donut"].indexOf(selection.variant)>=0, total=selection.variant==="donut"; if(!axis)selection.axisTitles="hide"; if(!circular)selection.labels="hide"; if(!total)selection.total="hide"; return selection; };
-  c18.isSelectionAllowed = function(selection){ if(selection.axisTitles==="show"&&["basic-column","grouped-column","stacked-column","percent-stacked-column","basic-bar","grouped-bar","stacked-bar","basic-line","smooth-line","step-line","basic-area","smooth-area","step-area","stacked-area","percent-stacked-area","scatter","histogram","heatmap","column-line-combo"].indexOf(selection.variant)<0)return false; if(selection.labels==="show"&&["rose","pie","donut","nested-donut"].indexOf(selection.variant)<0)return false; if(selection.total==="show"&&selection.variant!=="donut")return false; return true; };
-  c18.invalidSelectionReason = function(selection){ if(selection.axisTitles==="show")return "轴标题只属于有 X/Y 轴的图表"; if(selection.total==="show")return "总和只属于环图"; if(selection.labels==="show")return "外部标签只属于圆形图"; return "该组合不可用"; };
+  c18.normalizeSelection = function(selection){ var axis=["basic-column","grouped-column","stacked-column","percent-stacked-column","basic-bar","grouped-bar","stacked-bar","basic-line","smooth-line","step-line","basic-area","smooth-area","step-area","stacked-area","percent-stacked-area","scatter","histogram","heatmap","column-line-combo"].indexOf(selection.variant)>=0, circular=["rose","pie","donut","nested-donut"].indexOf(selection.variant)>=0, total=selection.variant==="donut"; if(selection.variant==="metric")selection.legend="hide"; if(!axis)selection.axisTitles="hide"; if(!circular)selection.labels="hide"; if(!total)selection.total="hide"; return selection; };
+  c18.isSelectionAllowed = function(selection){ if(selection.variant==="metric"&&selection.legend==="show")return false; if(selection.axisTitles==="show"&&["basic-column","grouped-column","stacked-column","percent-stacked-column","basic-bar","grouped-bar","stacked-bar","basic-line","smooth-line","step-line","basic-area","smooth-area","step-area","stacked-area","percent-stacked-area","scatter","histogram","heatmap","column-line-combo"].indexOf(selection.variant)<0)return false; if(selection.labels==="show"&&["rose","pie","donut","nested-donut"].indexOf(selection.variant)<0)return false; if(selection.total==="show"&&selection.variant!=="donut")return false; return true; };
+  c18.invalidSelectionReason = function(selection){ if(selection.variant==="metric"&&selection.legend==="show")return "指标图不使用图例"; if(selection.axisTitles==="show")return "轴标题只属于有 X/Y 轴的图表"; if(selection.total==="show")return "总和只属于环图"; if(selection.labels==="show")return "外部标签只属于圆形图"; return "该组合不可用"; };
   c18.resolveSelection = function(selection){
     var axis=["basic-column","grouped-column","stacked-column","percent-stacked-column","basic-bar","grouped-bar","stacked-bar","basic-line","smooth-line","step-line","basic-area","smooth-area","step-area","stacked-area","percent-stacked-area","scatter","histogram","heatmap","column-line-combo"].indexOf(selection.variant)>=0;
-    var props={title:"项目交付数据",description:"caller-owned 典型数据",data:c18DataFor(selection.variant),state:selection.state,xAxisTitle:axis?"周期":"",yAxisTitle:axis?"数值":"",axisTitles:axis?selection.axisTitles:"hide",legend:selection.legend,legendPosition:selection.legendPosition,toolbar:selection.toolbar,showFrame:selection.frame==="show",showLabels:selection.labels==="show",showTotal:selection.total==="show",totalLabel:"总计",unit:"",palette:selection.palette};
-    return scenario(c18,selection,props,"当前图形与全部 anatomy 均由同一业务数据对象生成；色块图对应官方“色块图”工程映射。","Hover/触摸或键盘聚焦数据标记查看 Tooltip；Enter/Space 选择，方向键移动；图例与标准工具栏事件恰好一次。");
+    var props={title:selection.variant==="metric"?"总览":"项目交付数据",description:"",data:c18DataFor(selection.variant),state:selection.state,xAxisTitle:axis?"周期":"",yAxisTitle:axis?"数值":"",axisTitles:axis?selection.axisTitles:"hide",legend:selection.legend,legendPosition:selection.legendPosition,toolbar:selection.toolbar,showFrame:selection.frame==="show",showLabels:selection.labels==="show",showTotal:selection.total==="show",totalLabel:"总计",unit:"",metricChart:selection.variant==="metric"?selection.metricChart:"none",metricLayout:selection.variant==="metric"?selection.metricLayout:"overview",heatmapPalette:selection.variant==="heatmap"?selection.heatmapPalette:"blue",palette:selection.palette};
+    if (selection.variant === "metric") props.data = props.data.map(function(item, index) {
+      return Object.assign({}, item, {
+        history: [[760,820,790,940,1080,1150,1230],[90,95,104,112,120,118,123],[110,118,108,113,105,101,98],[64,70,73,71,75,76,76]][index].map(function(value, pointIndex){return {label:"第 " + (pointIndex + 1) + " 周",value:value};}),
+        icon: selection.metricIcon === "show" ? ["visibility","shopping_bag","group","task_alt"][index] : "",
+        trendTone: selection.metricTone === "mixed" ? ["positive","positive","negative","neutral"][index] : selection.metricTone,
+        trend: selection.metricTrend === "mixed" ? ["up","up","down","flat"][index] : selection.metricTrend,
+        change: selection.metricChange === "show" ? (selection.metricTrend === "none" ? ["12.8%","8.2%","3.6%","0%"][index] : selection.metricTrend === "mixed" ? ["12.8%","8.2%","3.6%","0%"][index] : selection.metricTrend === "up" ? "12.8%" : selection.metricTrend === "down" ? "3.6%" : "0%") : "",
+        description: selection.metricDescription === "show" ? ["较上月 1,090 份有效投递","较上月 114 份录用通知","较上月 102 位候选人","与上月入职人数持平"][index] : ""
+      });
+    });
+    return scenario(c18,selection,props,"热力图以颜色深浅表达数值大小；指标图以标题和数字展示关键数据。",selection.variant === "metric" ? "点击或按 Enter/Space 选择指标，方向键移动；标题、数值和说明直接展示，不弹出提示。" : "Hover/触摸或键盘聚焦数据标记查看 Tooltip；Enter/Space 选择，方向键移动；图例与标准工具栏事件恰好一次。");
   };
 
   var c19 = base("C-19", "Date Picker 日期选择器", "覆盖日期、范围、粒度和日期时间；date-time-range 在单面板内分阶段编辑开始与结束时间。", ["date", "date-range", "week", "month", "quarter", "year", "date-time", "date-time-range"], "选择粒度");
@@ -178,8 +198,23 @@
   c32.resolveSelection = function (selection) { var image = "templates/assets/people-lake-hero.png"; var isTopBadge = selection.variant === "with-top-badge"; var info = selection.variant === "with-text" ? { text: "JY", fallback: "JY", primaryText: "Jerry Young", secondaryText: "", label: "Jerry Young" } : selection.variant === "with-secondary-text" ? { text: "JY", fallback: "JY", primaryText: "Jerry Young", secondaryText: "Message log", label: "Jerry Young，Message log" } : isTopBadge ? { text: "JY", fallback: "JY", primaryText: "", secondaryText: "", label: "Jerry Young" } : { text: "林", fallback: "林", primaryText: "", secondaryText: "", label: "林七七" }; var props = { text: info.text, image: selection.variant === "image" || isTopBadge ? image : null, fallback: info.fallback, icon: selection.variant === "icon" ? "person" : null, topBadge: isTopBadge ? c32TopBadges[selection.topBadgeType] : null, primaryText: info.primaryText, secondaryText: info.secondaryText, size: Number(selection.size), label: info.label, shape: "round", loading: false, status: "online", items: [], maxVisible: 3, expanded: false }; if (selection.variant === "group") { props.text = ""; props.fallback = "?"; props.label = "成员头像组"; props.items = ["林", "王", "赵", "M", "L"].map(function (text, index) { return { text: text, label: "成员 " + (index + 1) }; }); } return scenario(c32, selection, props, "图片使用本地 canonical 资源；群组成员及 +x 显示黑色 Tooltip；加载失败时回退文本。右上角徽标在头像 45° 对角使用 C-33 字符数量或状态点。", "悬浮或键盘聚焦群组成员查看 Tooltip；点击 +x 展开剩余成员，点击组件外或 Escape 收起并恢复焦点。右上角徽标有独立的语义标签，不会改变头像的焦点或图片 fallback。"); };
 
   var c41 = base("C-41", "Tabs 标签页", "支持 caller-owned 内容、manual activation、逐项 badge/closable 与 overflow。", ["line", "capsule", "card"], "视觉类型");
-  c41.controlGroups = [{ key: "variant", label: "类型", options: options(c41.variantCoverage) }, { key: "activation", label: "激活", options: options(["automatic", "manual"]) }]; c41.initialSelection = { variant: "line", activation: "manual" }; c41.events = ["b2b:tabs-change", "b2b:tab-close", "b2b:tab-add", "b2b:tabs-overflow-change"];
-  c41.resolveSelection = function (selection) { var card = selection.variant === "card"; var items = [1, 2, 3, 4].map(function (index) { return { id: "tab-" + index, label: "标签 " + index, content: "caller-owned 内容 " + index, badge: index === 2 ? "2" : null, closable: card && index > 1 }; }); return scenario(c41, selection, { size: "medium", items: items, activeId: "tab-1", ariaLabel: "项目视图", activation: selection.activation, addable: card, scrollable: !card, overflowItems: card ? [] : [{ id: "tab-5", label: "更多标签", content: "更多内容", badge: null }] }, "内容由 caller 提供，Renderer 维护 tab/panel 关系、焦点和 overflow。", "方向键移动焦点；manual 模式按 Enter/Space 激活；Card 可关闭与新增。"); };
+  c41.controlGroups = [
+    { key: "variant", label: "类型", options: options(c41.variantCoverage) },
+    { key: "activation", label: "键盘切换", note: "仅影响方向键操作；鼠标点击均直接切换。", options: [{ value: "automatic", label: "方向键直接切换" }, { value: "manual", label: "Enter / 空格确认" }] },
+    { key: "overflow", label: "溢出方式", options: [{ value: "arrows", label: "左右箭头" }, { value: "more", label: "More 菜单" }] },
+    { key: "count", label: "标签数量", options: [{ value: "few", label: "少量" }, { value: "many", label: "较多" }] }
+  ];
+  c41.initialSelection = { variant: "line", activation: "manual", overflow: "arrows", count: "few" };
+  c41.isSelectionAllowed = function (selection) { return selection.variant !== "card" || selection.overflow === "arrows"; };
+  c41.invalidSelectionReason = function () { return "Card 支持左右箭头，More 菜单仅用于 line / capsule。"; };
+  c41.events = ["b2b:tabs-change", "b2b:tab-close", "b2b:tab-add", "b2b:tabs-overflow-change"];
+  c41.resolveSelection = function (selection) {
+    var card = selection.variant === "card";
+    var more = selection.overflow === "more";
+    var count = selection.count === "many" ? (more ? 6 : 18) : 4;
+    var items = Array.from({ length: count }, function (_, index) { index += 1; return { id: "tab-" + index, label: "标签 " + index, content: "内容 " + index, badge: index === 2 ? "2" : null, closable: card && index > 1 }; });
+    return scenario(c41, selection, { size: "medium", items: items, activeId: "tab-1", ariaLabel: "项目视图", activation: selection.activation, addable: card, scrollable: !more, overflowItems: more ? [{ id: "extra-1", label: "更多标签", content: "更多内容", badge: null }] : [] }, "宽度充足时直接展示标签；溢出时使用所选方式，箭头与 More 菜单互斥。", (selection.activation === "automatic" ? "先聚焦标签，再按左右方向键：焦点和内容同步切换。" : "先聚焦标签，再按左右方向键移动焦点；按 Enter 或空格才切换内容。") + "鼠标点击均直接切换；Card 可关闭与新增。");
+  };
 
   var c45 = base("C-45", "Dialog 对话框", "覆盖基础语义、表单、任务、单选、设置、偏好与订阅；C-45 只拥有 Modal shell、生命周期、焦点、ARIA 和组合布局。", ["confirmation", "notification", "success", "warning", "error", "destructive", "form", "task", "choice", "settings", "preferences", "subscription"], "任务类型");
   c45.controlGroups = [
@@ -231,15 +266,37 @@
     return scenario(c45, selection, props, "外壳内所有操作与内容控件均为真实 C-02/C-04/C-11/C-21/C-22/C-23/C-27/C-32/C-41 Renderer 实例。", "切换 open 打开 Modal；验证 Tooltip 不存在、Tab/Shift+Tab 焦点约束、Escape/遮罩/操作按钮事件恰好一次。");
   };
 
-  var c47 = base("C-47", "Loading 加载", "C-47 只拥有 spinner、skeleton 和 overlay；按钮加载由 C-02 组合，插画不属于此 API。", ["spinner", "skeleton", "overlay"], "加载反馈");
-  c47.controlGroups = [{ key: "variant", label: "类型", options: options(c47.variantCoverage) }, { key: "size", label: "尺寸", options: options(["small", "medium", "large"]) }]; c47.initialSelection = { variant: "overlay", size: "large" }; c47.events = [];
-  c47.resolveSelection = function (selection) { var skeleton = selection.variant === "skeleton"; return scenario(c47, selection, { size: selection.size, text: "正在加载数据…", layout: skeleton ? "profile" : "vertical", avatar: true, image: skeleton, inverse: false, neutral: false }, "Spinner 尺寸映射为 canonical 14/24/40px；骨架和蒙层保留既有 anatomy。", "使用读屏检查 role=status；Skeleton 为布局占位，不伪装进度值。"); };
+  var c47 = base("C-47", "Loading 加载", "独立等待提示选 Spinner；无需可见说明时选纯图标；初始内容布局可预估时选骨架屏；区域刷新占位选蒙层。默认中尺寸。", ["spinner", "spinner-only", "skeleton", "overlay"], "加载反馈");
+  var c47Labels = { spinner: "Spinner 图标与说明", "spinner-only": "Spinner 纯图标", skeleton: "Skeleton 骨架屏", overlay: "Overlay 蒙层" };
+  c47.variants.forEach(function (item) { item.label = c47Labels[item.key]; item.category = item.key === "skeleton" ? "初始占位" : item.key === "overlay" ? "区域刷新" : "独立提示"; });
+  c47.categories = [category("独立提示", "spinner 为旋转图标与可选说明；spinner-only 只显示图标，仍保留读屏名称，适合紧凑区域。"), category("初始占位", "skeleton 以头像、文本、图片轮廓反馈初始加载；小、中、大同步改变占位尺寸。"), category("区域刷新", "overlay 复用 Spinner，增加区域轮廓与 60% 白色蒙层。当前提供独立占位区域，不接收或遮盖已有业务 DOM，不锁定键盘焦点。")];
+  c47.controlGroups = [{ key: "variant", label: "类型", options: c47.variantCoverage.map(function (value) { return { value: value, label: c47Labels[value] }; }) }, { key: "size", label: "尺寸", options: [{ value: "small", label: "Small 小" }, { value: "medium", label: "Medium 中" }, { value: "large", label: "Large 大" }] }];
+  c47.initialSelection = { variant: "overlay", size: "medium" }; c47.events = [];
+  c47.resolveSelection = function (selection) {
+    var skeleton = selection.variant === "skeleton";
+    var props = { size: selection.size, text: "正在加载数据…", layout: skeleton ? "profile" : "vertical" };
+    if (skeleton) { props.avatar = true; props.image = true; }
+    if (selection.variant === "spinner" || selection.variant === "spinner-only") { props.inverse = false; props.neutral = false; }
+    return scenario(c47, selection, props, skeleton ? "三档头像 32/40/48px、文本 12/14/16px、图片高度 96/120/144px；默认中尺寸。" : selection.variant === "overlay" ? "复用 14/24/40px Spinner，以蒙层保留刷新区域轮廓；与独立 Spinner 的结构和使用场景不同。" : selection.variant === "spinner-only" ? "只显示 14/24/40px 旋转图标；text 仅作为读屏名称，不显示文字。" : "14/24/40px 旋转图标与说明；适合局部等待提示，不覆盖其他内容。", "加载状态无需点击或获取焦点；通过 status 语义反馈等待，不提供虚构进度值。按钮加载使用 C-02。");
+  };
 
-  var c51 = base("C-51", "Progress 进度", "线性、圆形、分段和不确定进度均从现存 canonical style/DOM 命名归一。", ["line", "circle", "steps", "indeterminate"], "进度形态");
-  c51.controlGroups = [{ key: "variant", label: "形态", options: options(c51.variantCoverage) }, { key: "state", label: "状态", options: options(["not-started", "progress", "success", "error"]) }]; c51.initialSelection = { variant: "steps", state: "progress" }; c51.events = [];
-  c51.normalizeSelection = function (selection) { if (selection.variant === "indeterminate") selection.state = "progress"; return selection; };
-  c51.isSelectionAllowed = function (selection) { return selection.variant !== "indeterminate" || selection.state === "progress"; };
-  c51.resolveSelection = function (selection) { var value = selection.state === "success" ? 100 : selection.state === "not-started" ? 0 : 60; return scenario(c51, selection, { value: value, state: selection.state, valueLabel: selection.variant !== "indeterminate", steps: 5, label: "任务进度" }, "状态、数值与 ARIA 同步；indeterminate 不暴露 aria-valuenow。", "检查读屏进度语义；切换状态验证非法组合会在创建前拒绝。"); };
+  var c51 = base("C-51", "Progress 进度", "展示任务完成比例，提供线性、圆形、分段和不确定进度。", ["line", "circle", "steps", "indeterminate"], "进度形态");
+  c51.controlGroups = [
+    { key: "variant", label: "形态", options: options(c51.variantCoverage) },
+    { key: "state", label: "状态", options: options(["not-started", "progress", "success", "error"]) },
+    { key: "valueLabel", label: "显示数值", options: [{ value: "yes", label: "显示" }, { value: "no", label: "隐藏" }] },
+    { key: "valueSide", label: "圆形数值位置", visibleWhen: function (selection) { return selection.variant === "circle" && selection.valueLabel === "yes"; }, options: [{ value: "left", label: "左侧" }, { value: "right", label: "右侧" }] }
+  ];
+  c51.initialSelection = { variant: "steps", state: "progress", valueLabel: "yes", valueSide: "left" }; c51.events = [];
+  c51.normalizeSelection = function (selection, changedKey) { if (changedKey && changedKey !== "variant") return selection; if (selection.variant === "indeterminate") { selection.state = "progress"; selection.valueLabel = "no"; } if (selection.variant !== "circle") selection.valueSide = "left"; return selection; };
+  c51.isSelectionAllowed = function (selection) { return (selection.variant !== "indeterminate" || selection.state === "progress" && selection.valueLabel === "no") && (selection.variant === "circle" || selection.valueSide === "left"); };
+  c51.invalidSelectionReason = function (selection) { return selection.variant === "indeterminate" ? "不确定进度仅支持进行中且不显示百分比" : "数值位置仅适用于圆形进度"; };
+  c51.resolveSelection = function (selection) {
+    var value = selection.state === "success" ? 100 : selection.state === "not-started" ? 0 : 60;
+    var props = { value: value, state: selection.state, valueLabel: selection.valueLabel === "yes", steps: 5, label: "任务进度" };
+    if (selection.variant === "circle") props.valueSide = selection.valueSide;
+    return scenario(c51, selection, props, selection.variant === "circle" ? "16px 圆环按真实百分比填充，100% 为完整圆环；数值可显示在左侧或右侧。" : "线形与分段轨道为 4px；完成、失败与进行中分别显示对应状态色。", "通过形态、状态和数值选项查看效果；不确定进度不显示百分比。");
+  };
 
   var configs = [c12, c18, c19, c32, c41, c45, c47, c51].reduce(function (map, config) { map[config.id] = config; return map; }, {});
   function mount(id, scope) {

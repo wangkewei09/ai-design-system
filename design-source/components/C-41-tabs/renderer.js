@@ -33,10 +33,13 @@
         activeId: null,
         ariaLabel: "内容切换",
         activation: "automatic",
+        panelContainer: null,
         addable: false,
         scrollable: false
       });
 
+      var panelContainer = props.panelContainer;
+      runtime.assert(panelContainer === null || (panelContainer instanceof global.HTMLElement && panelContainer.ownerDocument === global.document && panelContainer.childNodes.length === 0), "C-41 panelContainer must be an empty HTMLElement in the current document, or null");
       runtime.assertEnum(props.variant, VARIANTS, "C-41 variant");
       runtime.assertEnum(props.size, SIZES, "C-41 size");
       runtime.assertEnum(props.activation, ACTIVATIONS, "C-41 activation");
@@ -45,6 +48,8 @@
       runtime.assert(!(props.variant === "capsule" && props.size === "large"), "C-41 capsule supports only medium or small size");
       runtime.assert(!props.addable || props.variant === "card", "C-41 addable is supported only by card tabs");
       runtime.assert(!props.overflowItems.length || props.variant !== "card", "C-41 overflowItems are supported only by line or capsule tabs");
+
+      runtime.assert(!props.scrollable || !props.overflowItems.length, "C-41 scrollable and overflowItems are mutually exclusive");
 
       var baseId = runtime.uid("c41-tabs");
       var itemSequence = 0;
@@ -140,12 +145,14 @@
         className: "tabs-scroll",
         type: "button",
         "aria-label": "向前滚动标签页",
+        hidden: true,
         "data-tabs-scroll": "-1"
       }, runtime.icon("chevron_left")) : null;
       var next = props.scrollable ? runtime.element("button", {
         className: "tabs-scroll",
         type: "button",
         "aria-label": "向后滚动标签页",
+        hidden: true,
         "data-tabs-scroll": "1"
       }, runtime.icon("chevron_right")) : null;
       var addButton = props.addable ? runtime.element("button", {
@@ -229,6 +236,7 @@
         panel = runtime.element("div", {
           id: baseId + "-panel-" + item.domKey,
           className: "source-tab-panel",
+          "data-tabs-panel-variant": props.variant,
           role: "tabpanel",
           tabIndex: 0,
           "aria-labelledby": baseId + "-tab-" + item.domKey,
@@ -365,6 +373,12 @@
 
       function updateScrollControls() {
         if (!previous || !next) return;
+        var gap = parseFloat(global.getComputedStyle(scroll).columnGap) || 0;
+        var contentWidth = visibleIds.reduce(function (total, id) { return total + tabsById[id].getBoundingClientRect().width; }, 0) + Math.max(0, visibleIds.length - 1) * gap;
+        var availableWidth = tabList.clientWidth - (addButton ? addButton.getBoundingClientRect().width : 0);
+        var overflowing = contentWidth > availableWidth + 1;
+        previous.hidden = next.hidden = !overflowing;
+        root.dataset.tabsOverflowing = String(overflowing);
         var maxScroll = Math.max(0, scroll.scrollWidth - scroll.clientWidth);
         previous.disabled = scroll.scrollLeft <= 1;
         next.disabled = scroll.scrollLeft >= maxScroll - 1;
@@ -495,7 +509,7 @@
         var tab = createTab(normalized);
         scroll.insertBefore(tab, indicator);
         var panel = createPanel(normalized);
-        root.appendChild(panel);
+        (panelContainer && mounted ? panelContainer : root).appendChild(panel);
         activate(normalized.id, source || "api", true, true);
         runtime.emit(root, "b2b:tab-add", {
           id: normalized.id,
@@ -538,7 +552,7 @@
 
       function syncPanelOrder() {
         visibleIds.forEach(function (id) {
-          root.appendChild(createPanel(itemsById[id]));
+          (panelContainer && mounted ? panelContainer : root).appendChild(createPanel(itemsById[id]));
         });
       }
 
@@ -758,9 +772,11 @@
       var instance = runtime.createInstance(root, {
         onMount: function onMount() {
           mounted = true;
+          if (panelContainer) visibleIds.forEach(function (id) { panelContainer.appendChild(panelsById[id]); });
           if (global.ResizeObserver) {
             resizeObserver = new global.ResizeObserver(onResize);
             resizeObserver.observe(scroll);
+            resizeObserver.observe(tabList);
           }
           scheduleFrame(function () {
             ensureVisible(tabsById[activeId], true);
@@ -808,6 +824,7 @@
               errors.push("missing C-41 tab or panel: " + id);
               return;
             }
+            if (panel.parentElement !== (mounted && panelContainer ? panelContainer : root)) errors.push("C-41 panel container ownership mismatch: " + id);
             if (tab.getAttribute("aria-controls") !== panel.id) errors.push("tab/panel ownership mismatch: " + id);
             if (panel.getAttribute("aria-labelledby") !== tab.id) errors.push("panel label mismatch: " + id);
             if (tab.getAttribute("aria-selected") !== String(selected)) errors.push("aria-selected mismatch: " + id);
@@ -855,6 +872,7 @@
       };
       instance.addCleanup(function () {
         destroyed = true;
+        if (panelContainer) Object.keys(panelsById).forEach(function (id) { panelsById[id].remove(); });
         transitionId += 1;
         clearAnimations();
         scheduledFrames.splice(0).forEach(global.cancelAnimationFrame);

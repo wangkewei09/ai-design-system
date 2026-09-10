@@ -1010,14 +1010,14 @@
             "basic-line", "smooth-line", "step-line",
             "basic-area", "smooth-area", "step-area", "stacked-area", "percent-stacked-area",
             "radar", "sankey", "basic-funnel", "conversion-funnel",
-            "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo"
+            "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo", "metric"
           ],
           "required": false,
           "default": "basic-column"
         },
         "title": { "type": "string", "default": "业务数据" },
         "description": { "type": "string", "default": "" },
-        "data": { "type": "array", "required": true, "item": { "fields": ["label", "value", "series", "source", "target", "x", "y", "size", "xLabel", "yLabel", "mark", "category"] } },
+        "data": { "type": "array", "required": true, "description": "指标图每项支持 label/value、trend（none/up/down/flat）、change（变化文案）、description（说明）、unit（覆盖公共单位）；trendTone（positive/negative/neutral）独立表示变化好坏；icon 可选 visibility/group/ads_click/shopping_bag/trending_up/timer/task_alt/payments 或空。history 为 2–120 个有序且标签唯一的 {label,value}，metricChart=area 时每项必填。change 为空时连同箭头和色块一起隐藏。扩展字段仅适用于 metric。", "item": { "fields": ["label", "value", "series", "source", "target", "x", "y", "size", "xLabel", "yLabel", "mark", "category", "trend", "change", "description", "unit", "trendTone", "icon", "history"] } },
         "state": { "type": "enum", "values": ["default", "selected", "loading", "empty", "error", "partial-data", "disabled"], "default": "default" },
         "xAxisTitle": { "type": "string", "default": "分类" },
         "yAxisTitle": { "type": "string", "default": "数值" },
@@ -1030,6 +1030,9 @@
         "showTotal": { "type": "boolean", "default": false },
         "totalLabel": { "type": "string", "default": "总和" },
         "unit": { "type": "string", "default": "" },
+        "metricChart": { "type": "enum", "values": ["none", "area"], "default": "none" },
+        "metricLayout": { "type": "enum", "values": ["overview", "cards", "compact"], "default": "overview" },
+        "heatmapPalette": { "type": "enum", "values": ["blue", "orange"], "default": "blue" },
         "palette": { "type": "enum", "values": ["categorical", "sequential"], "default": "categorical" }
       },
       "events": [
@@ -2173,23 +2176,13 @@
         "variant": {
           "type": "string",
           "required": false,
-          "default": "guide",
+          "default": "no-data",
           "values": [
-            "initial",
             "no-result",
-            "error",
             "permission",
-            "guide"
-          ]
-        },
-        "tone": {
-          "type": "string",
-          "required": false,
-          "default": "neutral",
-          "values": [
-            "neutral",
-            "positive",
-            "negative"
+            "no-data",
+            "deleted",
+            "not-found"
           ]
         },
         "size": {
@@ -2204,12 +2197,12 @@
         "title": {
           "type": "string|boolean",
           "required": false,
-          "default": "No content"
+          "default": false
         },
         "description": {
           "type": "string",
           "required": false,
-          "default": "There is no content displayed under the current list."
+          "default": "暂无数据"
         },
         "primary": {
           "type": "string",
@@ -2221,10 +2214,14 @@
           "required": false,
           "default": ""
         },
-        "icon": {
+        "surface": {
           "type": "string",
           "required": false,
-          "default": "inbox"
+          "default": "white",
+          "values": [
+            "white",
+            "gray"
+          ]
         }
       },
       "events": [
@@ -2290,7 +2287,8 @@
         "icon": {
           "type": "string",
           "required": false,
-          "default": "image"
+          "default": "",
+          "description": "Empty selects the fixed variant icon. Other icons are only accepted for custom."
         },
         "size": {
           "type": "enum",
@@ -2569,12 +2567,13 @@
         "variant": { "type": "enum", "values": ["line", "capsule", "card"], "default": "line" },
         "size": { "type": "enum", "values": ["large", "medium", "small"], "default": "medium" },
         "items": { "type": "array", "required": true, "item": { "id": "string", "label": "string", "content": "Node|string", "disabled": "boolean", "badge": "Node|string|boolean|null", "closable": "boolean" } },
+        "panelContainer": { "type": "object|null", "default": null, "description": "可选空 HTMLElement；挂载时由 C-41 将内容面板放入该容器，保留 ARIA、切换和销毁所有权。null 时内容留在组件内。" },
         "activeId": { "type": "string|null", "default": null },
         "ariaLabel": { "type": "string", "default": "内容切换" },
         "activation": { "type": "enum", "values": ["automatic", "manual"], "default": "automatic" },
         "addable": { "type": "boolean", "default": false },
-        "scrollable": { "type": "boolean", "default": false },
-        "overflowItems": { "type": "array", "default": [], "item": { "id": "string", "label": "string", "content": "Node|string", "disabled": "boolean", "badge": "Node|string|boolean|null" } }
+        "scrollable": { "type": "boolean", "default": false, "description": "宽度不足时显示左右箭头；与非空 overflowItems 互斥" },
+        "overflowItems": { "type": "array", "description": "More 菜单数据，仅 line/capsule；要求 scrollable=false", "default": [], "item": { "id": "string", "label": "string", "content": "Node|string", "disabled": "boolean", "badge": "Node|string|boolean|null" } }
       },
       "events": [
         "b2b:tabs-change",
@@ -2831,49 +2830,179 @@
       "name": "drawer",
       "additionalProperties": false,
       "props": {
+        "variant": {
+          "type": "enum",
+          "values": [
+            "overlay",
+            "push"
+          ],
+          "default": "overlay",
+          "required": false
+        },
         "size": {
           "type": "enum",
-          "values": ["small", "medium", "large"],
-          "required": false,
-          "default": "medium"
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium",
+          "required": false
+        },
+        "modal": {
+          "type": "boolean",
+          "default": true,
+          "required": false
         },
         "title": {
           "type": "string",
-          "required": false,
-          "default": "Side pull window title"
+          "default": "抽屉标题",
+          "required": false
         },
         "body": {
           "type": "string",
+          "default": "",
           "required": false
         },
         "description": {
           "type": "string",
+          "default": "",
+          "required": false
+        },
+        "avatarText": {
+          "type": "string",
+          "default": "",
+          "required": false
+        },
+        "tag": {
+          "type": "string",
+          "default": "",
+          "required": false
+        },
+        "fields": {
+          "type": "array",
+          "default": [],
+          "required": false,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "value": {
+                "type": "string",
+                "required": false
+              },
+              "placeholder": {
+                "type": "string",
+                "required": false
+              }
+            }
+          }
+        },
+        "tabs": {
+          "type": "array",
+          "default": [],
+          "required": false,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "content": {
+                "type": "string",
+                "required": false
+              }
+            }
+          }
+        },
+        "activeTabId": {
+          "type": "string",
+          "default": "",
+          "required": false
+        },
+        "headerActions": {
+          "type": "array",
+          "default": [],
+          "required": false,
+          "item": {
+            "type": "object",
+            "additionalProperties": false,
+            "fields": {
+              "id": {
+                "type": "string",
+                "required": true
+              },
+              "label": {
+                "type": "string",
+                "required": true
+              },
+              "icon": {
+                "type": "string",
+                "required": false
+              }
+            }
+          },
+          "description": "最多展示3项，超过3项时前2项加更多菜单；icon可选，使用现有中性图标按钮。"
+        },
+        "closable": {
+          "type": "boolean",
+          "default": true,
           "required": false
         },
         "actions": {
           "type": "boolean",
-          "required": false,
-          "default": true
+          "default": true,
+          "required": false
         },
         "align": {
           "type": "enum",
-          "values": ["right", "left"],
+          "values": [
+            "right",
+            "left"
+          ],
+          "default": "right",
           "required": false
         },
         "primary": {
           "type": "string",
+          "default": "确认",
           "required": false
         },
         "secondary": {
           "type": "string",
+          "default": "取消",
           "required": false
         }
       },
       "events": [
-        "b2b:drawer-close"
+        "b2b:drawer-close",
+        "b2b:drawer-action",
+        "b2b:drawer-tab-change"
       ],
-      "keyboard": [],
+      "keyboard": [
+        "Tab / Shift+Tab: modal focus containment",
+        "ArrowLeft / ArrowRight / Home / End: tabs",
+        "Escape: dismiss More menu"
+      ],
       "styleSource": [
+        "C-41-tabs/styles.css",
+        "C-33-badge/styles.css",
+        "C-01-button-overview/styles.css",
+        "C-04-icon-button/styles.css",
         "C-46-drawer/styles.css",
         "C-10-color-picker/styles.css",
         "C-02-basic-button/styles.css",
@@ -2882,7 +3011,7 @@
         "C-42-tag/styles.css"
       ],
       "domSource": "shared/specimen-runtime.js",
-      "interactionSource": "shared/interactions.js"
+      "interactionSource": "shared/specimen-runtime.js"
     },
     "C-47": {
       "id": "C-47",
@@ -2891,9 +3020,9 @@
       "props": {
         "variant": {
           "type": "enum",
-          "values": ["spinner", "skeleton", "overlay"],
+          "values": ["spinner", "spinner-only", "skeleton", "overlay"],
           "required": false,
-          "default": "spinner"
+          "default": "overlay"
         },
         "size": {
           "type": "enum",
@@ -2904,9 +3033,10 @@
         "text": {
           "type": "string|boolean",
           "required": false,
-          "default": "Description Copy"
+          "default": "正在更新页面内容…",
+          "description": "spinner/overlay 的可见说明；false 隐藏说明并使用默认读屏名称。spinner-only/skeleton 仅将文本用于读屏名称。"
         },
-        "layout": { "type": "enum", "values": ["horizontal", "vertical", "profile", "card"], "default": "horizontal" },
+        "layout": { "type": "enum", "values": ["horizontal", "vertical", "profile", "card"], "default": "vertical" },
         "avatar": { "type": "boolean", "default": true },
         "image": { "type": "boolean", "default": false },
         "inverse": { "type": "boolean", "default": false },
@@ -2948,11 +3078,6 @@
           "required": false,
           "default": "This is a message."
         },
-        "tag": {
-          "type": "string",
-          "required": false,
-          "default": ""
-        },
         "primary": {
           "type": "string",
           "required": false,
@@ -2963,6 +3088,8 @@
           "required": false,
           "default": ""
         },
+        "placement": { "type": "enum", "values": ["inline", "top-right", "bottom-right"], "default": "top-right" },
+        "duration": { "type": "enum", "values": [0, 4000, 6000, 8000], "default": 4000 },
         "closable": {
           "type": "boolean",
           "required": false,
@@ -2971,8 +3098,10 @@
       },
       "events": [
         "b2b:notification-close",
-        "b2b:notification-action"
+        "b2b:notification-action",
+        "b2b:notification-dismiss"
       ],
+      "rules": ["closable=false requires duration > 0; duration=0 persists until closed", "placement=inline preserves embedded callers; top-right and bottom-right use viewport portals"],
       "keyboard": [
         "Enter / Space: activate the focused close or action button"
       ],
@@ -3017,12 +3146,14 @@
         "actionLayout": {
           "type": "enum",
           "values": ["inline", "separate", "follow"],
+          "description": "inline 单行靠右；follow 单行跟随正文；空间不足、多行或有标题时二者均自动另起一行。separate 始终独立一行。",
           "required": false,
           "default": "inline"
         },
         "alignment": {
           "type": "enum",
           "values": ["start", "center"],
+          "description": "start 左对齐且自动换行；center 无标题单行居中，空间不足时文本省略并保留完整悬停提示。",
           "required": false,
           "default": "start"
         },
@@ -3088,6 +3219,13 @@
           "required": false,
           "default": true
         },
+        "placement": {
+          "type": "enum",
+          "values": ["inline", "top-center", "top-right", "bottom-center", "bottom-right"],
+          "required": false,
+          "default": "inline",
+          "description": "inline 保持行内挂载；其余四种在当前页面视口定位，自动脱离裁切祖先。"
+        },
         "duration": {
           "type": "number",
           "required": false,
@@ -3130,6 +3268,7 @@
           "default": "progress"
         },
         "valueLabel": { "type": "boolean", "default": true },
+        "valueSide": { "type": "enum", "values": ["left", "right"], "default": "left" },
         "steps": { "type": "number", "default": 5 },
         "label": { "type": "string", "default": "Progress" }
       },
@@ -3142,6 +3281,177 @@
       "interactionSource": "C-51-progress/renderer.js"
     }
   };
+  schemas["C-52"] = {
+  "id": "C-52",
+  "name": "aiChat",
+  "additionalProperties": false,
+  "props": {
+    "variant": {
+      "type": "enum",
+      "default": "panel",
+      "description": "panel 为完整面板，sidebar 为最大420px侧栏。",
+      "values": [
+        "panel",
+        "sidebar"
+      ]
+    },
+    "size": {
+      "type": "enum",
+      "default": "medium",
+      "description": "小/中/大高度520/640/720px；默认中等。",
+      "values": [
+        "small",
+        "medium",
+        "large"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "default": "AI 助手",
+      "description": "会话顶栏标题，不能为空；新对话不展示。"
+    },
+    "description": {
+      "type": "string",
+      "default": "一起把想法变成结果",
+      "description": "空白欢迎状态说明。"
+    },
+    "messages": {
+      "type": "array",
+      "default": [],
+      "description": "调用方消息。空消息、idle、activeConversationId null 为新对话，欢迎语与建议居中、输入框位于底部。role为user/assistant；content支持标题、列表、加粗、行内代码和围栏代码；HTML显示为文字。tools仅属于assistant。",
+      "item": {
+        "fields": {
+          "id": "唯一非空字符串",
+          "role": "user | assistant",
+          "content": "string",
+          "tools": "可选数组：{id,title,status:pending|running|success|error,detail}；内部id唯一",
+          "elapsed": "可选string，仅assistant；显示用时分隔行",
+          "resources": "可选数组，仅assistant：{id,title,description,kind:website|file}；id唯一，点击仅发事件"
+        }
+      }
+    },
+    "value": {
+      "type": "string",
+      "default": "",
+      "description": "输入区当前内容；空白且无附件时发送按钮灰色禁用，有内容或附件时蓝色可发送，生成中为停止。"
+    },
+    "status": {
+      "type": "enum",
+      "default": "idle",
+      "description": "生成中切换停止图标与只读输入；不运行真实任务。",
+      "values": [
+        "idle",
+        "generating",
+        "error"
+      ]
+    },
+    "errorMessage": {
+      "type": "string",
+      "default": "暂时无法生成回复，请稍后重试。",
+      "description": "error状态下作为当前失败回复的C-49提示，接在最后一条assistant的部分内容后，或在用户消息后生成失败回复；必须非空，重试转发chat-retry事件。"
+    },
+    "model": {
+      "type": "string",
+      "default": "通用模型",
+      "description": "当前模型名称，必须属于models。"
+    },
+    "models": {
+      "type": "array",
+      "default": [
+        "通用模型"
+      ],
+      "description": "1–12个唯一非空模型名，每个最多20字符；C-23无边框选择器，宽度根据全部模型中的最长名称预留，选项保持单行，极窄容器沿用选择器省略样式；当前完整名称保留在title及可访问名称。"
+    },
+    "attachments": {
+      "type": "array",
+      "default": [],
+      "description": "最多12个附件卡片，显示类型图标、文件名、后缀类型和移除按钮；类型由name后缀推导，无后缀按kind显示文件/图片。不读取或上传文件。",
+      "item": {
+        "fields": {
+          "id": "唯一非空字符串",
+          "name": "非空文件名",
+          "kind": "file | image"
+        }
+      }
+    },
+    "placeholder": {
+      "type": "string",
+      "default": "随心输入，Enter 发送，Shift + Enter 换行",
+      "description": "输入区占位文案，默认合并发送/换行说明；自定义时完整替换占位文案。"
+    },
+    "suggestions": {
+      "type": "array",
+      "default": [
+        "帮我整理思路",
+        "分析一份文档",
+        "写一段代码"
+      ],
+      "description": "空白状态0–4条快捷建议。"
+    },
+    "disabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "禁用输入及操作按钮。"
+    },
+    "history": {
+      "type": "array",
+      "default": [],
+      "description": "按group分组的历史记录，保留输入顺序；只展示，不读写历史存储。",
+      "item": {
+        "fields": {
+          "id": "唯一非空字符串",
+          "title": "非空标题",
+          "group": "非空分组名称"
+        }
+      }
+    },
+    "activeConversationId": {
+      "type": "string|null",
+      "default": null,
+      "description": "当前选中的历史id；非null时必须属于history。选择仅改变高亮并发conversation-select，调用方负责同步标题和消息；新建对话时传null并清空messages、恢复idle。"
+    },
+    "historyMode": {
+      "type": "enum",
+      "default": "auto",
+      "values": [
+        "auto",
+        "open",
+        "closed"
+      ],
+      "description": "auto在容器宽度>680px时显示并排历史；open展开；closed收起。窄容器为最多240px的滑出历史栏，至少留出64px对话区；支持动画和减少动效。"
+    }
+  },
+  "events": [
+    "b2b:chat-input",
+    "b2b:chat-send",
+    "b2b:chat-stop",
+    "b2b:chat-retry",
+    "b2b:chat-copy",
+    "b2b:chat-model-change",
+    "b2b:chat-attachment-request",
+    "b2b:chat-attachment-remove",
+    "b2b:chat-history-toggle",
+    "b2b:chat-conversation-select",
+    "b2b:chat-new-conversation",
+    "b2b:chat-resource-open"
+  ],
+  "keyboard": [
+    "Tab",
+    "Enter",
+    "Space",
+    "Shift+Enter",
+    "Escape"
+  ],
+  "domSource": "C-52-ai-chat/source.js",
+  "styleSource": [
+    "C-52-ai-chat/styles.css",
+    "C-04-icon-button/styles.css",
+    "C-06-split-button-menu-button/styles.css",
+    "C-23-select/styles.css",
+    "C-49-alert/styles.css"
+  ],
+  "interactionSource": "C-52-ai-chat/source.js"
+};
   Object.keys(schemas).forEach(function (id) { Object.freeze(schemas[id]); });
   components.apiSchemas = Object.freeze(schemas);
 })(window);

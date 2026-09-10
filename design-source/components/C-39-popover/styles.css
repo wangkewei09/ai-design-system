@@ -465,6 +465,7 @@
 }
 
 .popover-anchor {
+  --popover-trigger-gap: 12px;
   display: inline-flex;
   position: relative;
   align-items: center;
@@ -485,14 +486,14 @@
 }
 
 [data-popover-demo][data-placement="top"] > .popover-anchor > .source-popover {
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + var(--popover-trigger-gap));
   left: 50%;
   translate: -50% 0;
   transform-origin: 50% 100%;
 }
 
 [data-popover-demo][data-placement="bottom"] > .popover-anchor > .source-popover {
-  top: calc(100% + 4px);
+  top: calc(100% + var(--popover-trigger-gap));
   left: 50%;
   translate: -50% 0;
   transform-origin: 50% 0;
@@ -500,14 +501,14 @@
 
 [data-popover-demo][data-placement="left"] > .popover-anchor > .source-popover {
   top: 50%;
-  right: calc(100% + 4px);
+  right: calc(100% + var(--popover-trigger-gap));
   translate: 0 -50%;
   transform-origin: 100% 50%;
 }
 
 [data-popover-demo][data-placement="right"] > .popover-anchor > .source-popover {
   top: 50%;
-  left: calc(100% + 4px);
+  left: calc(100% + var(--popover-trigger-gap));
   translate: 0 -50%;
   transform-origin: 0 50%;
 }
@@ -635,6 +636,10 @@
   .source-popover,
   .source-popover.is-large {
     width: min(100%, calc(100vw - 72px));
+  }
+
+  .popover-anchor > .source-popover.is-large {
+    width: min(420px, calc(100vw - 72px));
   }
 
   .popover-anatomy-cards,

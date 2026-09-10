@@ -31,8 +31,29 @@
     });
   };
 
+  var sourceToastSequence = 0;
   D.bindSourceToast = function bindSourceToast(root, options) {
     var opts = options || {};
+    var owner = root;
+    var viewport = null;
+    if (owner.matches(".source-toast-owner")) {
+      root = owner.querySelector("[data-source-toast]");
+      var placement = owner.dataset.toastPlacement;
+      viewport = document.body.querySelector('[data-toast-viewport="' + placement + '"]');
+      if (!viewport) {
+        viewport = document.createElement("div");
+        viewport.className = "source-toast-viewport";
+        viewport.dataset.toastViewport = placement;
+        document.body.appendChild(viewport);
+      }
+      root.id = "c50-toast-surface-" + (++sourceToastSequence);
+      owner.setAttribute("aria-owns", root.id);
+      if (owner.hasAttribute("data-component-renderer")) root.setAttribute("data-component-renderer-owned", "toast");
+      viewport.appendChild(root);
+    }
+    var hideTimer = 0;
+    var pointerInside = false;
+    var focusInside = false;
     var duration = Number(opts.duration || 0);
     var remaining = duration;
     var timer = 0;
@@ -40,7 +61,7 @@
     var dismissed = false;
 
     function emit(name, detail) {
-      root.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: detail || {} }));
+      owner.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: detail || {} }));
     }
 
     function clearTimer() {
@@ -55,14 +76,15 @@
       root.classList.add("is-leaving");
       root.setAttribute("aria-hidden", "true");
       emit(reason === "close" ? "b2b:toast-close" : "b2b:toast-dismiss", { reason: reason });
-      window.setTimeout(function () {
+      hideTimer = window.setTimeout(function () {
         if (root.isConnected) root.hidden = true;
+        owner.hidden = true;
       }, 180);
     }
 
     function schedule() {
       clearTimer();
-      if (dismissed || remaining <= 0) return;
+      if (dismissed || pointerInside || focusInside || remaining <= 0) return;
       startedAt = Date.now();
       timer = window.setTimeout(function () { finish("timeout"); }, remaining);
     }
@@ -94,15 +116,122 @@
       });
     }
 
+    function pointerEnter() { pointerInside = true; pause(); }
+    function pointerLeave() { pointerInside = false; resume(); }
+    function focusIn() { focusInside = true; pause(); }
+    function focusOut(event) { if (root.contains(event.relatedTarget)) return; focusInside = false; resume(); }
+    root.addEventListener("focusin", focusIn);
+    root.addEventListener("focusout", focusOut);
     root.addEventListener("click", click);
-    root.addEventListener("pointerenter", pause);
-    root.addEventListener("pointerleave", resume);
+    root.addEventListener("pointerenter", pointerEnter);
+    root.addEventListener("pointerleave", pointerLeave);
     if (duration > 0) schedule();
     return function cleanupSourceToast() {
+      dismissed = true;
       clearTimer();
+      window.clearTimeout(hideTimer);
+      root.removeEventListener("focusin", focusIn);
+      root.removeEventListener("focusout", focusOut);
+      if (viewport) {
+        root.remove();
+        owner.removeAttribute("aria-owns");
+        if (!viewport.children.length) viewport.remove();
+      }
       root.removeEventListener("click", click);
-      root.removeEventListener("pointerenter", pause);
-      root.removeEventListener("pointerleave", resume);
+      root.removeEventListener("pointerenter", pointerEnter);
+      root.removeEventListener("pointerleave", pointerLeave);
+    };
+  };
+
+  // C-48 canonical lifecycle. Isolated from C-50 and legacy specimen launch timers.
+  var sourceNotificationSequence = 0;
+  D.bindSourceNotification = function bindSourceNotification(owner, options) {
+    var opts = options || {};
+    var root = owner.matches(".source-notification-owner") ? owner.firstElementChild : owner;
+    var viewport = null;
+    if (root !== owner) {
+      var placement = owner.dataset.notificationPlacement;
+      viewport = document.body.querySelector('[data-notification-viewport="' + placement + '"]');
+      if (!viewport) {
+        viewport = document.createElement("div");
+        viewport.className = "source-notification-viewport";
+        viewport.dataset.notificationViewport = placement;
+        document.body.appendChild(viewport);
+      }
+      root.id = "c48-notification-surface-" + (++sourceNotificationSequence);
+      owner.setAttribute("aria-owns", root.id);
+      viewport.appendChild(root);
+    }
+    root.dataset.notificationBound = "true";
+    if (owner.hasAttribute("data-component-renderer")) root.setAttribute("data-component-renderer-owned", "notification");
+    var previousFocus = document.activeElement;
+    var dismissed = false, pointerInside = false, focusInside = false;
+    var timer = 0, exitTimer = 0, entryTimer = 0, startedAt = 0;
+    var duration = Number(opts.duration || 0);
+    var remaining = duration;
+    var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    root.classList.add("is-entering");
+    entryTimer = window.setTimeout(function () { root.classList.remove("is-entering"); }, reducedMotion ? 0 : 400);
+    function emit(name, detail) {
+      owner.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: Object.assign({ variant: opts.variant }, detail) }));
+    }
+    function clearTimer() { window.clearTimeout(timer); timer = 0; }
+    function finish(reason) {
+      if (dismissed) return;
+      dismissed = true;
+      clearTimer();
+      window.clearTimeout(entryTimer);
+      root.classList.remove("is-entering");
+      root.style.setProperty("--notification-height", root.getBoundingClientRect().height + "px");
+      root.classList.add("is-closing");
+      if (root.contains(document.activeElement) && previousFocus && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
+      root.setAttribute("aria-hidden", "true");
+      root.inert = true;
+      emit(reason === "dismiss" ? "b2b:notification-close" : "b2b:notification-dismiss", { reason: reason });
+      exitTimer = window.setTimeout(function () { root.hidden = true; owner.hidden = true; }, reducedMotion ? 0 : 300);
+    }
+    function schedule() {
+      clearTimer();
+      if (dismissed || pointerInside || focusInside || duration <= 0) return;
+      if (remaining <= 0) { finish("timeout"); return; }
+      startedAt = Date.now();
+      timer = window.setTimeout(function () { finish("timeout"); }, remaining);
+    }
+    function pause() {
+      if (timer) remaining = Math.max(0, remaining - (Date.now() - startedAt));
+      clearTimer();
+    }
+    function pointerEnter() { pointerInside = true; pause(); }
+    function pointerLeave() { pointerInside = false; schedule(); }
+    function focusIn() { focusInside = true; pause(); }
+    function focusOut(event) { if (!root.contains(event.relatedTarget)) { focusInside = false; schedule(); } }
+    function click(event) {
+      if (dismissed) return;
+      var button = event.target.closest("button");
+      if (!button || !root.contains(button)) return;
+      if (button.matches(".notification-close")) finish("dismiss");
+      else if (button.closest("footer")) emit("b2b:notification-action", {
+        action: button.classList.contains("is-primary") ? "primary" : "secondary", label: button.textContent.trim()
+      });
+    }
+    root.addEventListener("click", click);
+    root.addEventListener("pointerenter", pointerEnter);
+    root.addEventListener("pointerleave", pointerLeave);
+    root.addEventListener("focusin", focusIn);
+    root.addEventListener("focusout", focusOut);
+    schedule();
+    return function cleanupSourceNotification() {
+      dismissed = true;
+      clearTimer(); window.clearTimeout(exitTimer); window.clearTimeout(entryTimer);
+      root.removeEventListener("click", click);
+      root.removeEventListener("pointerenter", pointerEnter);
+      root.removeEventListener("pointerleave", pointerLeave);
+      root.removeEventListener("focusin", focusIn);
+      root.removeEventListener("focusout", focusOut);
+      if (viewport) {
+        root.remove(); owner.removeAttribute("aria-owns");
+        if (!viewport.children.length) viewport.remove();
+      }
     };
   };
 
@@ -2191,6 +2320,7 @@
       panel.style.top = "";
       panel.style.bottom = "";
       panel.style.maxWidth = "";
+      panel.style.minWidth = "";
       panel.style.maxHeight = "";
       delete panel.dataset.popupViewportPlacement;
       popupRoot.classList.remove("is-open-up");
@@ -2202,31 +2332,34 @@
       var panel = popupRoot.querySelector("[data-popup-panel]");
       if (!trigger || !panel) return;
       resetSourceButtonPopup(popupRoot);
-      var viewportPadding = 8;
-      panel.style.maxWidth = "calc(100vw - " + viewportPadding * 2 + "px)";
-      var panelRect = panel.getBoundingClientRect();
+      var padding = 8;
+      var bounds = { left: padding, top: padding, right: document.documentElement.clientWidth - padding, bottom: document.documentElement.clientHeight - padding };
+      // Absolute menus stay in their canonical owner. Respect every scroll/clip ancestor.
+      for (var ancestor = popupRoot.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
+        var style = getComputedStyle(ancestor), rect = ancestor.getBoundingClientRect();
+        if (/auto|scroll|hidden|clip/.test(style.overflowX)) {
+          bounds.left = Math.max(bounds.left, rect.left + ancestor.clientLeft + padding);
+          bounds.right = Math.min(bounds.right, rect.left + ancestor.clientLeft + ancestor.clientWidth - padding);
+        }
+        if (/auto|scroll|hidden|clip/.test(style.overflowY)) {
+          bounds.top = Math.max(bounds.top, rect.top + ancestor.clientTop + padding);
+          bounds.bottom = Math.min(bounds.bottom, rect.top + ancestor.clientTop + ancestor.clientHeight - padding);
+        }
+      }
+      panel.style.maxWidth = Math.max(0, bounds.right - bounds.left) + "px";
+      panel.style.minWidth = Math.min(parseFloat(getComputedStyle(panel).minWidth) || 0, Math.max(0, bounds.right - bounds.left)) + "px";
       var rootRect = popupRoot.getBoundingClientRect();
-      var viewportWidth = document.documentElement.clientWidth;
-      var viewportHeight = document.documentElement.clientHeight;
-      var horizontalDelta = panelRect.left < viewportPadding
-        ? viewportPadding - panelRect.left
-        : (panelRect.right > viewportWidth - viewportPadding ? viewportWidth - viewportPadding - panelRect.right : 0);
-      if (horizontalDelta) {
-        panel.style.left = Math.round(panelRect.left - rootRect.left + horizontalDelta) + "px";
-        panel.style.right = "auto";
-      }
-      var triggerRect = trigger.getBoundingClientRect();
-      var popupGap = 4;
-      var belowSpace = viewportHeight - viewportPadding - triggerRect.bottom - popupGap;
-      var aboveSpace = triggerRect.top - viewportPadding - popupGap;
-      var opensUp = panelRect.height > belowSpace && aboveSpace > belowSpace;
-      var availableHeight = Math.max(32, opensUp ? aboveSpace : belowSpace);
-      if (panelRect.height > availableHeight) panel.style.maxHeight = Math.floor(availableHeight) + "px";
-      if (opensUp) {
-        panel.style.top = "auto";
-        panel.style.bottom = "calc(100% + var(--b2b-space-1))";
-        popupRoot.classList.add("is-open-up");
-      }
+      var panelLeft = rootRect.left + panel.offsetLeft;
+      var left = Math.max(bounds.left, Math.min(panelLeft, bounds.right - panel.offsetWidth));
+      var horizontalDelta = left - panelLeft;
+      if (horizontalDelta) { panel.style.left = Math.round(left - rootRect.left) + "px"; panel.style.right = "auto"; }
+      var triggerRect = trigger.getBoundingClientRect(), gap = 4;
+      var belowSpace = bounds.bottom - triggerRect.bottom - gap;
+      var aboveSpace = triggerRect.top - bounds.top - gap;
+      var opensUp = panel.offsetHeight > belowSpace && aboveSpace > belowSpace;
+      var availableHeight = Math.max(0, opensUp ? aboveSpace : belowSpace);
+      if (panel.offsetHeight > availableHeight) panel.style.maxHeight = Math.floor(availableHeight) + "px";
+      if (opensUp) { panel.style.top = "auto"; panel.style.bottom = "calc(100% + var(--b2b-space-1))"; popupRoot.classList.add("is-open-up"); }
       panel.dataset.popupViewportPlacement = opensUp ? "top-fitted" : (horizontalDelta ? "bottom-fitted" : "bottom");
     }
 
@@ -4596,12 +4729,15 @@
       var panelRect = panel.getBoundingClientRect();
       var preferred = panel.dataset.preferredPosition || "bottom";
       var placement = preferred;
-      if (preferred === "bottom" && window.innerHeight - triggerRect.bottom < panelRect.height + 20 && triggerRect.top > panelRect.height + 20) placement = "top";
-      if (preferred === "top" && triggerRect.top < panelRect.height + 20 && window.innerHeight - triggerRect.bottom > panelRect.height + 20) placement = "bottom";
-      if (preferred === "right" && window.innerWidth - triggerRect.right < panelRect.width + 20 && triggerRect.left > panelRect.width + 20) placement = "left";
-      if (preferred === "left" && triggerRect.left < panelRect.width + 20 && window.innerWidth - triggerRect.right > panelRect.width + 20) placement = "right";
-      if ((preferred === "left" || preferred === "right") && triggerRect.left < panelRect.width + 20 && window.innerWidth - triggerRect.right < panelRect.width + 20) {
-        placement = window.innerHeight - triggerRect.bottom >= panelRect.height + 20 ? "bottom" : "top";
+      var safe = 16;
+      var gap = parseFloat(window.getComputedStyle(panel).getPropertyValue("--popover-trigger-gap")) || 12;
+      var clearance = gap + safe;
+      if (preferred === "bottom" && window.innerHeight - triggerRect.bottom < panelRect.height + clearance && triggerRect.top > panelRect.height + clearance) placement = "top";
+      if (preferred === "top" && triggerRect.top < panelRect.height + clearance && window.innerHeight - triggerRect.bottom > panelRect.height + clearance) placement = "bottom";
+      if (preferred === "right" && window.innerWidth - triggerRect.right < panelRect.width + clearance && triggerRect.left > panelRect.width + clearance) placement = "left";
+      if (preferred === "left" && triggerRect.left < panelRect.width + clearance && window.innerWidth - triggerRect.right > panelRect.width + clearance) placement = "right";
+      if ((preferred === "left" || preferred === "right") && triggerRect.left < panelRect.width + clearance && window.innerWidth - triggerRect.right < panelRect.width + clearance) {
+        placement = window.innerHeight - triggerRect.bottom >= panelRect.height + clearance ? "bottom" : "top";
       }
       popoverRoot.dataset.placement = placement;
       ["top", "bottom", "left", "right"].forEach(function (direction) {
@@ -4610,7 +4746,6 @@
       panel.style.marginLeft = "";
       panel.style.marginTop = "";
       var placedRect = panel.getBoundingClientRect();
-      var safe = 16;
       if (placement === "top" || placement === "bottom") {
         var shiftX = placedRect.left < safe ? safe - placedRect.left : (placedRect.right > window.innerWidth - safe ? window.innerWidth - safe - placedRect.right : 0);
         if (shiftX) panel.style.marginLeft = shiftX + "px";
@@ -5780,7 +5915,7 @@
       }
 
       var notificationClose = event.target.closest(".source-notification .notification-close");
-      if (notificationClose) {
+      if (notificationClose && !notificationClose.closest("[data-notification-bound]")) {
         var notification = notificationClose.closest(".source-notification");
         if (notification) {
           notification.classList.add("is-closing");
@@ -6428,7 +6563,7 @@
       }
 
       var dismissButton = event.target.closest(".notification-spec > button, .alert-spec > button, .dialog-spec header > button, .drawer-spec header > button");
-      if (dismissButton) {
+      if (dismissButton && !dismissButton.closest("[data-notification-bound]")) {
         var dismissIcon = dismissButton.querySelector(".b2b-icon");
         if (dismissIcon && dismissIcon.textContent.trim() === "close") {
           var dismissTarget = dismissButton.closest(".notification-spec, .alert-spec, .dialog-spec, .drawer-spec");

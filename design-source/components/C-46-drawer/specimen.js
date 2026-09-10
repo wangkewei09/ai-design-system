@@ -37,7 +37,7 @@
           cell("标题固定吸顶 / 内容独立滚动 / 操作固定吸底", drawerSpec({ title: "Side pull window title", description: "Description text or auxiliary information", form: true, scroll: true, size: "medium" }))
         ], "内容滚动时标题区与内容区域间距为 0px") + row("操作区", [
           cell("右对齐 · 主操作居右", drawerSpec({ title: "Right aligned", body: "Operation area", align: "right", primary: "Save", secondary: "Cancel" })),
-          cell("左对齐 · 主操作居左", drawerSpec({ title: "Left aligned", body: "Operation area", align: "left", primary: "Send to Lark Group", secondary: "Clear" })),
+          cell("左对齐 · 主操作居左", drawerSpec({ title: "Left aligned", body: "Operation area", align: "left", primary: "Send to System Group", secondary: "Clear" })),
           cell("无操作区", drawerSpec({ title: "Read-only detail", body: "内容区四周使用一致间距。", actions: false }))
         ]) + row("使用场景", [
           cell("覆盖型 · 详情 / 筛选 / 表单", drawerSpec({ mode: "overlay", title: "Target Align Preview", form: true })),
@@ -60,96 +60,34 @@
         ]);
   }
 
-  var variantOptions = [
-    { value: "right", label: "Right", category: "方向型" },
-    { value: "left", label: "Left", category: "方向型" },
-    { value: "top", label: "Top", category: "方向型" },
-    { value: "bottom", label: "Bottom", category: "方向型" },
-    { value: "detail", label: "Detail", category: "任务型" },
-    { value: "form", label: "Form", category: "任务型" }
-  ];
-  var parameterKeys = ["variant", "size", "title", "body", "description", "actions", "align", "primary", "secondary"];
-  var baseByVariant = {
-    right: { title: "项目详情", description: "查看项目基础信息", body: "当前项目包含 24 个组件与 6 个待验收项。" },
-    left: { title: "左侧导航抽屉", body: "用于保留主页面上下文的辅助导航。" },
-    top: { title: "顶部抽屉", body: "顶部方向使用 canonical 固定高度。" },
-    bottom: { title: "底部抽屉", body: "底部方向使用 canonical 固定高度。" },
-    detail: { title: "成员详情", description: "成员资料与最近活动", body: "查看成员所属项目、最近操作与协作状态。" },
-    form: { title: "编辑项目", description: "修改项目基础信息" }
-  };
-
-  function invalidSelectionReason(selection) {
-    if (["top", "bottom"].indexOf(selection.variant) >= 0 && selection.size !== "small") return "Top / Bottom 使用 canonical 固定高度，只允许 Small";
-    if (selection.footer === "none" && selection.align === "left") return "无操作区时没有可对齐的 Footer";
-    return "";
+  var variantOptions = [{value:'overlay',label:'覆盖型',category:'右侧抽屉'},{value:'push',label:'挤压型',category:'右侧抽屉'}];
+  function invalidSelectionReason(s){
+    if(s.variant==='push' && (s.size!=='small' || s.modality==='modal'))return '挤压型使用小尺寸、非模态';
+    if(s.header==='tabs' && s.content==='form')return 'Tabs 与表单分别展示';
+    if(s.footer==='none' && s.align==='left')return '无操作区无需设置对齐';
+    return '';
   }
-
-  function isSelectionAllowed(selection) {
-    return !invalidSelectionReason(selection);
+  function resolveSelection(s){
+    var p={variant:s.variant,size:s.size,modal:s.modality==='modal',title:s.content==='form'?'编辑项目':'项目详情',actions:s.footer!=='none',align:s.align,primary:'保存',secondary:s.footer==='single'?'':'取消'};
+    p.body=s.content==='long'?Array.from({length:24},function(_,i){return '阶段 '+(i+1)+'：确认项目目标、交付范围与负责人，记录当前进度并同步给协作成员。';}).join('\n\n'):'查看项目进度、负责人和近期协作动态。';
+    if(s.content==='form')p.fields=[{id:'name',label:'项目名称',value:'组件库更新'},{id:'owner',label:'负责人',value:'王晓明'},{id:'team',label:'所属团队',value:'产品设计'},{id:'date',label:'计划完成时间',value:'2026-09-30'}];
+    if(s.header==='description' || s.header==='avatar')p.description='产品设计团队 · 更新于今天 10:30';
+    if(s.header==='avatar')p.avatarText='王';
+    if(s.header==='tag')p.tag='进行中';
+    if(s.header==='actions')p.headerActions=[{id:'edit',label:'编辑'},{id:'share',label:'分享'},{id:'copy',label:'复制链接'},{id:'archive',label:'归档'}];
+    if(s.header==='icons')p.headerActions=[{id:'edit',label:'编辑',icon:'edit'},{id:'share',label:'分享',icon:'share'},{id:'download',label:'下载',icon:'download'}];
+    if(s.header==='tabs'){p.tabs=['概览','成员','动态','文件','审批','日志'].map(function(label,i){return{id:'tab-'+i,label:label,content:label+'\n\n'+p.body};});p.body='';}
+    return {category:'右侧抽屉',label:(s.variant==='push'?'挤压型':'覆盖型')+' · '+s.size+' · '+(p.modal?'模态':'非模态'),description:'标题与底部操作固定，正文独立滚动。覆盖型保留原页面，挤压型与内容并列。',interaction:'抽屉从右侧滑入、滑出。点击空白处或 X 关闭，关闭后可重新打开；Tabs 复用 C-41，支持点击、方向键和横向滚动，不显示左右箭头。',props:p,parameterKeys:Object.keys(p)};
   }
-
-  function resolveSelection(selection) {
-    var error = invalidSelectionReason(selection);
-    if (error) throw new Error(error);
-    var base = baseByVariant[selection.variant];
-    var actions = selection.footer === "actions";
-    var props = {
-      variant: selection.variant,
-      size: selection.size,
-      title: base.title,
-      actions: actions
-    };
-    if (base.description) props.description = selection.content === "long"
-      ? base.description + "；这里使用较长辅助信息验证单行省略与标题区稳定性。"
-      : base.description;
-    if (selection.variant !== "form") props.body = selection.content === "long"
-      ? base.body + " 这是一段用于验证内容区换行、滚动边界和父页面上下文保留情况的长业务文案。"
-      : base.body;
-    if (actions) {
-      props.align = selection.align;
-      props.primary = selection.variant === "form" ? "保存" : "确认";
-      props.secondary = selection.variant === "form" ? "取消" : "返回";
-    }
-    return {
-      category: variantOptions.find(function (item) { return item.value === selection.variant; }).category,
-      label: variantOptions.find(function (item) { return item.value === selection.variant; }).label + " · " + selection.size + " · " + (actions ? selection.align + " actions" : "no actions"),
-      description: selection.variant === "form"
-        ? "Form 复用 canonical 六字段表单与可滚动内容；Header、Footer 和父页面上下文仍由 Drawer factory 创建。"
-        : selection.variant === "detail"
-          ? "Detail 保留 canonical Avatar、Tag、三项 Header 操作、Tabs 与滚动内容。"
-          : "方向由 variant 映射到 canonical stage mode；页面不传 mode、direction、class 或 HTML。",
-      interaction: "点击真实关闭按钮后，canonical interaction 先进入 is-dismissing，再隐藏 Drawer，并只桥接一次 b2b:drawer-close；未公开 Escape 或程序化 open。",
-      props: props,
-      parameterKeys: parameterKeys.filter(function (name) { return Object.prototype.hasOwnProperty.call(props, name); })
-    };
-  }
-
-  var docsConfig = {
-    id: "C-46",
-    title: "Drawer 抽屉",
-    introduction: "用于在保留父页面上下文时查看详情或完成辅助编辑；Renderer 复用 H.drawerSpec() 的真实 DOM、样式与关闭交互，页面只提供业务文案并监听 b2b:drawer-close。",
-    categories: [
-      { name: "方向型", description: "Right、Left、Top、Bottom 由 canonical stage mode 决定位置与遮罩，不向调用方公开 mode 或 direction。" },
-      { name: "任务型", description: "Detail 组合 Header 信息、Tabs 与滚动内容；Form 使用 canonical 六字段表单与固定操作区。" }
-    ],
-    variants: variantOptions.map(function (item) { return { key: item.value, label: item.label, category: item.category }; }),
-    controlsEyebrow: "全部变体与真实关闭交互",
-    controlsHeading: "按维度选择，操作真实 Drawer",
-    controlGroups: [
-      { key: "variant", label: "变体", options: variantOptions },
-      { key: "size", label: "尺寸", note: "Top / Bottom 仅有固定 Small 几何", options: [{ value: "small", label: "Small · 350px" }, { value: "medium", label: "Medium · 480px" }, { value: "large", label: "Large · 680px" }] },
-      { key: "content", label: "内容", options: [{ value: "standard", label: "标准文案" }, { value: "long", label: "长文案" }] },
-      { key: "footer", label: "操作区", options: [{ value: "actions", label: "显示操作" }, { value: "none", label: "无操作区" }] },
-      { key: "align", label: "操作对齐", options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }] }
-    ],
-    initialSelection: { variant: "right", size: "medium", content: "standard", footer: "actions", align: "right" },
-    variantCoverage: variantOptions.map(function (item) { return item.value; }),
-    isSelectionAllowed: isSelectionAllowed,
-    invalidSelectionReason: invalidSelectionReason,
-    resolveSelection: resolveSelection,
-    events: ["b2b:drawer-close"],
-    slotSelector: "#drawer-slot"
-  };
+  var docsConfig={id:'C-46',title:'Drawer 抽屉',introduction:'从页面右侧展开，用于查看详情或完成辅助任务。结构与尺寸遵循 System 抽屉规范，按钮、输入框、头像、标签和动效沿用组件库。',categories:[{name:'覆盖型',description:'覆盖父页面；模态时使用 55% 黑色遮罩；点击空白处或 X 关闭。'},{name:'挤压型',description:'小尺寸 350px，与父内容并列且无投影；窄屏改为覆盖展示。'}],variants:variantOptions.map(function(v){return{key:v.value,label:v.label,category:v.category};}),controlsEyebrow:'全部变体与真实交互',controlsHeading:'选择抽屉结构与内容',controlGroups:[
+    {key:'variant',label:'类型',options:variantOptions},
+    {key:'size',label:'尺寸',options:[{value:'small',label:'Small · 350px'},{value:'medium',label:'Medium · 480px'},{value:'large',label:'Large · 680px'}]},
+    {key:'modality',label:'遮罩与焦点',options:[{value:'modal',label:'模态'},{value:'nonmodal',label:'非模态'}]},
+    {key:'header',label:'标题区',options:[{value:'basic',label:'基础'},{value:'tag',label:'带标签'},{value:'actions',label:'文字操作'},{value:'icons',label:'图标操作'},{value:'description',label:'辅助信息'},{value:'avatar',label:'头像'},{value:'tabs',label:'Tabs'}]},
+    {key:'content',label:'内容',options:[{value:'standard',label:'详情'},{value:'form',label:'表单'},{value:'long',label:'长内容'}]},
+    {key:'footer',label:'操作区',options:[{value:'actions',label:'双按钮'},{value:'single',label:'单按钮'},{value:'none',label:'无操作区'}]},
+    {key:'align',label:'操作对齐',options:[{value:'right',label:'右对齐'},{value:'left',label:'左对齐'}]}
+  ],initialSelection:{variant:'overlay',size:'medium',modality:'modal',header:'basic',content:'form',footer:'actions',align:'right'},variantCoverage:['overlay','push'],invalidSelectionReason:invalidSelectionReason,isSelectionAllowed:function(s){return !invalidSelectionReason(s);},resolveSelection:resolveSelection,events:['b2b:drawer-close','b2b:drawer-action','b2b:drawer-tab-change'],slotSelector:'#drawer-slot'};
 
   function mountSpecimen(scope) {
     var root = scope || document;

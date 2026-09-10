@@ -55,107 +55,49 @@
           cell("表单填写", '<div class="source-initialization is-action"><div class="initialization-art">' + icon("mail") + '</div><form><h3>Open mailbox</h3><input class="b2b-input" placeholder="Enterprise email"><input class="b2b-input" placeholder="Password">' + button("Continue", "is-primary") + "</form></div>")
         ], "页面插画 350px；自定义模块最大 350×350；整体上下居中，可左右更替") + row("初始化组件 · 场景适配", [
           cell("弹窗类 · 250×250 / 840×560", '<div class="initialization-layout is-dialog"><div class="initialization-art">' + icon("groups") + '</div><div><h3>Join or create a team</h3><p>Communicate and collaborate with teammates.</p></div></div>'),
-          cell("页面类 · 350×350 / 1200×700", '<div class="initialization-layout is-page"><div class="initialization-art">' + icon("mail") + '</div><div><h3>Open mailbox</h3><p>Integrate with Lark.</p></div></div>'),
+          cell("页面类 · 350×350 / 1200×700", '<div class="initialization-layout is-page"><div class="initialization-art">' + icon("mail") + '</div><div><h3>Open mailbox</h3><p>Integrate with System.</p></div></div>'),
           cell("登录注册类 · 250×250", '<div class="initialization-layout is-login"><div class="initialization-art">' + icon("login") + '</div><div><h3>Welcome</h3><p>Sign in to continue.</p></div></div>')
         ], "移动端均转为上下布局，插画 250×250");
   }
 
   var docsApi = D.componentApiDocs;
   var docsRevision = 0;
-  var variantOptions = [
-    { value: "initial", label: "Initial 初始空" },
-    { value: "no-result", label: "No result 无结果" },
-    { value: "error", label: "Error 异常" },
-    { value: "permission", label: "Permission 无权限" },
-    { value: "guide", label: "Guide 引导" }
-  ];
-  var variantCategories = {
-    "initial": "创建与引导",
-    "no-result": "中性阻断",
-    "error": "异常恢复",
-    "permission": "中性阻断",
-    "guide": "创建与引导"
-  };
-  var scenarioProps = {
-    "initial": { tone: "positive", title: "创建第一个项目", description: "从模板开始，或者创建一个空白项目。", primary: "从模板创建", secondary: "创建空白项目", icon: "auto_awesome" },
-    "no-result": { tone: "neutral", title: "没有找到匹配结果", description: "请调整关键词或清除筛选条件。", primary: "清除筛选", secondary: "", icon: "search_off" },
-    "error": { tone: "negative", title: "内容加载失败", description: "请检查网络连接后重试。", primary: "重新加载", secondary: "返回", icon: "cloud_off" },
-    "permission": { tone: "neutral", title: "暂无访问权限", description: "请向项目管理员申请访问权限。", primary: "申请权限", secondary: "", icon: "lock" },
-    "guide": { tone: "positive", title: "开始使用自动化", description: "创建规则后，系统会自动处理符合条件的任务。", primary: "创建自动化", secondary: "查看帮助", icon: "auto_awesome" }
-  };
-  var parameterKeys = ["variant", "tone", "size", "title", "description", "primary", "secondary", "icon"];
-
+  var variantOptions = [{"value": "no-result", "label": "搜索结果为空"}, {"value": "permission", "label": "暂无权限"}, {"value": "no-data", "label": "暂无数据"}, {"value": "deleted", "label": "文件已被作废/删除"}, {"value": "not-found", "label": "404 NOT FOUND"}];
+  var scenarioProps = {"no-result": {"description": "搜索结果为空", "primary": "清除筛选", "secondary": "返回"}, "permission": {"description": "暂无权限", "primary": "申请权限", "secondary": "返回"}, "no-data": {"description": "暂无数据", "primary": "新建", "secondary": "返回"}, "deleted": {"description": "文件已被作废/删除", "primary": "返回列表", "secondary": "返回"}, "not-found": {"description": "404 NOT FOUND", "primary": "返回首页", "secondary": "返回"}};
+  var parameterKeys = ["variant", "surface", "size", "title", "description", "primary", "secondary"];
   function resolveSelection(selection) {
-    var base = Object.assign({}, scenarioProps[selection.variant]);
-    var tone = selection.tone === "scenario" ? base.tone : selection.tone;
-    var title = selection.title === "hidden" ? false : base.title;
-    var description = base.description;
-    if (selection.content === "long") {
-      if (title !== false) title += "·用更清晰的下一步引导用户完成当前任务";
-      description += " 这段补充说明用于验证长文本在推荐最大宽度下保持居中、可读且不造成页面溢出。";
-    }
-    var primary = base.primary;
-    var secondary = base.secondary;
-    if (selection.actions === "both") {
-      primary = primary || "继续";
-      secondary = secondary || "暂不处理";
-    } else if (selection.actions === "primary") {
-      primary = primary || "继续";
-      secondary = "";
-    } else if (selection.actions === "secondary") {
-      primary = "";
-      secondary = secondary || "返回";
-    } else if (selection.actions === "none") {
-      primary = "";
-      secondary = "";
-    }
-    var props = {
-      variant: selection.variant,
-      tone: tone,
-      size: selection.size,
-      title: title,
-      description: description,
-      primary: primary,
-      secondary: secondary,
-      icon: base.icon
-    };
+    var base = scenarioProps[selection.variant];
+    var primary = selection.actions === "both" || selection.actions === "primary" ? base.primary : "";
+    var secondary = selection.actions === "both" || selection.actions === "secondary" ? base.secondary : "";
     return {
-      category: variantCategories[selection.variant],
-      label: variantOptions.find(function (item) { return item.value === selection.variant; }).label + " · " + (selection.size === "compact" ? "Compact 60px" : "Standard 120px"),
-      description: "Renderer 直接调用 H.emptyStateSpec()；语气、标题、说明、图标和最多两个操作都来自当前公开 props。",
-      interaction: primary || secondary ? "鼠标点击或键盘 Enter / Space 激活操作，每次只派发一次 b2b:empty-state-action。" : "当前组合没有操作按钮，仅传达状态原因与说明。",
-      props: props,
-      parameterKeys: parameterKeys.slice()
+      category: "空状态", label: base.description,
+      description: "根据所在区域选择白底或灰底、页面大图或模块小图。",
+      interaction: primary || secondary ? "点击或按 Enter / Space 激活操作。" : "当前组合仅展示图片和状态说明。",
+      props: {variant:selection.variant, surface:selection.surface, size:selection.size,
+        title:selection.title === "shown" ? "当前状态" : false,
+        description:base.description + (selection.content === "long" ? "。请确认当前内容及访问条件，或者联系管理员获取进一步帮助。" : ""),
+        primary:primary, secondary:secondary}, parameterKeys:parameterKeys.slice()
     };
   }
-
   var docsConfig = {
-    id: "C-36",
-    title: "Empty State 空状态",
-    introduction: "用于解释初始空、无搜索结果、异常或权限阻断，并在有明确解决路径时提供主次操作。页面负责外部居中和容器尺寸，Renderer 负责 canonical anatomy、tone、compact 几何、原生按钮语义与公开事件。",
-    categories: [
-      { name: "创建与引导", description: "在初次使用或开始新能力时说明价值，并给出开始路径。" },
-      { name: "中性阻断", description: "无结果或无权限时解释原因，优先提供清除筛选或申请权限。" },
-      { name: "异常恢复", description: "加载失败或资源不可用时使用负向 tone，并给出可重试的下一步。" }
+    id:"C-36", title:"Empty State 空状态",
+    introduction:"空状态用于在内容缺失或无法访问时说明当前情况。支持搜索无结果、暂无权限、暂无数据、文件作废或删除、404 页面五种状态。",
+    categories:[{name:"空状态",description:"插图与说明对应当前状态，必要时提供后续操作。"}],
+    variants:variantOptions.map(function(item){return {key:item.value,label:item.label,category:"空状态"};}),
+    controlsEyebrow:"全部变体与真实交互", controlsHeading:"按维度选择空状态",
+    controlGroups:[
+      {key:"variant",label:"场景",options:variantOptions},
+      {key:"surface",label:"背景",options:[{value:"white",label:"白底"},{value:"gray",label:"灰底"}]},
+      {key:"size",label:"图片尺寸",options:[{value:"standard",label:"大图 · 页面"},{value:"compact",label:"小图 · 模块"}]},
+      {key:"title",label:"标题",options:[{value:"hidden",label:"不显示"},{value:"shown",label:"显示"}]},
+      {key:"actions",label:"操作",options:[{value:"none",label:"无操作"},{value:"both",label:"主 + 次"},{value:"primary",label:"仅主操作"},{value:"secondary",label:"仅次操作"}]},
+      {key:"content",label:"说明",options:[{value:"standard",label:"标准文案"},{value:"long",label:"长文本"}]}
     ],
-    variants: variantOptions.map(function (item) {
-      return { key: item.value, label: item.label, category: variantCategories[item.value] };
-    }),
-    controlsEyebrow: "全部变体与真实交互",
-    controlsHeading: "按维度选择，操作真实 Empty State",
-    controlGroups: [
-      { key: "variant", label: "场景", options: variantOptions },
-      { key: "tone", label: "语气", options: [{ value: "scenario", label: "随场景" }, { value: "neutral", label: "Neutral" }, { value: "positive", label: "Positive" }, { value: "negative", label: "Negative" }] },
-      { key: "size", label: "尺寸", options: [{ value: "standard", label: "Standard · 120px" }, { value: "compact", label: "Compact · 60px" }] },
-      { key: "title", label: "标题", options: [{ value: "shown", label: "显示" }, { value: "hidden", label: "不显示" }] },
-      { key: "actions", label: "操作", options: [{ value: "scenario", label: "随场景" }, { value: "both", label: "主 + 次" }, { value: "primary", label: "仅主操作" }, { value: "secondary", label: "仅次操作" }, { value: "none", label: "无操作" }] },
-      { key: "content", label: "内容", options: [{ value: "standard", label: "标准文案" }, { value: "long", label: "长文本" }] }
-    ],
-    initialSelection: { variant: "guide", tone: "scenario", size: "standard", title: "shown", actions: "scenario", content: "standard" },
-    variantCoverage: variantOptions.map(function (item) { return item.value; }),
-    resolveSelection: resolveSelection,
-    events: ["b2b:empty-state-action"],
-    slotSelector: "#empty-state-slot"
+    initialSelection:{variant:"no-data",surface:"white",size:"standard",title:"hidden",actions:"none",content:"standard"},
+    isSelectionAllowed:function(selection){return !(selection.variant === "not-found" && selection.size === "compact");},
+    invalidSelectionReason:function(){return "404 仅提供页面大图，请先选择大图。";},
+    variantCoverage:variantOptions.map(function(item){return item.value;}),
+    resolveSelection:resolveSelection,events:["b2b:empty-state-action"],slotSelector:"#empty-state-slot"
   };
 
   function mountSpecimen(scope) {

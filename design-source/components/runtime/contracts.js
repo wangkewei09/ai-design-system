@@ -37,7 +37,7 @@
         "loading",
         "disabled"
       ],
-      "rules": "概述不重复维护子组件的尺寸、状态矩阵和细节规格；同一区域只保留一个主按钮，同组样式不超过两种，文案完整且直接表达结果。选中态按功能引导强弱调整文案、颜色或图标，Hover 与 Pressed 沿用生效前按钮规律。",
+      "rules": "概述不提供独立 Renderer；API 示例通过现有 C-02 至 C-07 生产 API 组合，选型与尺寸读取 describeComponentFamily 和 describe；完整场景沿用 canonical source 布局并在同级 light DOM 展示，图片头像与标签由 C-32/C-42 生产 Renderer 负责；源状态按钮仍为场景示例，不能宣称整张场景已生产 API 化；同一区域只保留一个主按钮，同组样式不超过两种，文案完整且直接表达结果。选中态按功能引导强弱调整文案、颜色或图标，Hover 与 Pressed 沿用生效前按钮规律。",
       "tokens": [
         "button.*",
         "color.action.*",
@@ -817,7 +817,7 @@
         "basic-line", "smooth-line", "step-line",
         "basic-area", "smooth-area", "step-area", "stacked-area", "percent-stacked-area",
         "radar", "sankey", "basic-funnel", "conversion-funnel",
-        "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo"
+        "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo", "metric"
       ],
       "sizes": [
         "responsive-plot",
@@ -835,7 +835,7 @@
         "partial-data",
         "disabled"
       ],
-      "rules": "按飞书七类展示意图选择图形。默认使用统一的亮色图表色 Token；需要突出数值深浅时可切换同色阶，切换图表类型不改变当前配色。桌面图例默认底部居中，移动端优先置顶；单系列可自动隐藏。饼/环外部标签使用中性文字和系列色连接线，环图总和可选。桌面 Tooltip 由 hover/focus 触发，移动端固定于图表上方并由触摸触发。响应式保留顺序为图形、图例、轴、网格。折线不超过 5 系列、饼环少于 9 类、漏斗不超过 12 阶段、雷达至少 4 维、基础面积不超过 3 系列。禁止 3D、无业务含义渐变和伪造数据。",
+      "rules": "按 System 七类展示意图选择图形。指标图以标题和数字呈现总览，支持负数和单位，以及每项 trend（none/up/down/flat）、change、description、unit；主数字中性，趋势由调用方显式提供，不从数字正负推断；trendTone 独立表示有利（绿）、不利（红）、中性，默认中性。指标图不提供悬浮、聚焦或点击 Tooltip，标题、数值与说明直接展示。可选灰色 icon 位于标题前；metricLayout 为 overview/cards/compact。change 为空时整个变化信息含箭头、底色一起隐藏。metricChart（none/area）可展示右侧迷你面积图，area 时每项必须提供 history（2–120 个有序 label/value 数据点），仅由原生 VChart 绘制。无坐标轴或图例。热力图始终使用浅到深的同色相连续色阶，heatmapPalette 可选 blue（默认）或 orange；palette 不覆盖热力图色阶。其他图表默认使用统一的亮色图表色 Token；需要突出数值深浅时可切换同色阶，切换图表类型不改变当前配色。桌面图例默认底部居中，移动端优先置顶；单系列可自动隐藏。饼/环外部标签使用中性文字和系列色连接线，环图总和可选。桌面 Tooltip 由 hover/focus 触发，移动端固定于图表上方并由触摸触发。响应式保留顺序为图形、图例、轴、网格。折线不超过 5 系列、饼环少于 9 类、漏斗不超过 12 阶段、雷达至少 4 维、基础面积不超过 3 系列。禁止 3D、无业务含义渐变和伪造数据。",
       "tokens": [
         "chart.color.*",
         "chart.axis.*",
@@ -1707,21 +1707,21 @@
     "C-36": {
       "id": "C-36",
       "name": "Empty State",
-      "purpose": "解释初始空、无结果、异常或权限状态。",
+      "purpose": "搜索无结果、无权限、无数据、文件作废或删除、404 页面占位。",
       "root": "empty",
       "anatomy": [
-        "插图/图标",
+        "Sketch 插图",
         "标题",
         "说明",
         "主要操作",
         "次要操作"
       ],
       "variants": [
-        "initial",
         "no-result",
-        "error",
         "permission",
-        "guide"
+        "no-data",
+        "deleted",
+        "not-found"
       ],
       "sizes": [
         "compact",
@@ -1730,7 +1730,7 @@
       "states": [
         "default"
       ],
-      "rules": "说明空的原因与下一步；初始空可给主操作，无结果优先清除筛选，异常提供重试。",
+      "rules": "使用 Sketch E10.4.5 原始插图与文案；surface white/gray 选择白底或灰底专用素材；standard 为页面大图 128px，compact 为模块小图 64px；not-found 仅允许 standard。标题可选，说明必填；最多两个操作，沿用现有按钮。",
       "tokens": [
         "empty.*",
         "illustration.*",
@@ -1804,7 +1804,7 @@
         "failure",
         "custom"
       ],
-      "rules": "仅用于局部资源占位；加载骨架属于 C-47 Loading，不得通过 Placeholder 伪装。",
+      "rules": "仅用于局部资源占位；默认固定灰色实心 image，加载失败固定灰色实心 broken_image 且背景透明。仅 custom 可选择其他图标，并沿用中性灰色及常规占位背景，不随品牌主题色变色。加载骨架属于 C-47 Loading，不得通过 Placeholder 伪装。",
       "tokens": [
         "placeholder.*",
         "color.bg.*",
@@ -1942,7 +1942,7 @@
         "disabled",
         "overflow"
       ],
-      "rules": "line 支持 large/medium/small，capsule 支持 medium/small，card 支持 large/medium/small；新增与关闭仅用于 card；滚动可用于所有视觉变体；更多菜单只用于 line/capsule 并以末项替换保持当前项可见；少量短内容不创建 Tabs。",
+      "rules": "可选 panelContainer 由 C-41 挂载并清理外部内容面板；line 支持 large/medium/small，capsule 支持 medium/small，card 支持 large/medium/small；新增与关闭仅用于 card；滚动可用于所有视觉变体，箭头仅在实际宽度不足时显示；scrollable 与非空 overflowItems 互斥；更多菜单只用于 line/capsule 并以末项替换保持当前项可见；少量短内容不创建 Tabs。",
       "tokens": [
         "tabs.*",
         "color.action.*",
@@ -2145,12 +2145,8 @@
         "固定操作区"
       ],
       "variants": [
-        "right",
-        "left",
-        "top",
-        "bottom",
-        "detail",
-        "form"
+        "overlay",
+        "push"
       ],
       "sizes": [
         "small",
@@ -2158,13 +2154,12 @@
         "large"
       ],
       "states": [
-        "closed",
-        "open",
+        "rendered",
         "focus",
-        "loading",
-        "error"
+        "dismissing",
+        "hidden"
       ],
-      "rules": "保留原页面上下文；标题和底部操作固定，内容独立滚动；窄屏可转为全屏。",
+      "rules": "右侧覆盖型与小尺寸非模态挤压型；标题和操作区固定，内容独立滚动；空白处、关闭按钮或底部操作均可关闭。",
       "tokens": [
         "drawer.*",
         "mask",
@@ -2185,20 +2180,19 @@
       ],
       "variants": [
         "spinner",
+        "spinner-only",
         "skeleton",
         "overlay"
       ],
       "sizes": [
-        "14-spinner",
-        "24-spinner",
-        "40-spinner",
-        "profile-skeleton",
-        "card-skeleton"
+        "small",
+        "medium",
+        "large"
       ],
       "states": [
         "loading"
       ],
-      "rules": "布局型内容用骨架，未知等待用 Spinner；按钮加载由 C-02 的 loading 状态组合；插画不属于 C-47。",
+      "rules": "默认 medium。spinner 用于独立加载提示；spinner-only 仅显示图标，text 仅作读屏名称；skeleton 用于初始内容占位，三档头像 32/40/48px、文本 12/14/16px、图片 96/120/144px；overlay 是带 60% 白色蒙层和区域轮廓的加载占位，不接收或遮盖调用方 DOM，也不锁定焦点；按钮加载由 C-02 的 loading 状态组合；插画不属于 C-47。",
       "tokens": [
         "loading.*",
         "skeleton.*",
@@ -2246,7 +2240,7 @@
         "auto-dismiss",
         "persistent"
       ],
-      "rules": "严格按源图：容器宽 420px、四周内容间距 24px；状态色边固定在左侧，信息/成功/警告/错误依次使用 B500/G500/O500/R500；图标 24×24px 且使用圆形填充图标；标题 16/24 Medium，正文 14/22 Regular，标题、正文和操作区垂直间距 8px；关闭按钮 16×16px，距顶部和右侧各 16px；主次按钮右对齐且间距 12px。通知通常固定在页面右上角，距顶部和右侧 16px，从右侧滑入，默认 4 秒后消失；需确认或交互的通知保持展示直到用户关闭。",
+      "rules": "严格按源图：容器宽 420px、四周内容间距 24px；状态色边固定在左侧，信息/成功/警告/错误依次使用 B500/G500/O500/R500；图标 24×24px 且使用圆形填充图标；标题 16/24 Medium，正文 14/22 Regular，标题、正文和操作区垂直间距 8px；关闭按钮 16×16px，距顶部和右侧各 16px；主次按钮右对齐且间距 12px。通知支持右上和右下定位，距对应视口边缘 16px，保留 inline 嵌入兼容；从右侧滑入 400ms 并轻微回弹，退场淡出并收起高度 300ms（参考 Arco Notification），减少动态效果时立即切换。默认 4 秒自动消失，可选 6 秒、8 秒或持续显示；没有关闭按钮时必须自动消失。Hover / Focus 暂停剩余时间，离开后继续。移除标签能力。",
       "tokens": [
         "notification.width.420",
         "notification.padding.24",
@@ -2280,16 +2274,14 @@
         "error"
       ],
       "sizes": [
-        "compact",
-        "standard"
+        "adaptive"
       ],
       "states": [
         "default",
         "with-action",
-        "closable",
-        "disabled"
+        "closable"
       ],
-      "rules": "位于相关内容上方；持续存在直到条件消失或用户关闭；正文可包含明确处理动作。",
+      "rules": "与容器等宽、占据文档流，高度随内容撑开；状态图标为 20px 面性图标，与关闭按钮对齐首行。单行操作默认靠右；空间不足、多行或有标题时另起一行，与正文左对齐。follow 单行时跟随正文。center 仅支持无标题单行，操作跟随文字，溢出省略并通过原生悬停提示保留全文。关闭始终最右，持续存在直到条件消失或用户关闭。",
       "tokens": [
         "alert.*",
         "color.status.*",
@@ -2317,8 +2309,8 @@
         "loading"
       ],
       "sizes": [
-        "compact",
-        "standard"
+        "single-line",
+        "two-line"
       ],
       "states": [
         "enter",
@@ -2326,7 +2318,7 @@
         "hover",
         "closing"
       ],
-      "rules": "文本简短；默认自动消失；不可承载必须阅读的信息或复杂决定。",
+      "rules": "单行高40px，两行模式高60px；图标、文字、操作与关闭对齐首行，操作数量不改变高度。位置支持行内及页面顶部居中、右上、底部居中、右下；提示在当前页面定位，同位置提示依次排列。默认自动消失，Hover或键盘焦点暂停；不可承载必须阅读的信息或复杂决定。",
       "tokens": [
         "toast.*",
         "shadow.float",
@@ -2356,7 +2348,7 @@
       "sizes": [
         "4-line",
         "16-circle",
-        "8-steps"
+        "4-steps"
       ],
       "states": [
         "not-started",
@@ -2364,7 +2356,7 @@
         "success",
         "error"
       ],
-      "rules": "确定任务显示真实百分比；未知进度使用不确定态；完成与失败使用状态图标和文字。",
+      "rules": "确定任务显示真实百分比；未知进度使用不确定态；失败使用语义错误色；圆环按 0–100% 填充，数值可置于左右；线形和分段轨道均为 4px。",
       "tokens": [
         "progress.*",
         "color.status.*",
@@ -2374,6 +2366,51 @@
       "source": "C-51-progress/contract.js"
     }
   };
+  contracts["C-52"] = {
+  "id": "C-52",
+  "name": "AI聊天框",
+  "purpose": "通过参数配置历史记录、AI对话、工具状态、资源卡和输入区样式。",
+  "root": "ai-chat",
+  "anatomy": [
+    "历史侧栏",
+    "顶栏",
+    "消息列表",
+    "用户气泡",
+    "AI回复",
+    "耗时与工具状态",
+    "资源卡",
+    "附件卡片",
+    "输入区",
+    "C-04图标操作",
+    "C-06资源菜单",
+    "C-23模型选择",
+        "C-49错误提示"
+  ],
+  "variants": [
+    "panel",
+    "sidebar"
+  ],
+  "sizes": [
+    "small",
+    "medium",
+    "large"
+  ],
+  "states": [
+    "idle",
+    "generating",
+    "error",
+    "disabled"
+  ],
+  "rules": "默认medium。无消息、idle 且无活动会话时显示新对话，欢迎语与建议居中、输入框位于底部，不显示会话标题；历史可保留且无选中项。有消息或活动会话时进入对话布局。历史栏在窄容器内限宽滑出，保留部分聊天可见；支持减少动效。消息区独立滚动；菜单按真实裁切边界定位。C-04/C-06拥有操作和菜单；圆角引用全局Token。空输入禁用发送，有输入或附件时可发送，生成中显示停止。仅展示样式并发事件，不执行模型请求、上传、资源导航或历史存储。 标题/消息/输入区共用内容列；附件/模型/发送控件统一32px，发送说明合并进默认placeholder。C-23负责无边框模型选择，C-49在消息流中的失败回复内提供错误提示与重试，已有部分回复保留；输入区不承载生成错误；error状态下errorMessage不得为空。",
+  "tokens": [
+    "color.*",
+    "space.*",
+    "radius.*",
+    "focus.ring",
+    "motion.*"
+  ],
+  "source": "C-52-ai-chat/contract.js"
+};
   Object.keys(contracts).forEach(function (id) { Object.freeze(contracts[id]); });
   components.contracts = Object.freeze(contracts);
 })(window);

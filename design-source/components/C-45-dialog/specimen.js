@@ -87,7 +87,7 @@
 
     function subscriptionBody() {
       var calendars = [
-        { initial: "D", name: "Design Team Calendar", detail: "Lark Design · Product Design", color: "var(--b2b-color-action-primary)", selected: false },
+        { initial: "D", name: "Design Team Calendar", detail: "System Design · Product Design", color: "var(--b2b-color-action-primary)", selected: false },
         { initial: "M", name: "Marketing Events", detail: "Brand Center · 328 subscribers", color: "var(--b2b-color-success)", selected: true },
         { initial: "P", name: "Product Release Plan", detail: "Product Team · Public calendar", color: "var(--b2b-color-warning)", selected: false },
         { initial: "H", name: "Holidays & Anniversaries", detail: "People Operations · Company wide", color: "var(--b2b-color-danger)", selected: false }

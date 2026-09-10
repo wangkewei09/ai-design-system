@@ -184,3 +184,16 @@
   font-size: var(--b2b-icon-size);
   line-height: var(--b2b-icon-size);
 }
+
+/* Icon-group selection must survive the more specific generic subtle-icon rule. */
+.b2b-icon-control-source[data-icon-variant="icon group"] .b2b-button.is-selected:not(:disabled) {
+  border-color: transparent;
+  color: var(--b2b-color-action-primary);
+  background: var(--b2b-color-action-primary-subtle);
+}
+.b2b-icon-control-source[data-icon-variant="icon group"] .b2b-button.is-selected:not(:disabled):hover {
+  background: color-mix(in srgb, var(--b2b-color-action-primary) 12%, var(--b2b-color-action-primary-subtle));
+}
+.b2b-icon-control-source[data-icon-variant="icon group"] .b2b-button.is-selected:not(:disabled):active {
+  background: color-mix(in srgb, var(--b2b-color-action-primary) 20%, var(--b2b-color-action-primary-subtle));
+}

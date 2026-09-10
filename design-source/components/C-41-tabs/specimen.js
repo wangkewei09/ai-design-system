@@ -161,7 +161,8 @@
       '<dt>activeId</dt><dd>初始激活项 ID；必须指向可用标签</dd>' +
       '<dt>ariaLabel</dt><dd>标签列表的可访问名称</dd>' +
       '<dt>activation</dt><dd><code>automatic | manual</code></dd>' +
-      '<dt>scrollable</dt><dd>显示前后滚动入口；三种视觉变体均可使用</dd>' +
+      '<dt>panelContainer</dt><dd>可选空 HTMLElement，用于标题导航与正文分区；面板仍由 Tabs 创建、切换和清理。</dd>' +
+      '<dt>scrollable</dt><dd>宽度不足时显示前后滚动入口；与非空 overflowItems 互斥</dd>' +
       '<dt>overflowItems</dt><dd>More 菜单数据；仅 line / capsule，选择后替换可见末项</dd>' +
       '<dt>addable</dt><dd>显示新增入口；仅 card</dd>' +
       '<dt>item.closable</dt><dd>显示关闭入口；仅 card</dd>' +

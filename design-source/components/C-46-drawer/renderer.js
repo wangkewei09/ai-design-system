@@ -1,129 +1,36 @@
 (function registerDrawerRenderer(global) {
   "use strict";
-
-  var components = global.B2B && global.B2B.components;
-  var runtime = components && components.runtime;
-  if (!runtime) throw new Error("C-46 renderer requires components/runtime/core.js");
-
-  var variants = ["right", "left", "top", "bottom", "detail", "form"];
-  var sizes = ["small", "medium", "large"];
-  var alignments = ["right", "left"];
-  var modeByVariant = {
-    right: "overlay",
-    left: "overlay-left",
-    top: "overlay-top",
-    bottom: "overlay-bottom",
-    detail: "overlay",
-    form: "overlay"
-  };
-
-  function assertOptionalText(value, label) {
-    if (value === undefined) return;
-    runtime.assert(typeof value === "string", label + " must be a string");
-    runtime.assert(value.trim().length > 0, label + " cannot be empty");
-  }
-
-  function assertProps(props) {
-    runtime.assertEnum(props.variant, variants, "C-46 variant");
-    runtime.assertEnum(props.size, sizes, "C-46 size");
-    if (props.align !== undefined) runtime.assertEnum(props.align, alignments, "C-46 align");
-    assertOptionalText(props.title, "C-46 title");
-    assertOptionalText(props.body, "C-46 body");
-    assertOptionalText(props.description, "C-46 description");
-    assertOptionalText(props.primary, "C-46 primary");
-    assertOptionalText(props.secondary, "C-46 secondary");
-    runtime.assert(["top", "bottom"].indexOf(props.variant) < 0 || props.size === "small", "C-46 top/bottom variants require size=small because canonical geometry has one fixed horizontal-drawer height");
-    runtime.assert(props.variant !== "form" || props.body === undefined, "C-46 form variant owns its source form content and does not accept body");
-    if (props.actions === false) {
-      runtime.assert(props.align === undefined && props.primary === undefined && props.secondary === undefined, "C-46 align/primary/secondary require actions=true");
+  var components=global.B2B.components, runtime=components.runtime;
+  function assertProps(p){
+    runtime.assertEnum(p.variant,['overlay','push'],'C-46 variant');
+    runtime.assertEnum(p.size,['small','medium','large'],'C-46 size');
+    runtime.assert(p.variant!=='push' || (p.size==='small' && !p.modal),'C-46 push requires small and nonmodal');
+    runtime.assert(p.title.trim().length>0,'C-46 title cannot be empty');
+    runtime.assert(!p.actions || p.primary.trim().length>0,'C-46 primary cannot be empty');
+    function entries(list,keys,name){
+      runtime.assert(Array.isArray(list),'C-46 '+name+' must be an array');
+      var ids=new Set();list.forEach(function(item){runtime.assert(item && typeof item==='object' && !Array.isArray(item),'C-46 invalid '+name+' item');Object.keys(item).forEach(function(k){runtime.assert(keys.includes(k),'C-46 unknown '+name+' field '+k);runtime.assert(typeof item[k]==='string','C-46 '+name+'.'+k+' must be string');});runtime.assert(item.id && item.label && !ids.has(item.id),'C-46 '+name+' requires unique id and label');ids.add(item.id);});
     }
+    entries(p.fields,['id','label','value','placeholder'],'fields');entries(p.tabs,['id','label','content'],'tabs');entries(p.headerActions,['id','label','icon'],'headerActions');
+    runtime.assert(!p.fields.length || !p.tabs.length,'C-46 fields and tabs are mutually exclusive');
+    runtime.assert(!p.activeTabId || p.tabs.some(function(t){return t.id===p.activeTabId;}),'C-46 activeTabId must match tabs');
   }
-
-  function factoryOptions(props) {
-    return {
-      mode: modeByVariant[props.variant],
-      size: props.size,
-      title: props.title,
-      body: props.body,
-      description: props.description,
-      actions: props.actions,
-      align: props.align,
-      primary: props.primary,
-      secondary: props.secondary,
-      form: Boolean(props._form),
-      avatar: Boolean(props._avatar),
-      tag: Boolean(props._tag),
-      operations: Boolean(props._operations),
-      tabs: Boolean(props._tabs),
-      scroll: Boolean(props._scroll)
-    };
-  }
-
-  function bindProductionBridge(root, props) {
-    var drawer = root.querySelector(":scope > .source-drawer");
-    var close = drawer && drawer.querySelector(":scope > header > button[aria-label='关闭']");
-    var source = "close";
-    var emitted = false;
-
-    function rememberSource(event) {
-      if (close && event.target.closest("button") === close) source = "close";
-    }
-
-    var observer = new MutationObserver(function () {
-      if (!drawer.hidden || emitted) return;
-      emitted = true;
-      runtime.emit(root, "b2b:drawer-close", {
-        variant: props.variant,
-        source: source
-      });
-    });
-    observer.observe(drawer, { attributes: true, attributeFilter: ["hidden"] });
-    root.addEventListener("click", rememberSource);
-    return function cleanup() {
-      observer.disconnect();
-      root.removeEventListener("click", rememberSource);
-    };
-  }
-
-  global.B2B.components.canonicalAdapter.define({
-    id: "C-46",
-    name: "drawer",
-    styles: [
-      "C-46-drawer/styles.css",
-      "C-10-color-picker/styles.css",
-      "C-02-basic-button/styles.css",
-      "C-21-input/styles.css",
-      "C-32-avatar/styles.css",
-      "C-42-tag/styles.css"
-    ],
-    render: function render(props, helpers) {
-      assertProps(props);
-      return helpers.drawerSpec(factoryOptions(props));
-    },
-    bind: bindProductionBridge,
-    update: function update() {
-      runtime.assert(false, "C-46 drawer does not support update(); destroy and recreate the instance");
-    },
-    validate: function validate(root, props) {
-      var errors = [];
-      var drawer = root.querySelector(":scope > .source-drawer");
-      var header = drawer && drawer.querySelector(":scope > header");
-      var main = drawer && drawer.querySelector(":scope > main");
-      var footer = drawer && drawer.querySelector(":scope > footer");
-      if (!root.matches(".source-drawer-stage.is-" + modeByVariant[props.variant])) errors.push("C-46 stage mode does not match variant");
-      if (!root.querySelector(":scope > .drawer-parent")) errors.push("C-46 parent context anatomy is missing");
-      if (!drawer || !drawer.classList.contains("is-" + props.size)) errors.push("C-46 drawer size anatomy is missing");
-      if (!header || !main) errors.push("C-46 header or main anatomy is missing");
-      if (drawer && header && drawer.getAttribute("aria-label") !== header.querySelector("strong").textContent) errors.push("C-46 accessible title does not match rendered title");
-      if (header && !header.querySelector(":scope > button[aria-label='关闭']")) errors.push("C-46 canonical close control is missing");
-      if ((props.actions !== false) !== Boolean(footer)) errors.push("C-46 footer anatomy does not match actions prop");
-      if (footer && !footer.classList.contains("is-" + (props.align || "right"))) errors.push("C-46 footer alignment does not match align prop");
-      if (props._form && root.querySelectorAll(".drawer-form-demo .b2b-input").length !== 6) errors.push("C-46 form variant must preserve six canonical fields");
-      if (props._avatar && !header.querySelector(".source-avatar")) errors.push("C-46 detail avatar anatomy is missing");
-      if (props._tag && !header.querySelector(".source-tag")) errors.push("C-46 detail tag anatomy is missing");
-      if (props._operations && header.querySelectorAll(".drawer-header-actions .b2b-button").length !== 3) errors.push("C-46 header operations anatomy is incomplete");
-      if (props._tabs && header.querySelectorAll(".drawer-tabs button").length !== 5) errors.push("C-46 tabs anatomy is incomplete");
-      if (props._scroll && !main.classList.contains("is-scroll")) errors.push("C-46 scroll anatomy is missing");
+  components.canonicalAdapter.define({
+    id:'C-46',name:'drawer',rawProps:true,
+    defaults:{size:'medium',modal:true,title:'抽屉标题',body:'',description:'',avatarText:'',tag:'',fields:[],tabs:[],activeTabId:'',headerActions:[],closable:true,actions:true,align:'right',primary:'确认',secondary:'取消'},
+    styles:['C-41-tabs/styles.css','C-33-badge/styles.css','C-01-button-overview/styles.css','C-04-icon-button/styles.css','C-46-drawer/styles.css','C-10-color-picker/styles.css','C-02-basic-button/styles.css','C-21-input/styles.css','C-32-avatar/styles.css','C-42-tag/styles.css'],
+    render:function(p,h){assertProps(p);return h.drawerSpec(Object.assign({},p,{rebuilt:true,mode:p.variant,tagText:p.tag}));},
+    bind:function(root,p){return global.B2BDesignSource.componentSpecimenHelpers.bindDrawer(root,p,function(event,detail){runtime.emit(root,event,detail);});},
+    update:function(){runtime.assert(false,'C-46 drawer does not support update(); destroy and recreate the instance');},
+    validate:function(root,p){var errors=[],drawer=root.querySelector(':scope > .source-drawer');
+      if(!root.matches('.source-drawer-stage.is-'+p.variant))errors.push('C-46 stage mode mismatch');
+      if(!drawer || !drawer.classList.contains('is-'+p.size))errors.push('C-46 size mismatch');
+      if(!drawer || !drawer.querySelector(':scope > header') || !drawer.querySelector(':scope > main'))errors.push('C-46 fixed header/main missing');
+      if(Boolean(drawer.querySelector(':scope > footer'))!==p.actions)errors.push('C-46 footer mismatch');
+      if(Boolean(drawer.querySelector('[data-drawer-close]'))!==p.closable)errors.push('C-46 close mismatch');
+      if(root.querySelectorAll('[data-drawer-field]').length!==p.fields.length)errors.push('C-46 fields mismatch');
+      if(root.querySelectorAll('[data-component-renderer="tabs"]').length!==(p.tabs.length?1:0))errors.push('C-46 requires exactly one C-41 Tabs instance when configured');
+      if(p.tabs.length && (!drawer.querySelector('header [data-component-renderer="tabs"]') || drawer.querySelectorAll('main [role="tabpanel"]').length!==p.tabs.length))errors.push('C-46 Tabs navigation belongs in header and panels in main');
       return errors;
     }
   });

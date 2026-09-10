@@ -262,8 +262,22 @@
 .source-timeline-spec.is-horizontal {
   display: grid;
   width: min(760px, 100%);
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  min-width: 0;
+  max-width: 100%;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(180px, 1fr);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
   gap: 0;
+}
+
+.source-timeline-spec.is-horizontal::-webkit-scrollbar {
+  display: none;
+}
+
+.component-api-docs[data-component-api-docs-id="C-43"] [data-component-docs-mount]:has(> .source-timeline-spec.is-horizontal) {
+  width: min(760px, 100%);
 }
 
 .source-timeline-spec.is-horizontal > li:not(.timeline-live) {
@@ -272,6 +286,7 @@
   min-width: 0;
   grid-template-columns: 1fr;
   grid-template-rows: 24px auto;
+  max-height: none;
   justify-items: center;
   padding: 0 12px;
   text-align: center;

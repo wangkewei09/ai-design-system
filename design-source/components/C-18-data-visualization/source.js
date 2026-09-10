@@ -347,10 +347,11 @@
     "radar", "sankey", "basic-funnel", "conversion-funnel",
     "liquid", "scatter", "histogram", "heatmap", "word-cloud", "column-line-combo"
   ];
-  /* All official C-18 variants are now rendered by the pinned VChart runtime.
+  /* Chart variants use the pinned VChart runtime; metric uses semantic HTML.
    * The legacy SVG functions above remain frozen reference evidence only and
    * are not reachable from the caller-data canonical factory. */
   var vchartTypes = canonicalTypes.slice();
+  canonicalTypes.push("metric");
   var legacyTypeMap = {
     "comparison-bar": "basic-column",
     "trend-line": "basic-line",
@@ -675,6 +676,17 @@
   }
   function graphic(type, props, legendState) {
     var data = props.data || [], unit = props.unit || "", palette = props.palette || (sequentialTypes.indexOf(type) >= 0 ? "sequential" : "categorical");
+    if (type === "metric") return '<div class="c18-metrics" data-metric-layout="' + esc(props.metricLayout || "overview") + '" data-metric-chart="' + esc(props.metricChart || "none") + '">' + data.map(function(item, index) {
+      var metricUnit = item.unit === undefined ? unit : item.unit;
+      var trend = item.trend || "none", tone = item.trendTone || "neutral";
+      var trendLabel = {up:"上升",down:"下降",flat:"持平",none:""}[trend];
+      var toneLabel = {positive:"有利变化",negative:"不利变化",neutral:""}[tone];
+      var trendSymbol = {up:"▲",down:"▼",flat:"—",none:""}[trend];
+      var accessibleLabel = [item.label, item.value + metricUnit, item.change ? trendLabel : "", item.change, item.change ? toneLabel : "", item.description, props.metricChart === "area" && item.history ? "历史数据：" + item.history.map(function(point){return point.label + " " + point.value;}).join("，") : ""].filter(function(value) { return value !== undefined && value !== ""; }).join("，");
+      var icon = item.icon ? '<span class="c18-metric-icon" aria-hidden="true">' + H.icon(item.icon, "c18-metric-symbol") + '</span>' : '';
+      var change = item.change ? '<span class="c18-metric-change">' + (trendSymbol ? '<span class="c18-metric-trend" aria-hidden="true">' + trendSymbol + '</span>' : '') + '<span class="c18-metric-change-text">' + esc(item.change || "") + '</span></span>' : '';
+      return '<button type="button" class="c18-mark c18-metric" data-chart-mark data-metric-trend="' + esc(trend) + '" data-metric-tone="' + esc(tone) + '" data-label="' + esc(item.label) + '" data-value="' + esc(item.value + metricUnit) + '" tabindex="0" aria-pressed="false" aria-label="' + esc(accessibleLabel) + '"><span class="c18-metric-heading">' + icon + '<span class="c18-metric-label">' + esc(item.label) + '</span></span><span class="c18-metric-reading"><strong class="c18-metric-value">' + esc(item.value) + '<small>' + esc(metricUnit) + '</small></strong>' + change + '</span>' + (item.description ? '<span class="c18-metric-description">' + esc(item.description) + '</span>' : '') + (props.metricChart === "area" ? '<span class="c18-metric-area" data-metric-area="' + index + '" aria-hidden="true"></span>' : '') + '</button>';
+    }).join("") + '</div>';
     if (usesVChart(type)) return renderVChartHost(type, data, unit);
     if (["basic-column", "grouped-column", "stacked-column", "percent-stacked-column"].indexOf(type) >= 0) return renderColumns(type, data, unit, palette, legendState);
     if (["basic-bar", "grouped-bar", "stacked-bar"].indexOf(type) >= 0) return renderBars(type, data, unit, palette, legendState);
@@ -694,7 +706,7 @@
     return ["rose", "pie", "donut", "nested-donut"].indexOf(type) >= 0 ? categoryList(data) : seriesList(data);
   }
   function legendMarkup(data, type, mode, position, palette) {
-    if (usesVChart(type)) return "";
+    if (usesVChart(type) || type === "metric") return "";
     var series = legendDomain(data, type);
     if (mode === "hide" || (mode !== "show" && series.length <= 1)) return "";
     return '<div class="c18-legend is-' + esc(position || "bottom") + (type === "basic-funnel" || type === "conversion-funnel" ? ' is-vchart-a11y' : '') + '" role="group" aria-label="图例">' + series.map(function (name, index) {
@@ -723,7 +735,7 @@
     if (disabled) graphicMarkup = graphicMarkup.replace(/tabindex="0"/g, 'tabindex="-1" aria-disabled="true"');
     if (selected) graphicMarkup = graphicMarkup.replace('class="c18-mark ', 'class="c18-mark is-selected ').replace('aria-pressed="false"', 'aria-pressed="true"');
     var plot = '<div class="c18-plot-frame" data-chart-frame>' + axisTitles + graphicMarkup + "</div>";
-    var tooltip = usesVChart(type) ? "" : '<div class="viz-tooltip c18-tooltip" role="tooltip" hidden><strong data-viz-tooltip-label></strong><span data-viz-tooltip-value></span></div>';
+    var tooltip = usesVChart(type) || type === "metric" ? "" : '<div class="viz-tooltip c18-tooltip" role="tooltip" hidden><strong data-viz-tooltip-label></strong><span data-viz-tooltip-value></span></div>';
     var markup = '<figure class="' + classes + '" data-viz-spec data-viz-variant="' + type + '" data-viz-palette="' + palette + '" aria-disabled="' + disabled + '">' + header + (props.legendPosition === "top" ? legend : "") + plot + (props.legendPosition !== "top" ? legend : "") + tooltip + stateMarkup(props.state) + "</figure>";
     return disabled ? markup.replace(/<button type="button"/g, '<button type="button" disabled aria-disabled="true"') : markup;
   }
@@ -793,6 +805,69 @@
         }
       }
       emit("b2b:visualization-mark-select", { variant: root.dataset.vizVariant, label: target.dataset.label || "", value: target.dataset.value || "", series: target.dataset.series || null, source: source });
+    }
+    function bindMetricAreas() {
+      var entries = new Map(), resizeFrame = 0, disposed = false;
+      var resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(function() {
+        if (resizeFrame) return;
+        resizeFrame = global.requestAnimationFrame(function() {
+          resizeFrame = 0;
+          entries.forEach(function(entry, host) {
+            var width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight);
+            if (entry.width !== width || entry.height !== height) {
+              entry.chart.resizeSync(width, height); entry.width = width; entry.height = height;
+            }
+          });
+        });
+      }) : null;
+      function release(host) {
+        var entry = entries.get(host); if (!entry) return;
+        if (resizeObserver) resizeObserver.unobserve(host);
+        entry.chart.release(); entries.delete(host);
+        host.__c18MetricArea = null; host.__c18MetricAreaSpec = null; host.dataset.metricAreaReady = "released";
+      }
+      function create(host) {
+        var namespace = global.VChart, Constructor = namespace && (namespace.VChart || namespace.default);
+        if (!namespace || namespace.version !== "2.1.6" || typeof Constructor !== "function") throw new Error("C-18 metric areas require local VChart 2.1.6");
+        var index = Number(host.dataset.metricArea), item = options.props.data[index];
+        var width = Math.max(1, host.clientWidth), height = Math.max(1, host.clientHeight);
+        var computed = global.getComputedStyle(root), color = computed.getPropertyValue("--b2b-chart-" + [6,5,1,3][index % 4]).trim();
+        var hex = /^#([0-9a-f]{6})$/i.exec(color);
+        var fade = hex ? "rgba(" + [0,2,4].map(function(offset){return parseInt(hex[1].slice(offset,offset+2),16);}).join(",") + ",0)" : "transparent";
+        // Same native area/line marks as basic-area, with axes and interaction
+        // removed for an overview sparkline. History remains caller-owned.
+        var spec = {type:"area",width:width,height:height,autoFit:false,background:"transparent",padding:[4,2,2,2],animation:false,
+          data:[{id:"metric-history",values:item.history.map(function(point){return {label:point.label,value:point.value};})}],
+          xField:"label",yField:"value",color:[color],
+          axes:[{orient:"bottom",type:"band",visible:false},{orient:"left",type:"linear",visible:false,zero:true}],
+          legends:{visible:false},tooltip:{visible:false},point:{visible:false},
+          line:{style:{stroke:color,lineWidth:2,curveType:"linear"}},
+          area:{style:{curveType:"linear",fillOpacity:.28,fill:{gradient:"linear",x0:0,y0:0,x1:0,y1:1,stops:[{offset:0,color:color},{offset:1,color:fade}]}}}
+        };
+        var chart = new Constructor(spec,{dom:host,autoFit:false});
+        entries.set(host,{chart:chart,width:width,height:height});
+        host.__c18MetricArea=chart; host.__c18MetricAreaSpec=spec;
+        try { chart.renderSync(); } catch(error) { release(host); throw error; }
+        host.dataset.metricAreaReady="true";
+        if (resizeObserver) resizeObserver.observe(host);
+      }
+      function reconcile() {
+        if (disposed) return;
+        var hosts = Array.prototype.slice.call(root.querySelectorAll("[data-metric-area]"));
+        entries.forEach(function(_,host) { if (hosts.indexOf(host) < 0) release(host); });
+        try { hosts.forEach(function(host) { if (!entries.has(host)) create(host); }); }
+        catch(error) { entries.forEach(function(_,host){release(host);}); throw error; }
+      }
+      try { reconcile(); } catch(error) { if (resizeObserver) resizeObserver.disconnect(); throw error; }
+      var mutationObserver = new MutationObserver(reconcile);
+      mutationObserver.observe(root,{childList:true,subtree:true});
+      var themeObserver = new MutationObserver(function(){entries.forEach(function(_,host){release(host);});reconcile();});
+      themeObserver.observe(global.document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+      return function() {
+        disposed=true; mutationObserver.disconnect(); themeObserver.disconnect();
+        if(resizeObserver)resizeObserver.disconnect(); if(resizeFrame)global.cancelAnimationFrame(resizeFrame);
+        entries.forEach(function(_,host){release(host);});
+      };
     }
     function bindVCharts() {
       var active = null, observer = null, mutationObserver = null, radiusObserver = null, themeObserver = null, resizeFrame = 0;
@@ -1126,10 +1201,10 @@
             label: { visible: true, position: "inside", smartInvert: true, style: { fontSize: size.width <= 420 ? 9 : 12, fontWeight: 500 } },
             cell: { style: { fill: { field: "value", scale: "color" }, stroke: tokens.surface, lineWidth: 1, cornerRadius: radius } }
           }];
-          /* Both public palettes remain available across the whole C-18 suite.
-           * The bright categorical range keeps visual identity when callers
-           * switch chart type; sequential remains the optional same-hue scale. */
-          base.color = { type: "linear", domain: [{ dataId: "c18-heatmap", fields: ["value"] }], range: props.palette === "sequential" ? [tokens.heatBlue50, tokens.heatBlue300, tokens.heatBlue600, tokens.heatBlue900] : colors.slice() };
+          /* Heatmaps encode magnitude with a sequential single-hue scale.
+             Legacy palette selection does not override the heatmap scale.
+             Other charts retain their categorical/sequential palette choices. */
+          base.color = { type: "linear", domain: [{ dataId: "c18-heatmap", fields: ["value"] }], range: [1,2,3,4].map(function(step) { return global.getComputedStyle(root).getPropertyValue("--c18-heat-" + (props.heatmapPalette || "blue") + "-" + step).trim(); }) };
           base.axes = [
             { orient: "bottom", type: "band", bandPadding: 0, label: { style: { fill: tokens.axis, fontSize: 12 } }, grid: { visible: false }, domainLine: { visible: false } },
             { orient: "left", type: "band", bandPadding: 0, label: { style: { fill: tokens.axis, fontSize: 12 } }, grid: { visible: false }, domainLine: { visible: false } }
@@ -1317,7 +1392,10 @@
     }
     [["pointerover", onPointerOver], ["pointerout", onPointerOut], ["pointerdown", onPointerOver], ["focusin", onFocusIn], ["focusout", onFocusOut], ["click", onClick], ["keydown", onKeydown]].forEach(function (pair) { root.addEventListener(pair[0], pair[1]); cleanups.push(function () { root.removeEventListener(pair[0], pair[1]); }); });
     syncSvgTypography();
-    cleanups.push(bindVCharts());
+    // Both owners observe their own host hooks so update() can cross between
+    // metric and chart variants without leaving stale canvases or listeners.
+    try { cleanups.push(bindVCharts()); cleanups.push(bindMetricAreas()); }
+    catch (error) { cleanups.forEach(function(cleanup){cleanup();}); throw error; }
     if (typeof ResizeObserver === "function") {
       var typographyObserver = new ResizeObserver(syncSvgTypography);
       typographyObserver.observe(root);
